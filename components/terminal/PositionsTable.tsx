@@ -148,7 +148,7 @@ export function PositionsTable() {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
       <Tabs defaultValue="positions">
         <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
           <TabsList>
@@ -192,8 +192,9 @@ export function PositionsTable() {
           {positions.length === 0 && pending.length === 0 ? (
             <Empty message="No open positions. Use the ticket on the right to send a market or limit order." />
           ) : (
+            <div className="max-h-[clamp(180px,32dvh,420px)] overflow-y-auto">
             <Table id="positions-table">
-              <TableHeader>
+              <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Symbol</TableHead>
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Time</TableHead>
@@ -365,6 +366,7 @@ export function PositionsTable() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </TabsContent>
 
@@ -372,16 +374,17 @@ export function PositionsTable() {
           {history.length === 0 ? (
             <Empty message="Closed trades will appear here with realized P&L and the close reason." />
           ) : (
-            <Table>
-              <TableHeader>
+            <div className="max-h-[clamp(180px,32dvh,420px)] overflow-y-auto">
+            <Table table-fixed>
+              <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Closed</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Symbol</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Side</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Lots</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Entry</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Exit</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Realized P&amp;L</TableHead>
+                  <TableHead className="w-[92px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Closed</TableHead>
+                  <TableHead className="w-[84px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Symbol</TableHead>
+                  <TableHead className="w-[56px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Side</TableHead>
+                  <TableHead className="w-[56px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Lots</TableHead>
+                  <TableHead className="w-[88px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Entry</TableHead>
+                  <TableHead className="w-[88px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Exit</TableHead>
+                  <TableHead className="w-[96px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Realized P&amp;L</TableHead>
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Reason</TableHead>
                 </TableRow>
               </TableHeader>
@@ -399,11 +402,12 @@ export function PositionsTable() {
                     <TableCell className={cn('tabular-nums font-medium', trade.pnl >= 0 ? 'text-primary' : 'text-danger')}>
                       {formatUsd(trade.pnl, { signed: true })}
                     </TableCell>
-                    <TableCell>{CLOSE_LABEL[trade.closeReason]}</TableCell>
+                    <TableCell className="truncate">{CLOSE_LABEL[trade.closeReason]}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </TabsContent>
 

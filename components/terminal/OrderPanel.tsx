@@ -275,7 +275,7 @@ export function OrderPanel() {
   const quoteTone = connectionStatus === 'CONNECTED' ? 'text-primary' : 'text-warning'
 
   return (
-    <aside className="flex w-full shrink-0 flex-col rounded-xl border border-border bg-card lg:w-80">
+    <aside className="flex w-full shrink-0 flex-col rounded-xl border border-border bg-card lg:w-80 lg:min-w-80 lg:max-w-80 lg:self-start">
       <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Order ticket</p>

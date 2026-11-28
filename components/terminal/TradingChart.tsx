@@ -22,6 +22,7 @@ import {
 import { useOrderTicketStore, type TicketPriceField } from '@/lib/stores/useOrderTicketStore'
 import type { OrderSide, PendingTradeOrder, Position } from '@/lib/types/terminal'
 import { cn } from '@/lib/utils'
+import { SymbolPickerCompact } from './SymbolPicker'
 import { ChartContextMenu } from './ChartContextMenu'
 import { ChartSettingsSurface } from './ChartSettingsSurface'
 import { PriceAlertDialog } from './PriceAlertDialog'
@@ -518,6 +519,7 @@ export function TradingChart() {
   const containerRef = useRef<HTMLDivElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const selectedSymbol = useTradingStore((state) => state.selectedSymbol)
+  const setSelectedSymbol = useTradingStore((state) => state.setSelectedSymbol)
   const currentPrice = useTradingStore((state) => state.currentPrice)
   const bid = useTradingStore((state) => state.bid)
   const ask = useTradingStore((state) => state.ask)
@@ -1187,16 +1189,9 @@ export function TradingChart() {
   }
 
   return (
-    <section className="flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-[#0b1122]">
+    <section aria-label="Price action" className="flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-[#0b1122]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <p className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          Price action
-          {levels.length > 0 ? (
-            <span className="ml-2 hidden normal-case tracking-normal text-muted-foreground/60 xl:inline">
-              drag lines to modify
-            </span>
-          ) : null}
-        </p>
+        <SymbolPickerCompact selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <TimeframePicker />
           <div className="flex items-center gap-1">

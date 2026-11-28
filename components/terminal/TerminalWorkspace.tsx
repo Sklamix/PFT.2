@@ -216,7 +216,7 @@ export function TerminalWorkspace() {
   }, [accountStatus, openCount, pendingCount, sync])
 
   return (
-    <div data-terminal-root className="flex min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,#0A101E,#0B1121)]">
+    <div data-terminal-root className="flex min-h-0 flex-1 flex-col overflow-x-hidden bg-[linear-gradient(180deg,#0A101E,#0B1121)]">
       {trader && (
         <div className="mx-6 mt-6 mb-3 overflow-hidden rounded-[16px] border border-white/[0.08] bg-[#080E1C] shadow-[0_24px_60px_-40px_rgba(0,0,0,0.9)]">
           <AccountBar
