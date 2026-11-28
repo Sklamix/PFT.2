@@ -8,9 +8,8 @@ type CertificateSummary = {
   publicId: string
   type: string
   title: string
+  label: string
   status: string
-  theme: string
-  symbol: string | null
   displayNameMode: string
   hasKycName: boolean
   kycConsentGiven: boolean
@@ -19,15 +18,8 @@ type CertificateSummary = {
   accountLabel: string | null
   amountLabel: string | null
   issuedAt: string
+  achievedAt: string
 }
-
-const THEMES = [
-  { id: 'GOLD', label: 'Gold' },
-  { id: 'SILVER', label: 'Silver' },
-  { id: 'NEBULA', label: 'Nebula Blue' },
-] as const
-
-const SYMBOLS = ['🪐', '🌙', '⭐', '🚀', '🌌', '☄️', '🛰️', '✨', '🌍', '🔥', '💫'] as const
 
 const dateFmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -38,16 +30,20 @@ function downloadPng(publicId: string) {
       const res = await fetch(`/api/certificates/${encodeURIComponent(publicId)}/render`)
       if (!res.ok) return
       const svgText = await res.text()
+      const root = new DOMParser().parseFromString(svgText, 'image/svg+xml').documentElement
+      const width = Number(root.getAttribute('width'))
+      const height = Number(root.getAttribute('height'))
+      if (!width || !height) return
       const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
       const url = URL.createObjectURL(svgBlob)
       const img = new Image()
       img.onload = () => {
         const canvas = document.createElement('canvas')
-        canvas.width = 1280
-        canvas.height = 720
+        canvas.width = width * 2
+        canvas.height = height * 2
         const ctx = canvas.getContext('2d')
         if (!ctx) return
-        ctx.drawImage(img, 0, 0, 1280, 720)
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         URL.revokeObjectURL(url)
         canvas.toBlob((blob) => {
           if (!blob) return
@@ -74,8 +70,6 @@ function Customizer({
   onClose: () => void
   onSaved: () => void
 }) {
-  const [theme, setTheme] = useState(cert.theme)
-  const [symbol, setSymbol] = useState<string | null>(cert.symbol)
   const [nameMode, setNameMode] = useState<'PROFILE' | 'KYC'>(cert.displayNameMode as 'PROFILE' | 'KYC')
   const [kycConsent, setKycConsent] = useState(cert.kycConsentGiven)
   const [showAmount, setShowAmount] = useState(cert.showAmount)
@@ -113,11 +107,11 @@ function Customizer({
   )
 
   useEffect(() => {
-    preview({ theme, symbol, displayNameMode: nameMode, showAmount, kycConsent })
+    preview({ displayNameMode: nameMode, showAmount, kycConsent })
     return () => {
       if (timer.current) window.clearTimeout(timer.current)
     }
-  }, [theme, symbol, nameMode, showAmount, kycConsent, preview])
+  }, [nameMode, showAmount, kycConsent, preview])
 
   const verifyUrl = `${window.location.origin}/verify/${cert.publicId}`
 
@@ -128,7 +122,7 @@ function Customizer({
       const res = await fetch(`/api/certificates/${encodeURIComponent(cert.publicId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme, symbol, displayNameMode: nameMode, showAmount, kycConsent }),
+        body: JSON.stringify({ displayNameMode: nameMode, showAmount, kycConsent }),
       })
       const data = (await res.json()) as { error?: string }
       if (!res.ok) {
@@ -162,7 +156,7 @@ function Customizer({
       >
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div>
-            <h3 className="text-sm font-semibold text-slate-100">{cert.title}</h3>
+            <h3 className="text-sm font-semibold text-slate-100">{cert.label}</h3>
             <p className="font-mono text-xs text-slate-500">{cert.publicId}</p>
           </div>
           <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-200" aria-label="Close">
@@ -201,7 +195,7 @@ function Customizer({
                   />
                   <span>
                     Full legal name (KYC)
-                    {!cert.hasKycName && <span className="block text-[11px] text-slate-600">No verified legal name on file.</span>}
+                    {!cert.hasKycName && <span className="block text-[11px] text-slate-600">Your full legal name will appear here after verification.</span>}
                   </span>
                 </label>
                 {nameMode === 'KYC' && cert.hasKycName ? (
@@ -210,42 +204,6 @@ function Customizer({
                     I understand my legal name will be publicly visible on this certificate and its verification page.
                   </label>
                 ) : null}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-slate-500">Theme</p>
-              <div className="flex gap-1.5">
-                {THEMES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTheme(t.id)}
-                    className={cn('h-8 rounded-md px-3 text-xs', theme === t.id ? 'bg-slate-800 text-slate-100' : 'border border-slate-800 text-slate-400 hover:text-slate-200')}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-slate-500">Personal symbol</p>
-              <div className="flex flex-wrap gap-1.5">
-                {SYMBOLS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSymbol(s)}
-                    className={cn('grid size-8 place-items-center rounded-md border text-lg', symbol === s ? 'border-slate-400 bg-slate-800' : 'border-slate-800 hover:border-slate-600')}
-                    aria-label={`Select ${s}`}
-                  >
-                    {s}
-                  </button>
-                ))}
-                <button type="button" onClick={() => setSymbol(null)} className="h-8 rounded-md border border-slate-800 px-2 text-xs text-slate-400 hover:text-slate-200">
-                  None
-                </button>
               </div>
             </div>
 
@@ -340,13 +298,13 @@ export function CertificatesView() {
               className="group overflow-hidden rounded-xl border border-slate-800/80 bg-[#0B0F19]/80 text-left transition hover:border-slate-600"
             >
               <div className="certificate-svg overflow-hidden">
-                <img src={`/api/certificates/${encodeURIComponent(cert.publicId)}/render`} alt={cert.title} className="block" />
+                <img src={`/api/certificates/${encodeURIComponent(cert.publicId)}/render`} alt={cert.label} loading="lazy" className="block w-full" />
               </div>
               <div className="flex items-center justify-between gap-2 px-4 py-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-100">{cert.title}</p>
+                  <p className="text-sm font-semibold text-slate-100">{cert.label}</p>
                   <p className="text-xs text-slate-500">
-                    {cert.displayName} · {dateFmt(cert.issuedAt)}
+                    {cert.displayName} · {dateFmt(cert.achievedAt)}
                   </p>
                 </div>
                 <span
