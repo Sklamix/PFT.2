@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { sendEmail, isDevMailpitActive } from '@/lib/email/resend'
 import { isRateLimited } from '@/lib/trader/rate-limit'
+import { buildEmailCard, cardCopy, type CardId } from '@/lib/email/cards'
 import { clientIp } from '@/lib/security/client-ip'
 
 const CODE_TTL_MS = 10 * 60_000
@@ -15,12 +16,6 @@ function codeHash(email: string, code: string, purpose: EmailCodePurpose) {
   const secret = process.env.TRADER_SESSION_SECRET
   if (!secret || secret.length < 16) throw new Error('TRADER_SESSION_SECRET is required to issue email login codes')
   return createHmac('sha256', secret).update(`${purpose}:${email}:${code}`).digest('hex')
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[char]!)
 }
 
 export async function POST(request: Request) {
@@ -75,18 +70,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, message: GENERIC_MESSAGE })
     }
 
-    const safeEmail = escapeHtml(email)
     const isRegistration = purpose === 'REGISTER'
-    const subject = isRegistration ? 'Your PFT account registration code' : 'Your PFT sign-in code'
-    const action = isRegistration ? 'complete your PFT account registration' : 'sign in to your PFT account'
-    const message = isRegistration
-      ? 'Your PFT account registration code'
-      : 'Your PFT sign-in code'
+    const card: CardId = isRegistration ? '14-code-registration' : '15-code-signin'
+    const values = { email }
     const result = await sendEmail({
       to: email,
-      subject,
-      text: `${message}: ${code}. Use it to ${action}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
-      html: `<div style="font-family:Arial,sans-serif;background:#090D16;color:#f8fafc;padding:32px"><p>Use this code to ${action} with Professional Funded Trader:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#a3e635">${code}</p><p>This code expires in 10 minutes and was requested for ${safeEmail}.</p></div>`,
+      subject: cardCopy(card, { values }).subject,
+      text: `${cardCopy(card, { values }).title}: ${code}. Use this code to ${isRegistration ? 'finish creating your PFT account' : 'sign in to your PFT account'}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
+      html: buildEmailCard(card, { values, code }),
       idempotencyKey: `pft-${purpose.toLowerCase()}-code-${hashedCode}`,
     })
     if (result.status !== 'SENT') {

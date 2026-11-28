@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { sendEmail } from '@/lib/email/resend'
-import { escapeHtml } from '@/lib/email/escape'
+import { buildEmailCard, cardCopy, CARDS, type CardId } from '@/lib/email/cards'
 
 /**
  * Session risk signals (rulebook v1.6, section 11). Every login leaves a
@@ -17,6 +17,15 @@ export type SessionRiskSignal =
   | 'IMPOSSIBLE_TRAVEL'
   | 'VPS_LOCATION_MISMATCH'
   | 'SHARED_ACCESS'
+
+const SIGNAL_CARDS: Record<SessionRiskSignal, CardId> = {
+  NEW_DEVICE: '01-security-new-device',
+  NEW_COUNTRY: '02-security-new-country',
+  CONCURRENT_COUNTRY: '03-security-concurrent-countries',
+  IMPOSSIBLE_TRAVEL: '04-security-multiple-countries',
+  VPS_LOCATION_MISMATCH: '05-security-vps-location',
+  SHARED_ACCESS: '01-security-new-device',
+}
 
 export const SESSION_SIGNAL_ACTION = 'SESSION_RISK_SIGNAL'
 const DAY_MS = 24 * 60 * 60_000
@@ -176,42 +185,37 @@ async function sendSessionAlert(
 ) {
   const label = SIGNAL_LABELS[signal]
   const location = [context.country, context.ip].filter(Boolean).join(' · ') || 'unknown location'
-  const time = context.now.toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+  const time = context.now.toISOString().slice(11, 16)
+  const card = SIGNAL_CARDS[signal]
+  const values = {
+    country: location,
+    ip: context.ip ?? 'unknown',
+    time,
+    declaredVpsCountry: user.declaredVpsCountry ?? 'unknown',
+  }
+  const explanation =
+    signal === 'VPS_LOCATION_MISMATCH'
+      ? `You declared trading from a VPS in ${user.declaredVpsCountry ?? 'unknown'}. A sign-in from another country must be declared before you trade from it.`
+      : 'If this was you, no action is needed. If not, change your password immediately and contact support.'
 
   await sendEmail({
     to: user.email,
-    subject: `Security alert · ${label}`,
+    subject: cardCopy(card, { values }).subject,
     idempotencyKey: `session-risk-${user.email}-${signal}-${context.now.toISOString().slice(0, 10)}`,
     text: [
       `Hi ${user.name},`,
       '',
-      `${label} was detected on your PFT account.`,
+      CARDS[card].body.replace(/\{(\w+)\}/g, (_match, key: string) => values[key as keyof typeof values] ?? ''),
       '',
-      `Time: ${time}`,
-      `Location: ${location}`,
-      '',
-      signal === 'VPS_LOCATION_MISMATCH'
-        ? `You declared trading from a VPS in ${user.declaredVpsCountry}. A sign-in from another country must be declared before you trade from it.`
-        : 'If this was you, no action is needed. If not, change your password immediately and contact support.',
-      '',
+      explanation,
       'Repeated alerts can open a risk review. Payouts are paused while a review is open.',
       '',
-      'PFT Security',
+      `${values.country} · ${values.ip} · ${values.time} UTC`,
     ].join('\n'),
-    html: `
-      <div style="font-family:Arial,sans-serif;line-height:1.55;color:#111">
-        <p>Hi ${escapeHtml(user.name)},</p>
-        <p><strong>${escapeHtml(label)}</strong> was detected on your PFT account.</p>
-        <p>Time: ${escapeHtml(time)}<br/>Location: ${escapeHtml(location)}</p>
-        <p>${
-          signal === 'VPS_LOCATION_MISMATCH'
-            ? `You declared trading from a VPS in ${escapeHtml(user.declaredVpsCountry ?? '')}. A sign-in from another country must be declared before you trade from it.`
-            : 'If this was you, no action is needed. If not, change your password immediately and contact support.'
-        }</p>
-        <p>Repeated alerts can open a risk review. Payouts are paused while a review is open.</p>
-        <p>PFT Security</p>
-      </div>
-    `,
+    html: buildEmailCard(card, {
+      values,
+      legal: `Hi ${user.name}, ${label} was detected. ${explanation} Repeated alerts can open a risk review. Payouts are paused while a review is open.`,
+    }),
   })
 }
 

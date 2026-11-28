@@ -28,6 +28,7 @@ export async function warnFundedAccountsBeforeNews(now = new Date()) {
       id: true,
       displayId: true,
       user: { select: { email: true, name: true } },
+      positions: { where: { status: 'OPEN' }, select: { symbol: true }, take: 1 },
     },
   })
 
@@ -46,6 +47,7 @@ export async function warnFundedAccountsBeforeNews(now = new Date()) {
       displayId: account.displayId,
       eventTitle: event.title,
       eventTime: event.time,
+      symbol: account.positions[0]?.symbol,
     })
     if (result.status !== 'SENT') {
       console.warn('[pft news] Warning email not sent', account.id, result.error)

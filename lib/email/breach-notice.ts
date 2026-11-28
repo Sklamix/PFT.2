@@ -1,6 +1,6 @@
 import { appUrl } from './account-credentials'
 import { sendEmail, type EmailResult } from './resend'
-import { escapeHtml, pftEmailShell } from './pft-email'
+import { buildEmailCard, cardCopy } from './cards'
 import { NO_ACQUIRED_RIGHT } from '@/lib/rules/version'
 
 function rulesUrl() {
@@ -9,10 +9,6 @@ function rulesUrl() {
 
 function list(items: string[]) {
   return items.map((item) => `• ${item}`).join('\n')
-}
-
-function listHtml(items: string[]) {
-  return `<ul style="margin:10px 0 0;padding-left:20px;">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
 }
 
 export type BreachNotice = {
@@ -52,8 +48,19 @@ export function buildBreachNotice(input: BreachNotice): {
     ? { url: `${appUrl()}/dashboard/accounts?reset=${input.accountId}`, label: `Reset account · ${input.resetDiscountPct}% off` }
     : undefined
 
+  const date = input.reference.slice(0, 10)
+  const values = { displayId: input.displayId, label: input.label, reason: input.reason, date }
+  const legal = [
+    'What happens now:',
+    ...consequences.map((item) => `• ${item}`),
+    appeal,
+    ...(hasReset ? [resetText, `Reset link: ${cta?.url ?? ''}`] : []),
+    NO_ACQUIRED_RIGHT,
+    `Full rules: ${rulesUrl()}`,
+  ].join('\n\n')
+
   return {
-    subject: `Account closed · ${input.displayId} · ${input.label}`,
+    subject: cardCopy('12-account-closed', { values }).subject,
     ...(cta ? { cta } : {}),
     text: [
       `Hi ${input.name},`,
@@ -74,16 +81,7 @@ export function buildBreachNotice(input: BreachNotice): {
       '',
       'PFT Risk',
     ].join('\n'),
-    html: pftEmailShell({
-      tone: 'error',
-      title: `Account closed · ${escapeHtml(input.displayId)}`,
-      body: `<p style="margin:0;">Hi ${escapeHtml(input.name)}, account <strong style="color:#f1f5f9;">${escapeHtml(input.displayId)}</strong> has been closed for <strong style="color:#f1f5f9;">${escapeHtml(input.label)}</strong>.</p>
-        <p style="margin:14px 0 0;"><strong>Reason:</strong> ${escapeHtml(input.reason)}</p>
-        <p style="margin:14px 0 0;"><strong>What happens now:</strong></p>${listHtml(consequences)}
-        <p style="margin:14px 0 0;">${escapeHtml(appeal)}</p>${hasReset ? `<p style="margin:14px 0 0;">You can reset this account and start a fresh Phase 1 with the same size and program. A <strong style="color:#f1f5f9;">${input.resetDiscountPct}%</strong> breach discount applies until <strong style="color:#f1f5f9;">${escapeHtml(until)}</strong>; after that the standard price applies. One reset per product every 30 days.</p>` : ''}`,
-      ...(cta ? { cta } : {}),
-      footer: `${NO_ACQUIRED_RIGHT}\n\nFull rules: ${rulesUrl()}`,
-    }),
+    html: buildEmailCard('12-account-closed', { values, legal }),
   }
 }
 
@@ -111,9 +109,24 @@ type SoftBreachNotice = {
 }
 
 export async function sendSoftBreachNotice(input: SoftBreachNotice): Promise<EmailResult> {
+  const values = {
+    displayId: input.displayId,
+    label: input.label,
+    date: input.reference.slice(0, 10),
+  }
+  const consequences = input.consequences.length > 0 ? input.consequences : ['A formal warning was added to your account record.']
+  const legal = [
+    `Details: ${input.reason}`,
+    'Applied now:',
+    ...consequences.map((item) => `• ${item}`),
+    input.nextViolation,
+    NO_ACQUIRED_RIGHT,
+    `Full rules: ${rulesUrl()}`,
+  ].join('\n\n')
+
   return sendEmail({
     to: input.to,
-    subject: `Rule violation warning · ${input.displayId} · ${input.label}`,
+    subject: cardCopy('27-rule-violation-warning', { values }).subject,
     idempotencyKey: `soft-breach-${input.reference}`,
     text: [
       `Hi ${input.name},`,
@@ -133,14 +146,6 @@ export async function sendSoftBreachNotice(input: SoftBreachNotice): Promise<Ema
       '',
       'PFT Risk',
     ].join('\n'),
-    html: pftEmailShell({
-      tone: 'pending',
-      title: `Rule violation warning · ${escapeHtml(input.displayId)}`,
-      body: `<p style="margin:0;">Hi ${escapeHtml(input.name)}, account <strong style="color:#f1f5f9;">${escapeHtml(input.displayId)}</strong> recorded a <strong style="color:#f1f5f9;">${escapeHtml(input.label)}</strong>.</p>
-        <p style="margin:14px 0 0;"><strong>Details:</strong> ${escapeHtml(input.reason)}</p>
-        <p style="margin:14px 0 0;"><strong>Applied now:</strong></p>${listHtml(input.consequences.length > 0 ? input.consequences : ['A formal warning was added to your account record.'])}
-        <p style="margin:14px 0 0;">${escapeHtml(input.nextViolation)}</p>`,
-      footer: `${NO_ACQUIRED_RIGHT}\n\nFull rules: ${rulesUrl()}`,
-    }),
+    html: buildEmailCard('27-rule-violation-warning', { values, legal }),
   })
 }

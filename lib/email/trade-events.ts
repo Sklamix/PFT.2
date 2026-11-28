@@ -1,16 +1,9 @@
 import { sendEmail } from '@/lib/email/resend'
 import { prisma } from '@/lib/prisma'
-import { emailRows, pftEmailShell } from '@/lib/email/pft-email'
+import { buildEmailCard, cardCopy, type CardId, type CardValues } from '@/lib/email/cards'
 import { formatUsd } from '@/lib/dashboard-data'
 import type { BookPayload, NewsViolationEvent } from '@/lib/trading/types'
 import type { CloseReason, TradeHistory } from '@/lib/types/terminal'
-
-const CLOSE_LABEL: Record<CloseReason, string> = {
-  TAKE_PROFIT: 'Take profit hit',
-  STOP_LOSS: 'Stop loss hit',
-  MANUAL: 'Position closed',
-  LIQUIDATION_BREACH: 'Position liquidated',
-}
 
 function formatTime(value: Date) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -25,19 +18,34 @@ function formatTime(value: Date) {
   }).format(value)
 }
 
-function emailShell(title: string, rows: [string, string][], footer: string) {
-  const text = `${title}\n\n${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}\n\n${footer}`
+function emailShell(id: CardId, values: CardValues, rows: [string, string][], legal?: string) {
+  const copy = cardCopy(id, { values })
+  const text = `${copy.subject}\n\n${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}${legal ? `\n\n${legal}` : ''}`
   return {
-    subject: title,
-    html: pftEmailShell({ tone: 'neutral', title, body: emailRows(rows), footer }),
+    subject: copy.subject,
+    html: buildEmailCard(id, { values, rows, legal }),
     text,
   }
 }
 
+const TRADE_CARDS: Record<CloseReason, CardId> = {
+  TAKE_PROFIT: '21-take-profit-hit',
+  STOP_LOSS: '22-stop-loss-hit',
+  MANUAL: '23-position-closed',
+  LIQUIDATION_BREACH: '24-position-liquidated',
+}
+
 function tradeEmail(trade: TradeHistory, accountId: string) {
-  const title = `${CLOSE_LABEL[trade.closeReason]} · ${trade.symbol}`
+  const values = {
+    displayId: accountId,
+    symbol: trade.symbol,
+    pnl: formatUsd(trade.pnl, { signed: true }),
+    lots: trade.sizeLots.toFixed(2),
+    time: formatTime(trade.closedAt),
+  }
   const { subject, html, text } = emailShell(
-    title,
+    TRADE_CARDS[trade.closeReason],
+    values,
     [
       ['Account', accountId],
       ['Symbol', trade.symbol],
@@ -54,9 +62,10 @@ function tradeEmail(trade: TradeHistory, accountId: string) {
 }
 
 function orderEmail(message: string, accountId: string) {
-  const title = `Order filled · ${accountId}`
+  const values = { displayId: accountId, orderMessage: message, time: formatTime(new Date()) }
   const { subject, html, text } = emailShell(
-    title,
+    '20-order-filled',
+    values,
     [
       ['Account', accountId],
       ['Order', message],
@@ -68,10 +77,12 @@ function orderEmail(message: string, accountId: string) {
 }
 
 function newsViolationEmail(event: NewsViolationEvent, accountId: string) {
-  const title =
-    event.kind === 'violation'
-      ? `News-window violation · ${accountId}`
-      : `News risk warning · ${accountId}`
+  const values = {
+    displayId: accountId,
+    symbol: event.symbol,
+    eventTitle: event.eventTitle,
+    n: String(event.violationNumber ?? 1),
+  }
   const rows: [string, string][] = [
     ['Account', accountId],
     ['Event', event.eventTitle],
@@ -84,7 +95,8 @@ function newsViolationEmail(event: NewsViolationEvent, accountId: string) {
     rows.push(['Violation number', String(event.violationNumber ?? 1)])
   }
   const { subject, html, text } = emailShell(
-    title,
+    event.kind === 'violation' ? '10-news-window-violation' : '09-news-risk-warning',
+    values,
     rows,
     event.kind === 'violation'
       ? 'Only the profit from the specific violating trade was annulled. Other trades and your account balance are unaffected.'

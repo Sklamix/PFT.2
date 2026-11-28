@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { sendEmail } from '@/lib/email/resend'
-import { escapeHtml } from '@/lib/email/escape'
+import { buildEmailCard, cardCopy } from '@/lib/email/cards'
 
 /**
  * User-level risk flag (rulebook v1.6, 9.4). Repeated news-window violations
@@ -75,29 +75,34 @@ export async function refreshUserRiskFlags(now = new Date()): Promise<RiskFlagRe
     ])
     report.flagged.push({ userId, reason })
 
+    const values = {
+      violations: String(entry.count),
+      accounts: String(accounts),
+      date: now.toISOString().slice(0, 10),
+    }
     await sendEmail({
       to: user.email,
-      subject: 'Account review opened',
-      idempotencyKey: `risk-flag-${userId}-${now.toISOString().slice(0, 10)}`,
+      subject: cardCopy('06-account-review-opened', { values }).subject,
+      idempotencyKey: `risk-flag-${userId}-${values.date}`,
       text: [
         `Hi ${user.name},`,
         '',
         `We opened a risk review on your trading activity: ${reason}.`,
         '',
-        'During the review, new purchases and payout requests are paused. Trading on existing accounts is unaffected.',
+        'New purchases and payout requests are paused while it runs. Trading is unaffected.',
         'Reply to this email with any context you want the risk team to consider.',
         '',
-        'PFT Risk',
+        `Account review opened · ${values.date}`,
       ].join('\n'),
-      html: `
-        <div style="font-family:Arial,sans-serif;line-height:1.55;color:#111">
-          <p>Hi ${escapeHtml(user.name)},</p>
-          <p>We opened a risk review on your trading activity: <strong>${escapeHtml(reason)}</strong>.</p>
-          <p>During the review, new purchases and payout requests are paused. Trading on existing accounts is unaffected.</p>
-          <p>Reply to this email with any context you want the risk team to consider.</p>
-          <p>PFT Risk</p>
-        </div>
-      `,
+      html: buildEmailCard('06-account-review-opened', {
+        values,
+        rows: [
+          ['Violations', values.violations],
+          ['Accounts', values.accounts],
+          ['Window', `${RISK_WINDOW_DAYS} days`],
+        ],
+        legal: `Hi ${user.name}, the review was opened because ${reason}. Reply to this email with any context you want the risk team to consider.`,
+      }),
     })
   }
 

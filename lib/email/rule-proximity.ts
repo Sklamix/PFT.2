@@ -1,5 +1,5 @@
 import { sendEmail, type EmailResult } from './resend'
-import { escapeHtml, emailRows, pftEmailShell } from './pft-email'
+import { buildEmailCard, cardCopy } from './cards'
 import { appUrl } from '@/lib/app-url'
 
 type RuleProximityWarning = {
@@ -21,7 +21,6 @@ function ruleLabel(rule: 'daily' | 'trailing') {
 }
 
 export async function sendRuleProximityWarning(input: RuleProximityWarning): Promise<EmailResult> {
-  const tone = input.ratio >= 0.9 ? 'error' : 'pending'
   const date = new Date().toISOString().slice(0, 10)
   const url = `${appUrl()}/dashboard/terminal${input.accountId ? `?account=${encodeURIComponent(input.accountId)}` : ''}`
 
@@ -34,29 +33,32 @@ export async function sendRuleProximityWarning(input: RuleProximityWarning): Pro
     ['Used %', `${Math.round(input.ratio * 100)}%`],
   ]
 
-  const title = `Risk rule approaching limit · ${input.displayId}`
+  const values = {
+    displayId: input.displayId,
+    rule: ruleLabel(input.rule).toLowerCase(),
+    pct: String(Math.round(input.ratio * 100)),
+    buffer: usd(input.buffer),
+    date,
+  }
 
   return sendEmail({
     to: input.to,
-    subject: title,
+    subject: cardCopy('26-risk-rule-approaching', { values }).subject,
     idempotencyKey: `rule-proximity-${input.displayId}-${input.rule}-${date}`,
     text: [
       `Hi ${input.name},`,
       '',
-      `Your ${ruleLabel(input.rule).toLowerCase()} rule on ${input.displayId} is at ${Math.round(input.ratio * 100)}% of its limit.`,
+      `Your ${values.rule} rule is at ${values.pct}% of its limit. ${values.buffer} left.`,
       '',
       ...rows.map(([label, value]) => `${label}: ${value}`),
       '',
-      'Review your positions to avoid a breach.',
-      '',
       `Open terminal: ${url}`,
     ].join('\n'),
-    html: pftEmailShell({
-      tone,
-      title,
-      body: `<p style="margin:0 0 14px;">Hi ${escapeHtml(input.name)}, your ${escapeHtml(ruleLabel(input.rule).toLowerCase())} rule on <strong style="color:#f1f5f9;">${escapeHtml(input.displayId)}</strong> is at <strong style="color:#f1f5f9;">${Math.round(input.ratio * 100)}%</strong> of its limit.</p>${emailRows(rows)}`,
-      cta: { label: 'Open terminal', url },
-      footer: 'PFT Risk',
+    html: buildEmailCard('26-risk-rule-approaching', {
+      values,
+      rows,
+      ctaUrl: url,
+      legal: `Hi ${input.name}, this warning concerns account ${input.displayId}.`,
     }),
   })
 }

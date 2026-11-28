@@ -1,6 +1,6 @@
 import { CHALLENGES } from '@/lib/challenges'
 import { sendEmail, type EmailResult } from '@/lib/email/resend'
-import { emailRows, escapeHtml, pftEmailShell } from '@/lib/email/pft-email'
+import { buildEmailCard, cardCopy } from '@/lib/email/cards'
 import { appUrl } from '@/lib/app-url'
 import type { ProvisionResult } from '@/lib/provisioning/challenge-account'
 
@@ -22,7 +22,6 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
   const rules = CHALLENGES[details.plan.challengeType]
   const plan = `${Math.round(details.plan.planSize / 1000)}k ${details.plan.challengeType === 'one-step' ? '1-Step' : '2-Step'} Challenge`
   const link = details.access.url
-  const cta = details.access.setPassword ? 'Set your password' : 'Log in to your terminal'
 
   const credentials: Row[] = [
     ['Login email', details.email],
@@ -46,7 +45,8 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
       ]
     : []
 
-  const subject = `Your ${plan} account is ready — ${details.primary.displayId}`
+  const values = { plan, displayId: details.primary.displayId }
+  const subject = cardCopy('19-account-ready', { values }).subject
 
   const text = [
     `Hi ${details.fullName},`,
@@ -73,25 +73,17 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
     'Forgot your password later? Use "Forgot your password" on the login page.',
   ].join('\n')
 
-  const intro = `<p style="margin:0 0 16px;">Hi ${escapeHtml(details.fullName)}, payment for order <strong style="color:#f1f5f9;">${escapeHtml(details.providerOrderId)}</strong> is confirmed. Your account is live and ready to trade. ${details.access.setPassword ? 'Choose a password to sign in (the link is valid for 7 days).' : 'Sign in with your existing password.'}</p>`
+  const rowSections: { heading?: string; rows: [string, string][] }[] = [
+    { heading: 'Account access', rows: credentials },
+    { heading: 'Objectives', rows: objectives },
+    ...(details.standby ? [{ heading: 'Frozen backup account — activates automatically if your primary account breaches', rows: standby }] : []),
+  ]
 
-  const standbyHtml = details.standby
-    ? `<h2 style="margin:20px 0 4px;font-size:15px;color:#ffffff;">Frozen backup account</h2>
-        <p style="margin:0 0 8px;font-size:12px;color:#94a3b8;">Activates automatically if your primary account breaches.</p>
-        ${emailRows(standby)}`
-    : ''
-
-  const html = pftEmailShell({
-    tone: 'success',
-    title: `Your ${escapeHtml(plan)} account is ready`,
-    body: `${intro}
-        <h2 style="margin:20px 0 8px;font-size:15px;color:#ffffff;">Account access</h2>
-        ${emailRows(credentials)}
-        <h2 style="margin:20px 0 8px;font-size:15px;color:#ffffff;">Objectives</h2>
-        ${emailRows(objectives)}
-        ${standbyHtml}`,
-    cta: { label: cta, url: link },
-    footer: `Sign in at ${appUrl()}/login with ${details.email}.\n\nButton not working? Copy this link into your browser:\n${link}\n\nForgot your password later? Use "Forgot your password" on the login page.`,
+  const html = buildEmailCard('19-account-ready', {
+    values,
+    rowSections,
+    ctaUrl: link,
+    legal: `Hi ${details.fullName}, payment for order ${details.providerOrderId} is confirmed. Sign in at ${appUrl()}/login with ${details.email}.\n\nButton not working? Copy this link into your browser:\n${link}\n\nForgot your password later? Use "Forgot your password" on the login page.`,
   })
 
   return { subject, html, text }

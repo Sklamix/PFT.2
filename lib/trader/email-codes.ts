@@ -1,6 +1,7 @@
 import { createHmac, randomInt } from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { sendEmail } from '@/lib/email/resend'
+import { buildEmailCard, cardCopy } from '@/lib/email/cards'
 
 /**
  * Single-use email codes. The code itself is never stored: only an HMAC over
@@ -20,12 +21,6 @@ export function emailCodeHash(email: string, code: string, purpose: EmailCodePur
 
 export type IssueEmailCodeResult = { ok: true } | { ok: false; reason: 'resend_throttled' | 'send_failed'; retryAfterSec?: number }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[char]!)
-}
-
 /** Generates a STEP_UP code for an already-authenticated user's own email. */
 export async function issueStepUpEmailCode(email: string): Promise<IssueEmailCodeResult> {
   const now = new Date()
@@ -42,11 +37,12 @@ export async function issueStepUpEmailCode(email: string): Promise<IssueEmailCod
     update: { codeHash: hashedCode, expiresAt: new Date(now.getTime() + EMAIL_CODE_TTL_MS), sentAt: now, attempts: 0 },
   })
 
+  const values = { email }
   const result = await sendEmail({
     to: email,
-    subject: 'Your PFT verification code',
-    text: `Your PFT verification code: ${code}. Use it to confirm this request. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
-    html: `<div style="font-family:Arial,sans-serif;background:#090D16;color:#f8fafc;padding:32px"><p>Use this code to confirm your PFT account request:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#a3e635">${code}</p><p>This code expires in 10 minutes and was requested for ${escapeHtml(email)}.</p></div>`,
+    subject: cardCopy('16-code-verification', { values }).subject,
+    text: `Your PFT verification code: ${code}. Use this code to confirm this request. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
+    html: buildEmailCard('16-code-verification', { values, code }),
     idempotencyKey: `pft-step-up-code-${hashedCode}`,
   })
   if (result.status !== 'SENT') {

@@ -1,5 +1,5 @@
 import { sendEmail, type EmailResult } from '@/lib/email/resend'
-import { emailRows, escapeHtml, pftEmailShell } from '@/lib/email/pft-email'
+import { buildEmailCard, cardCopy } from '@/lib/email/cards'
 
 export interface CheckoutInvoiceDetails {
   orderId: string
@@ -30,12 +30,13 @@ export function buildCheckoutInvoiceEmail(details: CheckoutInvoiceDetails) {
     ['Pay with', details.payCurrencyLabel],
   ]
 
-  const subject = `Complete your payment — ${plan} (${details.orderId})`
+  const values = { plan, orderId: details.orderId, total: usd(details.totalAmount) }
+  const subject = cardCopy('18-payment-pending', { values }).subject
 
   const text = [
     `Hi ${details.fullName},`,
     '',
-    'Your challenge order has been created and is waiting for payment.',
+    'Your challenge order is created and waiting for payment. Finish it to activate your account.',
     'If you closed the payment window, you can finish paying here:',
     details.invoiceUrl,
     '',
@@ -45,12 +46,11 @@ export function buildCheckoutInvoiceEmail(details: CheckoutInvoiceDetails) {
     'If you have already paid, you can ignore this email.',
   ].join('\n')
 
-  const html = pftEmailShell({
-    tone: 'pending',
-    title: 'Complete your challenge payment',
-    body: `<p style="margin:0 0 16px;">Hi ${escapeHtml(details.fullName)}, your order is created and waiting for payment. If you closed the payment window, use the button below to return to your invoice.</p>${emailRows(rows)}`,
-    cta: { label: `Pay ${usd(details.totalAmount)} now`, url: details.invoiceUrl },
-    footer: `Your PFT terminal credentials will be sent to this address once the payment is confirmed.\n\nButton not working? Copy this link into your browser:\n${details.invoiceUrl}\n\nIf you have already paid, you can ignore this email.`,
+  const html = buildEmailCard('18-payment-pending', {
+    values,
+    rows,
+    ctaUrl: details.invoiceUrl,
+    legal: `Hi ${details.fullName}. Your PFT terminal credentials will be sent to this address once the payment is confirmed.\n\nButton not working? Copy this link into your browser:\n${details.invoiceUrl}\n\nIf you have already paid, you can ignore this email.`,
   })
 
   return { subject, html, text }

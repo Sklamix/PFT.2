@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { sendEmail } from '@/lib/email/resend'
-import { emailRows, pftEmailShell } from '@/lib/email/pft-email'
-import { appUrl } from '@/lib/app-url'
+import { buildEmailCard, cardCopy } from '@/lib/email/cards'
 import { isRateLimited } from '@/lib/trader/rate-limit'
 import { requireTrader } from '@/lib/trader/auth'
 
@@ -54,17 +53,12 @@ export async function POST(request: Request) {
     }
 
     const rows: [string, string][] = itemList.length > 0 ? itemList.map((item) => [item.title, item.message]) : [['Notification', uniqueIds.join(', ')]]
+    const values = { n: String(itemList.length > 0 ? itemList.length : uniqueIds.length), date: new Date().toISOString().slice(0, 10) }
     const text = [`${DIGEST_SUBJECT}`, '', ...rows.map(([label, value]) => `${label}: ${value}`), '', DIGEST_FOOTER].join('\n')
     const result = await sendEmail({
       to: user.email,
-      subject: DIGEST_SUBJECT,
-      html: pftEmailShell({
-        tone: 'info',
-        title: DIGEST_SUBJECT,
-        body: emailRows(rows),
-        cta: { label: 'Open terminal', url: `${appUrl()}/dashboard/terminal` },
-        footer: DIGEST_FOOTER,
-      }),
+      subject: cardCopy('11-notifications-digest', { values }).subject,
+      html: buildEmailCard('11-notifications-digest', { values, rows }),
       text,
       idempotencyKey: `notify-digest-${session.sub}-${digestKey}`,
     })

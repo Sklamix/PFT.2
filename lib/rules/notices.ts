@@ -1,5 +1,6 @@
 import { appUrl } from '@/lib/email/account-credentials'
 import { sendEmail } from '@/lib/email/resend'
+import { buildEmailCard, cardCopy } from '@/lib/email/cards'
 import { prisma } from '@/lib/prisma'
 import {
   NO_ACQUIRED_RIGHT,
@@ -24,12 +25,27 @@ export async function announceRuleChanges(now = new Date()) {
   let notified = 0
   for (const user of users) {
     const changes = user.rulesNotifiedVersion ? ruleChangesSince(user.rulesNotifiedVersion) : RULES_CHANGELOG
+    const values = {
+      version: RULES_VERSION,
+      effectiveDate: RULES_EFFECTIVE_DATE,
+      n: String(changes.length),
+    }
     const email = await sendEmail({
       to: user.email,
-      subject: `Rules update · version ${RULES_VERSION}`,
+      subject: cardCopy('07-rules-update', { values: { version: RULES_VERSION } }).subject,
       idempotencyKey: `rules-${RULES_VERSION}-${user.id}`,
       text: renderText(user.name, changes),
-      html: renderHtml(user.name, changes),
+      html: buildEmailCard('07-rules-update', {
+        values,
+        legal: [
+          `Hi ${user.name}, what changed:`,
+          ...(changes.length > 0
+            ? changes.map((change) => `• ${change.kind === 'risk' ? 'Risk' : 'Commercial'}: ${change.summary}`)
+            : ['• Clarifications only; no change to trading conditions.']),
+          NO_ACQUIRED_RIGHT,
+          `Full rules: ${link()}`,
+        ].join('\n\n'),
+      }),
     })
 
     if (email.status === 'FAILED') continue
@@ -85,23 +101,3 @@ function renderText(name: string, changes: RuleChange[]) {
   ].join('\n')
 }
 
-function renderHtml(name: string, changes: RuleChange[]) {
-  const items = (changes.length > 0
-    ? changes.map(
-        (change) =>
-          `<li><strong>${change.kind === 'risk' ? 'Risk' : 'Commercial'}:</strong> ${change.summary}</li>`,
-      )
-    : ['<li>Clarifications only; no change to trading conditions.</li>']
-  ).join('')
-  return `
-    <div style="font-family:Arial,sans-serif;line-height:1.55;color:#111">
-      <p>Hi ${name},</p>
-      <p>The PFT rules are now <strong>version ${RULES_VERSION}</strong> (effective ${RULES_EFFECTIVE_DATE}).</p>
-      <p><strong>What changed:</strong></p>
-      <ul>${items}</ul>
-      <p>${NO_ACQUIRED_RIGHT}</p>
-      <p><a href="${link()}">Full rules</a></p>
-      <p>PFT Risk</p>
-    </div>
-  `
-}

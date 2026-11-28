@@ -1,6 +1,7 @@
 import { appUrl } from './account-credentials'
+import { buildEmailCard, cardCopy } from './cards'
 import { sendEmail, type EmailResult } from './resend'
-import { emailRows, escapeHtml, pftEmailShell } from './pft-email'
+
 
 export async function sendPriceAlert(input: {
   to: string
@@ -12,7 +13,15 @@ export async function sendPriceAlert(input: {
   alertId: string
 }): Promise<EmailResult> {
   const directionWord = input.direction === 'ABOVE' ? 'above' : 'below'
-  const subject = `Price alert · ${input.symbol} ${directionWord} ${input.target}`
+  const values = {
+    symbol: input.symbol,
+    direction: directionWord,
+    target: input.target,
+    actual: input.actual,
+    alertId: input.alertId,
+    time: new Date().toISOString().slice(11, 16),
+  }
+  const subject = cardCopy('25-price-alert', { values }).subject
   const ctaUrl = `${appUrl()}/dashboard/terminal`
 
   return sendEmail({
@@ -22,30 +31,24 @@ export async function sendPriceAlert(input: {
     text: [
       `Hi ${input.name},`,
       '',
-      `The price of ${input.symbol} is now ${input.actual}, crossing your ${directionWord} ${input.target} alert.`,
+      `${input.symbol} is now ${input.actual}, crossing the level you set. This is the only email for this alert.`,
       '',
-      'You created this alert from the chart in your terminal. You will receive one email when the price crosses this level.',
+      'Requested by ' + input.name + '. This is an automated price alert from PFT Terminal.',
       '',
       `Open terminal: ${ctaUrl}`,
       '',
       'PFT Terminal',
     ].join('\n'),
-    html: pftEmailShell({
-      tone: 'info',
-      title: `Price alert · ${escapeHtml(input.symbol)} ${directionWord} ${escapeHtml(input.target)}`,
-      body: `
-        <p style="margin:0;">Hi ${escapeHtml(input.name)},</p>
-        <p style="margin:14px 0 0;">The price of <strong style="color:#f1f5f9;">${escapeHtml(input.symbol)}</strong> is now <strong style="color:#f1f5f9;">${escapeHtml(input.actual)}</strong>, crossing your <strong style="color:#f1f5f9;">${directionWord} ${escapeHtml(input.target)}</strong> alert.</p>
-        ${emailRows([
-          ['Symbol', input.symbol],
-          ['Condition', `${input.direction} ${input.target}`],
-          ['Target', input.target],
-          ['Price now', input.actual],
-        ])}
-        <p style="margin:14px 0 0;">You created this alert from the chart in your terminal. We will email you once when the price crosses this level.</p>
-      `,
-      cta: { label: 'Open terminal', url: ctaUrl },
-      footer: `Alert ID: ${input.alertId}\n\nThis is an automated price alert from PFT Terminal.`,
+    html: buildEmailCard('25-price-alert', {
+      values,
+      ctaUrl,
+      rows: [
+        ['Symbol', input.symbol],
+        ['Condition', `${input.direction} ${input.target}`],
+        ['Target', input.target],
+        ['Price now', input.actual],
+      ],
+      legal: `Requested by ${input.name}. This is an automated price alert from PFT Terminal.`,
     }),
   })
 }

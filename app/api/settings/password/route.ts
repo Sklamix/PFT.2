@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from '@/lib/admin/auth'
 import { hasUsablePassword } from '@/lib/trader/accounts'
 import { MIN_PASSWORD_LENGTH, applyTraderCookie, requireTrader } from '@/lib/trader/auth'
 import { emailCodeHash } from '@/lib/trader/email-codes'
+import { sendSecuritySettingsUpdated } from '@/lib/email/security-settings'
 import { clientIp } from '@/lib/security/client-ip'
 import { isRateLimited } from '@/lib/trader/rate-limit'
 
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
 
   const user = await prisma.user.findUnique({
     where: { id: session.sub },
-    select: { email: true, passwordHash: true, tokenVersion: true },
+    select: { email: true, name: true, passwordHash: true, tokenVersion: true },
   })
   if (!user) return NextResponse.json({ error: 'Account not found.' }, { status: 404 })
 
@@ -125,6 +126,14 @@ export async function POST(request: Request) {
         metadata: { ip: clientIp(request), self: true },
       },
     })
+    // A slow provider must never turn a completed password change into an error.
+    void sendSecuritySettingsUpdated({
+      to: user.email,
+      name: user.name,
+      userId: session.sub,
+      change: 'Password changed',
+      at: now,
+    }).catch(() => {})
   } catch (cause) {
     console.error('[pft settings] password change failed', cause)
     return NextResponse.json({ error: 'Unable to update the password right now.' }, { status: 500 })

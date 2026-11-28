@@ -1,15 +1,18 @@
 /**
- * Shared cosmic email shell for PFT system messages. All transactional emails
- * render through this so they share the same premium dark brand language.
+ * Shared email card shell. Every transactional message renders through this so
+ * all 28 cards use the same dark brand language. Inline styles and nested
+ * presentation tables only — Gmail strips <style> blocks, flexbox and SVG.
  */
+import { appUrl } from '@/lib/app-url'
 
-export type PFTEmailTone = 'success' | 'pending' | 'error' | 'info' | 'neutral'
+export type PFTEmailTone = 'success' | 'pending' | 'error' | 'info' | 'muted' | 'neutral'
 
 const ACCENT: Record<PFTEmailTone, string> = {
+  info: '#38bdf8',
   success: '#34d399',
   pending: '#f5b942',
   error: '#f87171',
-  info: '#38bdf8',
+  muted: '#a78bfa',
   neutral: '#94a3b8',
 }
 
@@ -22,6 +25,14 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+function rgba(hex: string, alpha: number): string {
+  const value = hex.replace('#', '')
+  const red = Number.parseInt(value.slice(0, 2), 16)
+  const green = Number.parseInt(value.slice(2, 4), 16)
+  const blue = Number.parseInt(value.slice(4, 6), 16)
+  return `rgba(${red},${green},${blue},${alpha})`
+}
+
 /** Two-column key/value table for account/order details. */
 export function emailRows(rows: [string, string][]): string {
   if (rows.length === 0) return ''
@@ -31,56 +42,97 @@ export function emailRows(rows: [string, string][]): string {
         `<tr><td style="padding:10px 0;color:#94a3b8;border-bottom:1px solid #1f2937;">${escapeHtml(label)}</td><td style="padding:10px 0;text-align:right;color:#f1f5f9;border-bottom:1px solid #1f2937;font-family:Menlo,Consolas,monospace;font-size:13px;">${escapeHtml(value)}</td></tr>`,
     )
     .join('')
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #1f2937;">${body}</table>`
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;border-top:1px solid #1f2937;margin-top:20px;">${body}</table>`
+}
+
+export function iconUrl(icon: string): string {
+  return `${appUrl()}/email/icons/${encodeURIComponent(icon)}-icon.png`
 }
 
 type ShellOptions = {
   tone?: PFTEmailTone
+  icon: string
   title: string
-  /** Inner body HTML (paragraphs, rows, headings) — already built by the caller. */
+  /** Inner body HTML (paragraphs, code block, headings) — already built by the caller. */
   body: string
   cta?: { label: string; url: string }
-  /** Plain-text footer; paragraphs separated by blank lines. */
-  footer?: string
+  /** Existing data table, rendered under the CTA. */
+  rows?: [string, string][]
+  /** Multiple labelled tables (credentials email: access, objectives, standby). */
+  rowSections?: { heading?: string; rows: [string, string][] }[]
+  /** Legal paragraphs. Rendered above the mono footer line. */
+  legal?: string
+  /** The single mono line at the bottom of the card. */
+  meta: string
+  /** Optional six-digit code block instead of a CTA. */
+  code?: string
 }
 
-export function pftEmailShell({ tone = 'neutral', title, body, cta, footer }: ShellOptions): string {
+export function pftEmailShell({
+  tone = 'info',
+  icon,
+  title,
+  body,
+  cta,
+  rows,
+  rowSections,
+  legal,
+  meta,
+  code,
+}: ShellOptions): string {
   const accent = ACCENT[tone]
-  const footerHtml = footer
-    ? footer
+  const legalHtml = legal
+    ? legal
         .split(/\n\n+/)
         .filter(Boolean)
-        .map((paragraph) => `<p style="margin:0 0 8px;">${escapeHtml(paragraph)}</p>`)
+        .map(
+          (paragraph) =>
+            `<p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#64748b;">${escapeHtml(paragraph)}</p>`,
+        )
         .join('')
     : ''
   const ctaHtml = cta
-    ? `<p style="margin:24px 0 0;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:13px 26px;background:${accent};color:#04110b;text-decoration:none;font-weight:bold;border-radius:8px;font-size:14px;">${escapeHtml(cta.label)}</a></p>`
+    ? `<p style="margin:22px 0 0;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:12px 26px;border:1px solid ${accent};border-radius:10px;color:${accent};text-decoration:none;font-size:13px;font-weight:600;">${escapeHtml(cta.label)}</a></p>`
+    : ''
+  const codeHtml = code
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px 0 0;border:1px solid ${rgba(accent, 0.45)};border-radius:12px;"><tr><td style="padding:16px 24px;font-family:Menlo,Consolas,monospace;font-size:32px;letter-spacing:8px;color:${accent};text-align:center;">${escapeHtml(code)}</td></tr></table>`
     : ''
 
   return `<!doctype html>
-<html>
-  <body style="margin:0;padding:28px 16px;background:#05070d;font-family:Arial,Helvetica,sans-serif;color:#e5e7eb;">
-    <div style="max-width:560px;margin:0 auto;background:#0b0f19;border:1px solid #1f2937;border-radius:14px;overflow:hidden;">
-      <div style="height:3px;background:linear-gradient(90deg,${accent},transparent);"></div>
-      <div style="padding:28px 28px 8px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
-          <tr>
-            <td style="padding-right:10px;">
-              <span style="display:inline-block;border:1px solid ${accent};border-radius:6px;padding:4px 9px;font-family:Menlo,Consolas,monospace;font-size:11px;font-weight:bold;letter-spacing:2px;color:#ffffff;background:#080c14;">PFT</span>
-            </td>
-            <td style="vertical-align:middle;">
-              <span style="font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#64748b;">Professional Funded Trader</span>
-            </td>
-          </tr>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>
+<body style="margin:0;padding:28px 16px;background:#05070d;font-family:Arial,Helvetica,sans-serif;color:#e5e7eb;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#05070d;"><tr><td align="center" style="padding:0;">
+    <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:${rgba(accent, 0.05)};border-radius:20px;">
+      <tr><td style="padding:1px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0a0e17;border:1px solid ${rgba(accent, 0.22)};border-radius:20px;">
+          <tr><td style="padding:28px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td style="font-size:15px;font-weight:600;letter-spacing:6px;color:#f8fafc;white-space:nowrap;">PFT</td>
+              <td align="right" style="font-size:9px;text-transform:uppercase;letter-spacing:3px;color:${rgba(accent, 0.45)};">Professional Funded Trader</td>
+            </tr></table>
+            <img src="${iconUrl(icon)}" width="96" height="96" alt="" style="display:block;border-radius:50%;margin:22px 0 18px;">
+            <h1 style="margin:0;font-size:22px;line-height:1.32;font-weight:600;color:#f8fafc;">${escapeHtml(title)}</h1>
+            <div style="margin-top:10px;font-size:14px;line-height:1.6;color:#94a3b8;">${body}</div>
+            ${codeHtml}
+            ${ctaHtml}
+            ${rowSections && rowSections.length > 0
+              ? rowSections
+                  .map(
+                    (section) =>
+                      `${section.heading ? `<p style="margin:20px 0 4px;font-size:15px;color:#ffffff;">${escapeHtml(section.heading)}</p>` : ''}${emailRows(section.rows)}`,
+                  )
+                  .join('')
+              : rows
+                ? emailRows(rows)
+                : ''}
+            ${legalHtml ? `<div style="margin-top:20px;padding-top:20px;border-top:1px solid #1f2937;">${legalHtml}</div>` : ''}
+            <p style="margin:20px 0 0;font-family:Menlo,Consolas,monospace;font-size:10px;letter-spacing:0.6px;color:#475569;">${escapeHtml(meta)}</p>
+          </td></tr>
         </table>
-        <h1 style="margin:0 0 14px;font-size:21px;line-height:1.3;color:#ffffff;">${escapeHtml(title)}</h1>
-        <div style="font-size:14px;line-height:1.6;color:#cbd5e1;">${body}</div>
-        ${ctaHtml}
-      </div>
-      <div style="padding:20px 28px 28px;font-size:12px;line-height:1.6;color:#64748b;border-top:1px solid #1f2937;">
-        ${footerHtml}
-      </div>
-    </div>
-  </body>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body>
 </html>`
 }
