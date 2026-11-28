@@ -3,7 +3,7 @@ import { ShieldCheck, ShieldOff, ShieldX } from 'lucide-react'
 import { getPublicCertificate } from '@/lib/certificates/service'
 import { renderCertificateSvg } from '@/lib/certificates/render'
 import { formatIssueDate } from '@/lib/certificates/service'
-import type { CertificateTheme, CertificateType } from '@/lib/certificates/types'
+import type { CertificateType } from '@/lib/certificates/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,9 +48,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ publicI
     displayName: cert.displayName,
     accountLabel: cert.accountLabel,
     amountLabel: cert.amountLabel,
-    issuedAt: formatIssueDate(new Date(cert.issuedAt)),
-    theme: cert.theme as CertificateTheme,
-    symbol: cert.symbol,
+    achievedAt: formatIssueDate(new Date(cert.achievedAt)),
     status: 'VERIFIED',
   })
 
@@ -59,13 +57,13 @@ export default async function VerifyPage({ params }: { params: Promise<{ publicI
       <div className="mb-6 flex flex-col items-center gap-3">
         <StatusPill icon={<ShieldCheck className="size-4" />} tone="success" label="Officially verified" />
         <p className="text-center text-sm text-slate-400">
-          {cert.title} · <span className="font-mono text-slate-300">{cert.displayName}</span>
+          {cert.label} · <span className="font-mono text-slate-300">{cert.displayName}</span>
         </p>
       </div>
       <div className="certificate-svg w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs text-slate-500">
         <span>
-          Issued <span className="font-mono text-slate-400">{formatIssueDate(new Date(cert.issuedAt))}</span>
+          Issued <span className="font-mono text-slate-400">{formatIssueDate(new Date(cert.achievedAt))}</span>
         </span>
         <span>
           Certificate ID <span className="font-mono text-slate-400">{cert.publicId}</span>

@@ -6,6 +6,10 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  outputFileTracingIncludes: {
+    '/api/certificates/**': ['./assets/certificates/**'],
+    '/verify/**': ['./assets/certificates/**'],
+  },
   async headers() {
     return [
       {

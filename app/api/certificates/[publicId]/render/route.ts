@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
-import { getPublicCertificate } from '@/lib/certificates/service'
+import { formatIssueDate, getPublicCertificate } from '@/lib/certificates/service'
 import { renderCertificateSvg } from '@/lib/certificates/render'
-import { formatIssueDate } from '@/lib/certificates/service'
-import type { CertificateTheme, CertificateType } from '@/lib/certificates/types'
+import type { CertificateType } from '@/lib/certificates/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,16 +16,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ publicI
     displayName: cert.displayName,
     accountLabel: cert.accountLabel,
     amountLabel: cert.amountLabel,
-    issuedAt: formatIssueDate(new Date(cert.issuedAt)),
-    theme: cert.theme as CertificateTheme,
-    symbol: cert.symbol,
+    achievedAt: formatIssueDate(new Date(cert.achievedAt)),
     status: cert.status === 'VERIFIED' ? 'VERIFIED' : 'REVOKED',
   })
 
   return new NextResponse(svg, {
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=60',
+      'Cache-Control': 'public, max-age=60, stale-while-revalidate=600',
     },
   })
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { accountLabel, formatIssueDate, payoutAmountLabel } from '@/lib/certificates/service'
+import { accountLabel, formatIssueDate, payoutAmountValue, resolveAchievementDate } from '@/lib/certificates/service'
 import { isApprovedSymbol, isNameMode, isTheme } from '@/lib/certificates/types'
 import { renderCertificateSvg } from '@/lib/certificates/render'
 import { requireTrader } from '@/lib/trader/auth'
@@ -17,13 +17,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
   const cert = await prisma.certificate.findUnique({
     where: { publicId },
     include: {
-      user: { select: { name: true, legalName: true, certificateNameConsentAt: true } },
+      user: { select: { name: true, legalName: true, certificateNameConsentAt: true, kycVerifiedAt: true } },
       account: { select: { planSize: true, challengeType: true } },
-      payout: { select: { amount: true, network: true } },
+      payout: { select: { amount: true, paidAmount: true, paidAt: true, approvedAt: true, requestedAt: true } },
     },
   })
   if (!cert || cert.userId !== session.sub) return NextResponse.json({ error: 'Certificate not found' }, { status: 404 })
 
+  // Legacy design fields are still validated for old clients but no longer affect the artwork.
   const theme = body.theme === undefined ? cert.theme : body.theme
   if (!isTheme(theme)) return NextResponse.json({ error: 'Unsupported theme' }, { status: 400 })
   const symbol = body.symbol === undefined ? cert.symbol : body.symbol === '' ? null : body.symbol
@@ -34,18 +35,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
   if (typeof showAmount !== 'boolean') return NextResponse.json({ error: 'Invalid showAmount' }, { status: 400 })
 
   // For preview, never surface a KYC name without consent.
-  const kycOk = displayNameMode === 'KYC' && cert.user.legalName && cert.user.certificateNameConsentAt
-  const resolved = kycOk ? cert.user.legalName! : cert.user.name
+  const kycOk = displayNameMode === 'KYC' && Boolean(cert.user.legalName) && Boolean(cert.user.certificateNameConsentAt)
+  const resolved = kycOk && cert.user.legalName ? cert.user.legalName : cert.user.name
+  const achievedAt = await resolveAchievementDate(cert)
 
   const svg = await renderCertificateSvg({
     publicId,
     type: cert.type as Parameters<typeof renderCertificateSvg>[0]['type'],
     displayName: resolved,
     accountLabel: accountLabel(cert.account),
-    amountLabel: cert.type === 'PAYOUT' && showAmount ? payoutAmountLabel(cert.payout) : null,
-    issuedAt: formatIssueDate(cert.issuedAt),
-    theme,
-    symbol: symbol as string | null,
+    amountLabel: cert.type === 'PAYOUT' && showAmount ? payoutAmountValue(cert.payout) : null,
+    achievedAt: formatIssueDate(achievedAt),
     status: cert.status === 'VERIFIED' ? 'VERIFIED' : 'REVOKED',
   })
 
