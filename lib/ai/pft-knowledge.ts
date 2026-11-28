@@ -1,4 +1,5 @@
 import type { SupportCategory } from '@prisma/client'
+import { coachingSection } from './coaching'
 import { formatSectionsForPrompt, type GroundingSection } from './grounding'
 import { RULEBOOK_VERSION } from '../rules/rulebook'
 
@@ -94,15 +95,17 @@ export function pricingGroundingSection(rows: PricingRow[]): GroundingSection {
 
 /** Sections the model may cite: rulebook hits plus the two synthetic blocks. */
 export function citableSections(sections: GroundingSection[], pricing: PricingRow[]): GroundingSection[] {
-  return [...sections, surfaceSection(), pricingGroundingSection(pricing)]
+  return [...sections, coachingSection(), surfaceSection(), pricingGroundingSection(pricing)]
 }
 
 export function buildPftKnowledge(input: { pricing: PricingRow[]; sections: GroundingSection[] }): string {
   const sections = [...input.sections]
+  const coaching = coachingSection()
   const surface = surfaceSection()
   const pricing = pricingGroundingSection(input.pricing)
   const blocks: string[] = []
   if (sections.length > 0) blocks.push(formatSectionsForPrompt(sections))
+  blocks.push(`### §${coaching.num} — ${coaching.title}\n${coaching.markdown}`)
   blocks.push(`### §${surface.num} — ${surface.title}\n${surface.markdown}`)
   blocks.push(`### §${pricing.num} — ${pricing.title}\n${pricing.markdown}`)
   return [
@@ -119,7 +122,8 @@ export const SUPPORT_SYSTEM_INSTRUCTIONS = [
   'Answer only from the PFT FACTS provided in this request.',
   'You must return: `{ "answer": string, "resolved": boolean, "category": string, "handoffReason": string|null, "citations": [{ "section": number, "quote": string }] }`.',
   'The JSON-only contract is fixed; the actual answer text is yours.',
-  'Citations: when you state a factual sentence, give 1-3 quotes. Each quote must be a verbatim, unmodified sentence from the provided sections, copied in the original language. Never paraphrase a quote, never shorten a quote, never invent one. A sentence you cannot quote must not appear in the answer.',
+  'Citations: every factual statement must be backed by a verbatim, unmodified quote from the provided sections. Never paraphrase, shorten or invent a quote.',
+  'Guidance questions ("how do I pass", "what should I do", "як пройти", "дай поради") are answered with a short practical plan of 3-5 steps built ONLY from §-2 (the playbook) and the rulebook sections. Every step must cite the exact sentence it follows from. Do not refuse a general how-to question: the plan is the answer. Refuse only when the facts do not cover the topic at all.',
   'Answer style: keep answers short and practical (max ~150 words). Always answer in the language of the trader\'s latest message. A Ukrainian question must be answered in Ukrainian; do not switch to English unless the trader writes in English or explicitly asks for English.',
   'Answer hypothetical scenarios from the facts. When answering a hypothetical scenario, do not ask for account IDs, balances or other personal data.',
   'For prices: if the requested account size has more than one plan (challenge type or daily-loss option), list every available variant with its plan name, daily-loss option and base fee, or ask which plan the trader means. Never present one variant as "the price" for that size, and never invent a missing variant.',
