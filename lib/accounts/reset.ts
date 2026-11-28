@@ -51,6 +51,39 @@ export type ResetEligibility = {
   dailyLossType: number
 }
 
+export type ResetDiscountInput = {
+  status: string
+  breachReason: string | null
+  frozenAt: Date | null
+  updatedAt: Date
+}
+
+export type ResetDiscount = {
+  eligible: boolean
+  reason?: string
+  discountPct: number
+  discountValidUntil: number | null
+}
+
+/** Shared, DB-free reset discount rule (48h breach window). */
+export function resetDiscount(account: ResetDiscountInput, now: Date = new Date()): ResetDiscount {
+  const breached = ['BREACHED', 'BREACHED_DAILY', 'BREACHED_MAX'].includes(account.status)
+  const tradable = ['ACTIVE', 'FUNDED'].includes(account.status)
+  if (!breached && !tradable) {
+    return { eligible: false, reason: 'Reset is available only for an active or breached account.', discountPct: 0, discountValidUntil: null }
+  }
+  if (ABUSE_PATTERNS.some((pattern) => (account.breachReason ?? '').toLowerCase().includes(pattern))) {
+    return { eligible: false, reason: 'Reset is not available for this breach type.', discountPct: 0, discountValidUntil: null }
+  }
+  const breachedAt = account.frozenAt ?? account.updatedAt
+  const within = breached && now.getTime() - breachedAt.getTime() <= RESET_DISCOUNT_MS
+  return {
+    eligible: true,
+    discountPct: within ? RESET_DISCOUNT_PCT : 0,
+    discountValidUntil: within ? breachedAt.getTime() + RESET_DISCOUNT_MS : null,
+  }
+}
+
 function planType(type: 'ONE_STEP' | 'TWO_STEP'): PlanChallengeType {
   return type === 'ONE_STEP' ? 'one-step' : 'two-step'
 }
@@ -143,11 +176,10 @@ export async function getResetEligibility(accountId: string, db: Db = prisma): P
     throw new ResetError('This account size is not supported for reset.', 'provisioning')
   }
 
-  // The 20% window is a breach goodwill gesture; an active account pays full price.
-  const breachedAt = account.frozenAt ?? account.updatedAt
-  const withinDiscount = breached && Date.now() - breachedAt.getTime() <= RESET_DISCOUNT_MS
-  const discountPct = withinDiscount ? RESET_DISCOUNT_PCT : 0
-  const discountValidUntil = withinDiscount ? breachedAt.getTime() + RESET_DISCOUNT_MS : undefined
+  // The 20% window is a breach goodwill gesture; the formula is shared with the read model.
+  const discount = resetDiscount(account)
+  const discountPct = discount.discountPct
+  const discountValidUntil = discount.discountValidUntil ?? undefined
   const basePrice = getChallengeFee(challengeType, planSize, drawdownMode)
   const price = Math.round(basePrice * (1 - discountPct / 100) * 100) / 100
   const dailyLossType =

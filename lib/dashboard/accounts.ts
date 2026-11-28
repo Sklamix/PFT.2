@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { resetDiscount } from '@/lib/accounts/reset'
 
 /**
  * Aggregated read model for the minimalist "Trading Accounts" management page.
@@ -43,6 +44,7 @@ export type AccountRow = {
   riskReviewReason: string | null
   unresolvedFx: number
   openValuationRisk: boolean
+  reset: { eligible: boolean; discountPct: number; discountValidUntil: number | null }
 }
 
 export type AccountTrade = {
@@ -117,6 +119,8 @@ export async function getTraderAccounts(userId: string): Promise<AccountsData> {
       maxDrawdownLimitPct: true,
       profitTarget: true,
       breachReason: true,
+      frozenAt: true,
+      updatedAt: true,
       riskReviewAt: true,
       riskReviewReason: true,
       positions: {
@@ -255,6 +259,10 @@ export async function getTraderAccounts(userId: string): Promise<AccountsData> {
       openValuationRisk: account.positions.some(
         (position) => position.valuationStatus != null && position.valuationStatus !== 'RESOLVED_CURRENT',
       ),
+      reset: (() => {
+        const discount = resetDiscount(account)
+        return { eligible: discount.eligible, discountPct: discount.discountPct, discountValidUntil: discount.discountValidUntil }
+      })(),
     }
   })
 

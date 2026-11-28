@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowUpRight, Check, ChevronDown, Copy, KeyRound, LineChart, Pencil, Plus, RotateCcw, X } from 'lucide-react'
 import { useAccounts, type AccountRow, type AccountTrade } from '@/lib/stores/useAccounts'
@@ -397,10 +398,18 @@ function AccountCard({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium"
+            disabled={!account.reset.eligible}
+            title={
+              !account.reset.eligible
+                ? 'Reset is not available for this account.'
+                : account.reset.discountPct > 0 && account.reset.discountValidUntil
+                  ? `${account.reset.discountPct}% breach discount ends ${new Date(account.reset.discountValidUntil).toLocaleDateString()}`
+                  : 'Standard price — no breach discount applies'
+            }
+            className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
             style={{ color: GREEN, border: '1px solid rgba(34,197,94,0.35)', backgroundColor: 'rgba(34,197,94,0.08)' }}
           >
-            <RotateCcw className="size-3.5" /> Reset −20%
+            <RotateCcw className="size-3.5" /> {account.reset.discountPct > 0 ? `Reset −${account.reset.discountPct}%` : 'Reset'}
           </button>
         ) : null}
       </div>
@@ -469,12 +478,19 @@ export function AccountsView() {
   const toggleExpanded = useAccounts((state) => state.toggleExpanded)
   const [credentialsId, setCredentialsId] = useState<string | null>(null)
   const [resetId, setResetId] = useState<string | null>(null)
+  const searchParams = useSearchParams()
+  const resetParam = searchParams.get('reset')
 
   useEffect(() => {
     void load()
     const timer = window.setInterval(() => void load(), 10_000)
     return () => window.clearInterval(timer)
   }, [load])
+
+  useEffect(() => {
+    if (!resetParam || !data) return
+    if (data.accounts.some((account) => account.id === resetParam)) setResetId(resetParam)
+  }, [resetParam, data])
 
   const accounts = data?.accounts ?? []
   const trades = data?.trades ?? {}

@@ -458,7 +458,8 @@ export function OverviewCockpit() {
                   <ChevronRight className="size-3.5 text-[#66748E]" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/dashboard/terminal"
+                  href="/dashboard/payouts"
+                  onClick={() => globalSelect(effectiveId)}
                   className="flex h-10 items-center gap-3 rounded-[10px] border border-white/[0.06] bg-white/[0.02] px-3 transition-colors hover:border-white/[0.15] hover:bg-white/[0.04]"
                 >
                   <span className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-[rgba(48,125,253,0.12)]">

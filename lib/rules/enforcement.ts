@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import type { AccountStatus } from '@prisma/client'
 import { voidTrade } from '@/lib/finance/void-trade'
 import { sendBreachNotice, sendSoftBreachNotice } from '@/lib/email/breach-notice'
+import { resetDiscount } from '@/lib/accounts/reset'
 import { prisma } from '@/lib/prisma'
 import {
   BREACH_MATRIX,
@@ -75,6 +76,7 @@ export async function enforceBreachMatrix(now = new Date()): Promise<Enforcement
       status: true,
       breachReason: true,
       frozenAt: true,
+      updatedAt: true,
       user: { select: { name: true, email: true } },
     },
   })
@@ -113,6 +115,12 @@ export async function enforceBreachMatrix(now = new Date()): Promise<Enforcement
             reason,
             consequences: consequenceSummary(result.consequences),
             appealWindowDays: result.consequences.appealWindowDays,
+      accountId: account.id,
+      resetDiscountPct: resetDiscount(account, now).discountPct,
+      resetDiscountUntil: (() => {
+        const until = resetDiscount(account, now).discountValidUntil
+        return until == null ? null : new Date(until)
+      })(),
             reference: `${account.id}-${kind}-${(account.frozenAt ?? now).toISOString()}`,
           })
         : ({ status: 'SKIPPED' as const })
@@ -243,7 +251,15 @@ export async function recordOvernightHolding(input: {
   const second = prior >= 1
   const account = await prisma.tradingAccount.findUnique({
     where: { id: input.accountId },
-    select: { displayId: true, balance: true, user: { select: { name: true, email: true } } },
+    select: {
+      displayId: true,
+      balance: true,
+      status: true,
+      breachReason: true,
+      frozenAt: true,
+      updatedAt: true,
+      user: { select: { name: true, email: true } },
+    },
   })
   if (!account) return null
 
@@ -271,6 +287,12 @@ export async function recordOvernightHolding(input: {
       reason: input.reason,
       consequences: consequenceSummary(result.consequences),
       appealWindowDays: result.consequences.appealWindowDays,
+      accountId: input.accountId,
+      resetDiscountPct: resetDiscount(account).discountPct,
+      resetDiscountUntil: (() => {
+        const until = resetDiscount(account).discountValidUntil
+        return until == null ? null : new Date(until)
+      })(),
       reference: `${input.accountId}-OVERNIGHT_SECOND-${Date.now()}`,
     })
     return {
