@@ -12,6 +12,7 @@ import { PayoutCard } from './payout-card'
 import { PayoutRequestDialog } from './payout-request-dialog'
 import { AccountsView, BillingView, JournalView, PayoutsView, SettingsView, ViewHeading } from './secondary-views'
 import { SidebarContent } from './sidebar'
+import { SidebarFrame } from './sidebar-frame'
 import { useTraderMe } from '@/hooks/use-trader-me'
 import { StatusBanner } from './status-banner'
 import { TopBar } from './top-bar'
@@ -44,10 +45,7 @@ export function DashboardShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-background lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-sidebar lg:block">
-        <SidebarContent view={view} onNavigate={navigate} user={trader} />
-      </aside>
+    <SidebarFrame view={view} onNavigate={navigate} user={trader}>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="w-72 border-border bg-sidebar p-0">
@@ -103,6 +101,6 @@ export function DashboardShell() {
 
       <CredentialsDialog account={account} open={credentialsOpen} onOpenChange={setCredentialsOpen} />
       <PayoutRequestDialog account={account} open={payoutOpen} onOpenChange={setPayoutOpen} />
-    </div>
+    </SidebarFrame>
   )
 }

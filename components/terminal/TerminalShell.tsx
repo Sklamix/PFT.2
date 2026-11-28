@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { SidebarContent } from '@/components/dashboard/sidebar'
+import { SidebarFrame } from '@/components/dashboard/sidebar-frame'
 import { useTraderMe } from '@/hooks/use-trader-me'
 import { Button } from '@/components/ui/button'
 import { Menu } from 'lucide-react'
@@ -15,10 +16,7 @@ export function TerminalShell() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <div className="flex min-h-dvh bg-background lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-sidebar lg:block">
-        <SidebarContent view="terminal" onNavigate={() => router.push('/dashboard')} user={trader} />
-      </aside>
+  <SidebarFrame view="terminal" onNavigate={() => router.push('/dashboard')} user={trader}>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="w-72 border-border bg-sidebar p-0">
@@ -44,6 +42,6 @@ export function TerminalShell() {
         </div>
         <TerminalWorkspace />
       </div>
-    </div>
+    </SidebarFrame>
   )
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { SidebarContent } from '@/components/dashboard/sidebar'
+import { SidebarFrame } from '@/components/dashboard/sidebar-frame'
 import { useTraderMe } from '@/hooks/use-trader-me'
 import { Button } from '@/components/ui/button'
 import { Menu } from 'lucide-react'
@@ -16,10 +17,7 @@ export function CalendarShell() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <div className="flex min-h-dvh bg-transparent lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-sidebar lg:block">
-        <SidebarContent view="calendar" onNavigate={() => router.push('/dashboard/terminal')} user={trader} />
-      </aside>
+  <SidebarFrame view="calendar" onNavigate={() => router.push('/dashboard/terminal')} user={trader}>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="w-72 border-border bg-sidebar p-0">
@@ -50,6 +48,6 @@ export function CalendarShell() {
           </div>
         </div>
       </div>
-    </div>
+    </SidebarFrame>
   )
 }
