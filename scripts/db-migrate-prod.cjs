@@ -72,7 +72,18 @@ if (localInfo.host && info.host === localInfo.host) {
 
 const argv = process.argv.slice(2)
 const hasMode = argv.includes('--mode')
-const args = ['--import', 'tsx', path.join('scripts', 'run-production-migrations.ts'), ...argv]
+
+// The executor defaults to `apply`. Passing argv through untouched therefore
+// made the plain `npm run db:migrate:prod` — the one the usage note calls a
+// "read-only report" — silently apply pending migrations to production while
+// the banner printed "pre (read-only)". Make the label true: no --mode means
+// no writes.
+const args = [
+  '--import',
+  'tsx',
+  path.join('scripts', 'run-production-migrations.ts'),
+  ...(hasMode ? argv : [...argv, '--mode', 'pre']),
+]
 
 console.log('[pft db:migrate:prod] target')
 console.log('  host     :', info.host)
