@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
 import { getUserKycState, refreshKycFromDidit, setKycStatus } from '@/lib/kyc/state'
+import { getDiditDecision } from '@/lib/kyc/didit'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,11 +38,19 @@ export async function POST(request: Request) {
     if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 })
     if (!ACTIONS.has(action)) return NextResponse.json({ error: 'Invalid KYC action' }, { status: 400 })
 
-    const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } })
+    const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, kycSessionId: true } })
     if (!target) return NextResponse.json({ error: 'Trader not found' }, { status: 404 })
 
     if (action === 'approve') {
-      await setKycStatus(userId, 'APPROVED', { note: note || 'Approved manually' })
+      let fullName: string | null = null
+      if (target.kycSessionId) {
+        try {
+          fullName = (await getDiditDecision(target.kycSessionId)).fullName
+        } catch {
+          // Manual approval remains valid even when Didit cannot be reached.
+        }
+      }
+      await setKycStatus(userId, 'APPROVED', { note: note || 'Approved manually', fullName })
     } else if (action === 'reject') {
       await setKycStatus(userId, 'REJECTED', { note: note || 'Rejected manually' })
     } else {

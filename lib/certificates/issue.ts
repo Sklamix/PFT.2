@@ -34,7 +34,7 @@ export async function ensureCertificatesForUser(userId: string): Promise<number>
       select: { id: true, accountId: true, requestedAt: true, approvedAt: true, paidAt: true },
     }),
     prisma.user.findUnique({
-      where: { userId },
+      where: { id: userId },
       select: { kycStatus: true, kycVerifiedAt: true, legalName: true },
     }),
   ])

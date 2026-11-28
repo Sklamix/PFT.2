@@ -1,7 +1,7 @@
 import type { ChallengeStatus, KycStatus, Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { autoFundApprovedAccounts } from '@/lib/trading/funding'
-import { getDiditSessionStatus, mapDiditStatus } from './didit'
+import { getDiditDecision, mapDiditStatus } from './didit'
 
 const KYC_SELECT = {
   id: true,
@@ -61,7 +61,7 @@ export async function getUserKycState(userId: string): Promise<KycUserState | nu
 export async function setKycStatus(
   userId: string,
   status: KycStatus,
-  options: { note?: string | null; verifiedAt?: Date | null; clearSession?: boolean } = {},
+  options: { note?: string | null; verifiedAt?: Date | null; clearSession?: boolean; fullName?: string | null } = {},
 ): Promise<KycUserState> {
   const data: Prisma.UserUpdateInput = {
     kycStatus: status,
@@ -74,6 +74,11 @@ export async function setKycStatus(
 
   if (options.note !== undefined) data.kycNote = options.note?.trim() || null
   if (options.clearSession) data.kycSessionId = null
+
+  if (status === 'APPROVED' && options.fullName) {
+    const existing = await prisma.user.findUnique({ where: { id: userId }, select: { legalName: true } })
+    if (existing && !existing.legalName) data.legalName = options.fullName
+  }
 
   const user = await prisma.user.update({ where: { id: userId }, data, select: KYC_SELECT })
 
@@ -107,12 +112,13 @@ export async function refreshKycFromDidit(userId: string): Promise<KycUserState 
   lastDiditPoll.set(user.kycSessionId, Date.now())
 
   try {
-    const diditStatus = await getDiditSessionStatus(user.kycSessionId)
-    const mapped = mapDiditStatus(diditStatus)
+    const decision = await getDiditDecision(user.kycSessionId)
+    const mapped = mapDiditStatus(decision.status)
     if (!mapped || mapped === user.kycStatus) return user
     return setKycStatus(userId, mapped, {
       note: mapped === 'REJECTED' ? 'Declined by Didit' : mapped === 'NOT_STARTED' ? 'Didit session expired' : null,
       clearSession: mapped === 'NOT_STARTED',
+      fullName: mapped === 'APPROVED' ? decision.fullName : null,
     })
   } catch (error) {
     console.warn('[pft kyc] Didit status refresh failed', error)

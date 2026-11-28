@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { mapDiditStatus, verifyDiditWebhook } from '@/lib/kyc/didit'
+import { getDiditDecision, mapDiditStatus, verifyDiditWebhook } from '@/lib/kyc/didit'
 import { setKycStatus } from '@/lib/kyc/state'
 import { claimWebhookEvent, releaseWebhookEvent, webhookEventId } from '@/lib/security/webhook-events'
 
@@ -63,9 +63,19 @@ export async function POST(request: Request) {
     const mapped = mapDiditStatus(payload.status)
     if (!mapped) return NextResponse.json({ ok: true })
 
+    let fullName: string | null = null
+    if (mapped === 'APPROVED' && sessionId) {
+      try {
+        fullName = (await getDiditDecision(sessionId)).fullName
+      } catch {
+        // Polling or manual approval can still capture the legal name later.
+      }
+    }
+
     await setKycStatus(user.id, mapped, {
       note: mapped === 'REJECTED' ? 'Declined by Didit' : mapped === 'NOT_STARTED' ? 'Didit session expired' : null,
       clearSession: mapped === 'NOT_STARTED',
+      fullName,
     })
 
     return NextResponse.json({ ok: true })

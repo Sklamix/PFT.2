@@ -91,10 +91,49 @@ export async function createDiditSession(input: {
   return { session_id: payload.session_id, url: payload.url, status: payload.status ?? 'Not Started' }
 }
 
-export async function getDiditSessionStatus(sessionId: string) {
+export type DiditDecision = { status: string | null; fullName: string | null }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function normalizeName(value: string): string {
+  const collapsed = value.trim().replace(/\s+/g, ' ')
+  return collapsed
+    .split(' ')
+    .map((word) => (/^[A-Za-z]/.test(word) ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word))
+    .join(' ')
+}
+
+function findFullName(node: unknown, depth = 0): string | null {
+  if (depth > 6 || node == null) return null
+  if (Array.isArray(node)) {
+    for (const entry of node) {
+      const found = findFullName(entry, depth + 1)
+      if (found) return found
+    }
+    return null
+  }
+  if (!isRecord(node)) return null
+  if (typeof node.full_name === 'string' && node.full_name.trim()) return normalizeName(node.full_name)
+  const first = node.first_name
+  const last = node.last_name
+  if (typeof first === 'string' && typeof last === 'string' && (first.trim() || last.trim())) {
+    return normalizeName(`${first} ${last}`)
+  }
+  for (const value of Object.values(node)) {
+    const found = findFullName(value, depth + 1)
+    if (found) return found
+  }
+  return null
+}
+
+/** Reads the decision status plus the legal name from the document verification block. */
+export async function getDiditDecision(sessionId: string): Promise<DiditDecision> {
   const response = await diditFetch(`/session/${encodeURIComponent(sessionId)}/decision/`)
-  const payload = (await response.json()) as { status?: string }
-  return payload.status ?? null
+  const payload: unknown = await response.json()
+  const status = isRecord(payload) && typeof payload.status === 'string' ? payload.status : null
+  return { status, fullName: findFullName(payload) }
 }
 
 export function mapDiditStatus(status: string | null | undefined) {

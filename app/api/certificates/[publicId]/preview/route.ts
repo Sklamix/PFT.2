@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
     include: {
       user: { select: { name: true, legalName: true, certificateNameConsentAt: true, kycVerifiedAt: true } },
       account: { select: { planSize: true, challengeType: true } },
-      payout: { select: { amount: true, paidAmount: true, paidAt: true, approvedAt: true, requestedAt: true } },
+      payout: { select: { amount: true, paidAmount: true, network: true, paidAt: true, approvedAt: true, requestedAt: true } },
     },
   })
   if (!cert || cert.userId !== session.sub) return NextResponse.json({ error: 'Certificate not found' }, { status: 404 })

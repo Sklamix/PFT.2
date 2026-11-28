@@ -198,7 +198,7 @@ function Customizer({
                     {!cert.hasKycName && <span className="block text-[11px] text-slate-600">Your full legal name will appear here after verification.</span>}
                   </span>
                 </label>
-                {nameMode === 'KYC' && cert.hasKycName ? (
+                {cert.hasKycName ? (
                   <label className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
                     <input type="checkbox" checked={kycConsent} onChange={(e) => setKycConsent(e.target.checked)} className="mr-2" />
                     I understand my legal name will be publicly visible on this certificate and its verification page.
