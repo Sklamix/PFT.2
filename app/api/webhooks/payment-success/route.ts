@@ -91,7 +91,12 @@ export async function POST(req: Request) {
     const payload = { ...asObject(order.rawPayload), ipn: ipnRecord(ipn, paymentStatus) }
 
     if (nextStatus === 'PAID') {
-      const response = await handlePaid(order, payload, paymentStatus)
+      const offerId = (req.headers.get('cookie') ?? '')
+        .split(';')
+        .map((part: string) => part.trim())
+        .find((part: string) => part.startsWith('pft_offer='))
+        ?.slice('pft_offer='.length)
+      const response = await handlePaid(order, payload, paymentStatus, offerId)
       if (!response.ok) await releaseWebhookEvent(eventId)
       return response
     }
@@ -145,7 +150,7 @@ const STALE_EMAIL_MS = 2 * 60_000
  * provisioned, and re-sent (with a fresh set-password token) by later IPNs only after it FAILED or got stuck.
  * Returning 5xx makes NOWPayments retry the IPN, which retries whatever step failed.
  */
-async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatus: string) {
+async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatus: string, offerId?: string) {
   const { prisma } = await import('@/lib/prisma')
   const orderId = order.providerOrderId
 
@@ -247,6 +252,19 @@ async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatu
       credentialsEmailError: result.status === 'SENT' ? null : result.error.slice(0, 500),
     },
   })
+
+  // Promo-offer attribution, recorded once per paid order.
+  if (offerId) {
+    const alreadyRecorded = await prisma.promoOfferEvent.findFirst({
+      where: { kind: 'PURCHASE', orderId: order.id },
+      select: { id: true },
+    })
+    if (!alreadyRecorded) {
+      await prisma.promoOfferEvent.create({
+        data: { offerId, kind: 'PURCHASE', userId: fresh.user.id, orderId: order.id, amount: order.amount },
+      })
+    }
+  }
 
   if (result.status === 'FAILED') {
     console.error('Credentials email failed', orderId, result.error)

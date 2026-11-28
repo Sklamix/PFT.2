@@ -536,6 +536,43 @@ enum PaymentRecoveryStatus {
   RESOLVED
 }
 
+enum PromoOfferEventKind {
+  CLICK
+  PURCHASE
+}
+
+model PromoOffer {
+  id          String   @id @default(cuid())
+  title       String
+  body        String?
+  ctaLabel    String   @default("Learn more")
+  targetUrl   String
+  tone        String   @default("blue")
+  startsAt    DateTime?
+  endsAt      DateTime?
+  active      Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  archivedAt  DateTime?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  events      PromoOfferEvent[]
+}
+
+model PromoOfferEvent {
+  id        String              @id @default(cuid())
+  offerId   String
+  kind      PromoOfferEventKind
+  userId    String?
+  orderId   String?
+  amount    Decimal?            @db.Decimal(18, 2)
+  createdAt DateTime            @default(now())
+  offer     PromoOffer          @relation(fields: [offerId], references: [id], onDelete: Restrict)
+
+  @@index([offerId, kind])
+  @@index([userId, createdAt])
+}
+
 model PaymentRecovery {
   id                String                @id @default(cuid())
   orderId           String                @unique

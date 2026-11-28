@@ -52,6 +52,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['financial-core.sql', 'LedgerEntryType'],
   ['risk-equity-shadow.sql', 'RiskEquityShadowEvaluation'],
   ['account-breach-events.sql', 'AccountBreachEvent'],
+  ['promo-offers.sql', 'PromoOffer'],
 ]
 
 /** Which migration a postcondition belongs to (the first match wins). */
@@ -69,6 +70,7 @@ function conditionOwner(sql: string): string | null {
   if (sql.includes('ledgerWatermark')) return 'ledger-baseline-watermark.sql'
   if (sql.includes('inactivityClosure')) return 'inactivity-closure-claim.sql'
   if (sql.includes('AiSupportRequest')) return 'ai-support-idempotency.sql'
+  if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // The three migrations that reached production out of band. Their conditions
   // must stay tied to their own file, otherwise the executor would treat them
   // as "already present" before they ever ran.
@@ -260,6 +262,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'price-alert.sql',
       'commission-backfill.sql',
       'btcusd-instrument.sql',
+      'promo-offers.sql',
     ],
   )
   for (const migration of PRODUCTION_MIGRATIONS) {

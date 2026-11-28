@@ -597,6 +597,21 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       },
     ],
   },
+  {
+    file: 'promo-offers.sql',
+    postconditions: [
+      tableExists('PromoOffer'),
+      columnExists('PromoOffer', 'id'),
+      tableExists('PromoOfferEvent'),
+      columnExists('PromoOfferEvent', 'offerId'),
+      {
+        label: 'promo offer event indexes',
+        sql: `SELECT
+          EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'PromoOfferEvent_offerId_kind_idx')
+          AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'PromoOfferEvent_userId_createdAt_idx') AS ok`,
+      },
+    ],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

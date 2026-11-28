@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DASHBOARD_VIEWS, TERMINAL_NAV, type DashboardView, type DeskNavId } from './nav-config'
+import { PromoOfferCard } from './promo-offer-card'
 
 type SidebarContentProps = {
   view: DeskNavId
@@ -147,6 +148,8 @@ export function SidebarContent({ view, onNavigate, user, collapsed = false, onTo
           })}
         </ul>
       </nav>
+
+      {!collapsed ? <PromoOfferCard /> : null}
 
       <div className={cn('border-t border-border', collapsed ? 'p-2' : 'p-3')}>
         {onToggle ? (
