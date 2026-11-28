@@ -70,7 +70,7 @@ test('payout achievement date prefers paidAt over requestedAt', async () => {
     type: 'PAYOUT',
     issuedAt: new Date('2026-03-01T00:00:00.000Z'),
     accountId: null,
-    payout: { amount: new Prisma.Decimal(1), paidAmount: null, paidAt, approvedAt: null, requestedAt },
+    payout: { amount: new Prisma.Decimal(1), paidAmount: null, network: 'USDT_TRC20', paidAt, approvedAt: null, requestedAt },
     user: { name: 'Test', legalName: null, certificateNameConsentAt: null, kycVerifiedAt: null },
   })
   assert.equal(date.toISOString(), paidAt.toISOString())

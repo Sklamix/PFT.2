@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import QRCode from 'qrcode'
-import { TYPE_BODY, TYPE_TITLES, type CertificateType } from './types'
+import { TYPE_TITLES, type CertificateType } from './types'
 import { appUrl } from '@/lib/app-url'
 
 export { appUrl }

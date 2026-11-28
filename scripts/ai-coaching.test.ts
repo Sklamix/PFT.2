@@ -19,7 +19,7 @@ const coachingGenerate = async () => {
   return {
     answer: steps.join('\n'),
     resolved: true,
-    category: 'CHALLENGE',
+    category: 'CHALLENGE' as const,
     handoffReason: null,
     citations: steps.map((quote) => ({ section: playbook.num, quote })),
   }
