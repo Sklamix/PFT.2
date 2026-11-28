@@ -375,7 +375,7 @@ export function PositionsTable() {
             <Empty message="Closed trades will appear here with realized P&L and the close reason." />
           ) : (
             <div className="max-h-[clamp(180px,32dvh,420px)] overflow-y-auto">
-            <Table table-fixed>
+            <Table className="table-fixed">
               <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-[92px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Closed</TableHead>

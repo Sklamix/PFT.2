@@ -110,9 +110,18 @@ test('nvidia probe classifies timeout', async () => {
         init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
       })) as unknown as typeof fetch
 
-    const result = await probeNvidia({ fetchImpl: hanging, timeoutMs: 30 })
-    assert.equal(result.ok, false)
-    assert.equal(result.error?.category, 'timeout')
+    // AbortSignal.timeout() uses an unref'd timer, so with a fetch that never
+    // settles the event loop can drain before the abort fires and the test
+    // process reports a pending promise. A ref'd tick keeps the loop alive
+    // exactly as a real socket would.
+    const keepAlive = setInterval(() => {}, 10)
+    try {
+      const result = await probeNvidia({ fetchImpl: hanging, timeoutMs: 30 })
+      assert.equal(result.ok, false)
+      assert.equal(result.error?.category, 'timeout')
+    } finally {
+      clearInterval(keepAlive)
+    }
   })
 })
 

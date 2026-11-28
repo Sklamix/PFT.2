@@ -83,6 +83,8 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
     values,
     rowSections,
     ctaUrl: link,
+    // A first-time buyer gets a set-password link, so the button must say so.
+    ctaLabel: details.access.setPassword ? 'Set your password' : 'Open terminal',
     legal: `Hi ${details.fullName}, payment for order ${details.providerOrderId} is confirmed. Sign in at ${appUrl()}/login with ${details.email}.\n\nButton not working? Copy this link into your browser:\n${link}\n\nForgot your password later? Use "Forgot your password" on the login page.`,
   })
 

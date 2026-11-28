@@ -22,6 +22,8 @@ export type BreachNotice = {
   accountId: string
   resetDiscountPct: number
   resetDiscountUntil: Date | null
+  /** Breach timestamp shown in the card footer; defaults to now. */
+  occurredAt?: Date
   /** Reference used for the Resend idempotency key so a retry cannot double-send. */
   reference: string
 }
@@ -48,7 +50,11 @@ export function buildBreachNotice(input: BreachNotice): {
     ? { url: `${appUrl()}/dashboard/accounts?reset=${input.accountId}`, label: `Reset account · ${input.resetDiscountPct}% off` }
     : undefined
 
-  const date = input.reference.slice(0, 10)
+  // The footer date is the breach date, never a slice of the idempotency
+  // reference (that reference starts with the account id).
+  const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    input.occurredAt ?? new Date(),
+  )
   const values = { displayId: input.displayId, label: input.label, reason: input.reason, date }
   const legal = [
     'What happens now:',
@@ -81,7 +87,11 @@ export function buildBreachNotice(input: BreachNotice): {
       '',
       'PFT Risk',
     ].join('\n'),
-    html: buildEmailCard('12-account-closed', { values, legal }),
+    html: buildEmailCard('12-account-closed', {
+      values,
+      legal,
+      ...(cta ? { ctaUrl: cta.url, ctaLabel: cta.label } : {}),
+    }),
   }
 }
 
@@ -105,6 +115,8 @@ type SoftBreachNotice = {
   consequences: string[]
   /** Set when a further violation closes the account. */
   nextViolation: string
+  /** Violation timestamp shown in the card footer; defaults to now. */
+  occurredAt?: Date
   reference: string
 }
 
@@ -112,7 +124,10 @@ export async function sendSoftBreachNotice(input: SoftBreachNotice): Promise<Ema
   const values = {
     displayId: input.displayId,
     label: input.label,
-    date: input.reference.slice(0, 10),
+    // The footer date is the violation date, never a slice of the reference.
+    date: new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      input.occurredAt ?? new Date(),
+    ),
   }
   const consequences = input.consequences.length > 0 ? input.consequences : ['A formal warning was added to your account record.']
   const legal = [

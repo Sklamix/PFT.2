@@ -105,6 +105,14 @@ export async function enforceBreachMatrix(now = new Date()): Promise<Enforcement
       }),
     )
 
+    // The account row above is the pre-breach snapshot, so the discount has to
+    // be derived from the state this run just applied: a breach dated now.
+    const breachedAt = account.frozenAt ?? now
+    const discount = resetDiscount(
+      { status: 'BREACHED', breachReason: reason, frozenAt: breachedAt, updatedAt: now },
+      now,
+    )
+
     const email =
       account.frozenAt && now.getTime() - account.frozenAt.getTime() <= 7 * DAY_MS
         ? await sendBreachNotice({
@@ -115,12 +123,10 @@ export async function enforceBreachMatrix(now = new Date()): Promise<Enforcement
             reason,
             consequences: consequenceSummary(result.consequences),
             appealWindowDays: result.consequences.appealWindowDays,
-      accountId: account.id,
-      resetDiscountPct: resetDiscount(account, now).discountPct,
-      resetDiscountUntil: (() => {
-        const until = resetDiscount(account, now).discountValidUntil
-        return until == null ? null : new Date(until)
-      })(),
+            accountId: account.id,
+            resetDiscountPct: discount.discountPct,
+            resetDiscountUntil: discount.discountValidUntil == null ? null : new Date(discount.discountValidUntil),
+            occurredAt: breachedAt,
             reference: `${account.id}-${kind}-${(account.frozenAt ?? now).toISOString()}`,
           })
         : ({ status: 'SKIPPED' as const })
@@ -210,6 +216,7 @@ async function enforceNewsWindowHolds(now = new Date()): Promise<EnforcementItem
       ],
       nextViolation:
         'A second confirmed news-window violation on this account closes it. Other accounts are not affected.',
+      occurredAt: violation.createdAt,
       reference: `${accountId}-news-${violation.id}`,
     })
 
@@ -279,6 +286,12 @@ export async function recordOvernightHolding(input: {
         },
       }),
     )
+    // Pre-breach snapshot again: date the discount from the breach this call applied.
+    const breachedAt = account.frozenAt ?? new Date()
+    const discount = resetDiscount(
+      { status: 'BREACHED', breachReason: input.reason, frozenAt: breachedAt, updatedAt: breachedAt },
+      breachedAt,
+    )
     await sendBreachNotice({
       to: account.user.email,
       name: account.user.name,
@@ -288,11 +301,9 @@ export async function recordOvernightHolding(input: {
       consequences: consequenceSummary(result.consequences),
       appealWindowDays: result.consequences.appealWindowDays,
       accountId: input.accountId,
-      resetDiscountPct: resetDiscount(account).discountPct,
-      resetDiscountUntil: (() => {
-        const until = resetDiscount(account).discountValidUntil
-        return until == null ? null : new Date(until)
-      })(),
+      resetDiscountPct: discount.discountPct,
+      resetDiscountUntil: discount.discountValidUntil == null ? null : new Date(discount.discountValidUntil),
+      occurredAt: breachedAt,
       reference: `${input.accountId}-OVERNIGHT_SECOND-${Date.now()}`,
     })
     return {
@@ -359,6 +370,7 @@ export async function recordOvernightHolding(input: {
       `Payouts from this account are on hold for ${NEWS_HOLD_DAYS} days.`,
     ],
     nextViolation: 'A repeat overnight/weekend holding violation closes this account.',
+    ...(input.occurredAt ? { occurredAt: input.occurredAt } : {}),
     reference: `${input.accountId}-overnight-${prior + 1}`,
   })
 

@@ -573,28 +573,32 @@ test('history: fully applied matching checksums are a no-op', async () => {
     log: (line) => state.logs.push(line),
   })
 
-  test('history: existing five-entry prefix applies only the new migration without rewriting history', async () => {
-    const priorNames = MIGRATION_NAMES.slice(0, -1)
-    const priorHistory = priorNames.map((name, index) => ({
-      migrationName: name,
-      position: index + 1,
-      checksum: sha256(normalizeSql(readFileSync(join(process.cwd(), 'prisma/sql', name), 'utf8'))),
-      executorVersion: '1.97b',
-    }))
-    const result = await run(ENV, {
-      historyExists: true,
-      history: priorHistory.map((entry) => ({ ...entry })),
-      applied: new Set(priorNames.map((_, index) => index)),
-    })
-    assert.equal(result.code, 0, result.state.logs.join('\n'))
-    assert.deepEqual(result.state.history.slice(0, priorNames.length), priorHistory)
-    assert.equal(result.state.history.length, MIGRATION_NAMES.length)
-    assert.equal(result.state.history[MIGRATION_NAMES.length - 1].migrationName, 'ai-support-idempotency.sql')
-    assert.equal(result.state.queries.filter((sql) => sql.includes(`INSERT INTO "${HISTORY_TABLE}"`)).length, 1)
-  })
   assert.equal(code, 0)
   assert.equal(state.queries.some((sql) => sql.includes(`INSERT INTO "${HISTORY_TABLE}"`)), false)
   assert.equal(state.ends, 1)
+})
+
+test('history: existing prefix applies only the new migration without rewriting history', async () => {
+  const priorNames = MIGRATION_NAMES.slice(0, -1)
+  const priorHistory = priorNames.map((name, index) => ({
+    migrationName: name,
+    position: index + 1,
+    checksum: sha256(normalizeSql(readFileSync(join(process.cwd(), 'prisma/sql', name), 'utf8'))),
+    executorVersion: '1.97b',
+  }))
+  const result = await run(ENV, {
+    historyExists: true,
+    history: priorHistory.map((entry) => ({ ...entry })),
+    applied: new Set(priorNames.map((_, index) => index)),
+  })
+  assert.equal(result.code, 0, result.state.logs.join('\n'))
+  assert.deepEqual(result.state.history.slice(0, priorNames.length), priorHistory)
+  assert.equal(result.state.history.length, MIGRATION_NAMES.length)
+  assert.equal(
+    result.state.history[MIGRATION_NAMES.length - 1].migrationName,
+    MIGRATION_NAMES[MIGRATION_NAMES.length - 1],
+  )
+  assert.equal(result.state.queries.filter((sql) => sql.includes(`INSERT INTO "${HISTORY_TABLE}"`)).length, 1)
 })
 
 test('history: checksum mismatch, unknown entry and out-of-order prefix fail closed', async () => {

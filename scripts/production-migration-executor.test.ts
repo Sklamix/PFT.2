@@ -52,7 +52,11 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['financial-core.sql', 'LedgerEntryType'],
   ['risk-equity-shadow.sql', 'RiskEquityShadowEvaluation'],
   ['account-breach-events.sql', 'AccountBreachEvent'],
+  ['analytics-event.sql', 'AnalyticsEvent'],
+  ['price-alert.sql', 'PriceAlert'],
   ['promo-offers.sql', 'PromoOffer'],
+  ['commission-backfill.sql', 'SET "commissionConfigured" = true'],
+  ['btcusd-instrument.sql', "'inst-btcusd'"],
 ]
 
 /** Which migration a postcondition belongs to (the first match wins). */
@@ -70,7 +74,14 @@ function conditionOwner(sql: string): string | null {
   if (sql.includes('ledgerWatermark')) return 'ledger-baseline-watermark.sql'
   if (sql.includes('inactivityClosure')) return 'inactivity-closure-claim.sql'
   if (sql.includes('AiSupportRequest')) return 'ai-support-idempotency.sql'
+  if (sql.includes('AnalyticsEvent')) return 'analytics-event.sql'
+  if (sql.includes('PriceAlert')) return 'price-alert.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
+  // Data-only migrations: their conditions read rows, so they can only hold
+  // after that migration's own body has run. Both must be matched before the
+  // generic financial-core patterns ('CommissionPlan', 'commissionConfigured').
+  if (sql.includes('BTCUSD')) return 'btcusd-instrument.sql'
+  if (sql.includes('commissionConfigured')) return 'commission-backfill.sql'
   // The three migrations that reached production out of band. Their conditions
   // must stay tied to their own file, otherwise the executor would treat them
   // as "already present" before they ever ran.
@@ -376,7 +387,7 @@ test('apply mode runs every migration in its own transaction and records the his
     { createClient: () => fakeClient(state), log: (line) => logs.push(line) },
     'apply',
   )
-  assert.equal(code, 0)
+  assert.equal(code, 0, logs.join('\n'))
   const begins = state.queries.filter((q) => q.trim() === 'BEGIN').length
   const commits = state.queries.filter((q) => q.trim() === 'COMMIT').length
   assert.equal(begins, PRODUCTION_MIGRATIONS.length)

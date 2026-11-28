@@ -571,6 +571,9 @@ model PromoOfferEvent {
 
   @@index([offerId, kind])
   @@index([userId, createdAt])
+  // One PURCHASE per order. CLICK rows keep orderId NULL, and Postgres treats
+  // NULLs as distinct, so repeated clicks are unaffected.
+  @@unique([orderId, kind])
 }
 
 model PaymentRecovery {

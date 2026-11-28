@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { SidebarContent } from '@/components/dashboard/sidebar'
@@ -40,7 +40,10 @@ export function AccountsShell() {
           </Button>
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Trading Accounts</p>
         </div>
-        <AccountsView />
+        {/* useSearchParams inside AccountsView needs a suspense boundary for the static shell. */}
+        <Suspense fallback={null}>
+          <AccountsView />
+        </Suspense>
       </div>
     </SidebarFrame>
   )

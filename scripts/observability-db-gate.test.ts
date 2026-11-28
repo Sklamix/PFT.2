@@ -185,24 +185,24 @@ test('subdomains and appended suffixes of the approved hostname -> stop (exact m
       OBSERVABILITY_TEST_DB: '1',
       OBSERVABILITY_TEST_DB_URL: `postgresql://u:p@${host}/pft_dbtest`,
     })
-
-    test('unverified endpoint and forged hostname variants are rejected', () => {
-      for (const host of [
-        'ep-unknown-123456.c-6.us-east-2.aws.neon.tech',
-        `ep-icy-king-b4ozchkf.c-6.us-east-2.aws.neon.tech.evil.example`,
-        `evil-ep-icy-king-b4ozchkf.c-6.us-east-2.aws.neon.tech`,
-      ]) {
-        assert.equal(
-          resolveObservabilityTestDb({
-            OBSERVABILITY_TEST_DB: '1',
-            OBSERVABILITY_TEST_DB_URL: `postgresql://u:p@${host}/pft_dbtest`,
-          }).action,
-          'stop',
-          host,
-        )
-      }
-    })
     assert.equal(r.action, 'stop', `host ${host} must stop`)
+  }
+})
+
+test('unverified endpoint and forged hostname variants are rejected', () => {
+  for (const host of [
+    'ep-unknown-123456.c-6.us-east-2.aws.neon.tech',
+    `ep-icy-king-b4ozchkf.c-6.us-east-2.aws.neon.tech.evil.example`,
+    `evil-ep-icy-king-b4ozchkf.c-6.us-east-2.aws.neon.tech`,
+  ]) {
+    assert.equal(
+      resolveObservabilityTestDb({
+        OBSERVABILITY_TEST_DB: '1',
+        OBSERVABILITY_TEST_DB_URL: `postgresql://u:p@${host}/pft_dbtest`,
+      }).action,
+      'stop',
+      host,
+    )
   }
 })
 

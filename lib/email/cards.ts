@@ -198,6 +198,8 @@ export type CardOptions = {
   code?: string
   /** Absolute URL override (invoice, reset link, set-password link, account-scoped terminal). */
   ctaUrl?: string
+  /** Label override when the destination changes the action (breach reset button). */
+  ctaLabel?: string
 }
 
 function fill(template: string, values: CardValues, encode: boolean): string {
@@ -210,7 +212,7 @@ function fill(template: string, values: CardValues, encode: boolean): string {
 export function cardCopy(id: CardId, options: CardOptions = {}) {
   const card = CARDS[id]
   const values = options.values ?? {}
-  const ctaLabel = card.cta ? fill(card.cta, values, false) : null
+  const ctaLabel = options.ctaLabel ?? (card.cta ? fill(card.cta, values, false) : null)
   const ctaUrl = options.ctaUrl ?? `${appUrl()}${card.path}`
   return {
     id,

@@ -13,6 +13,7 @@ import {
   type ProvisionedAccount,
 } from '@/lib/provisioning/challenge-account'
 import { provisionOrderAccountsInTx, recordProvisioningFailure } from '@/lib/payments/recovery'
+import { recordOfferPurchase } from '@/lib/offers/attribution'
 
 const PAID_STATUSES = new Set(['finished', 'confirmed'])
 const TERMINAL_STATUSES: Record<string, OrderStatus> = {
@@ -214,6 +215,17 @@ async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatu
   const accounts = asObject(asObject(fresh.rawPayload).provisioning as Prisma.JsonValue)
   const response = { ok: true, orderId, status: 'PAID', paymentStatus, accountId: fresh.accountId }
 
+  // Promo-offer attribution. Recorded for every paid order that carries the
+  // click cookie, before any early return, and never allowed to fail the IPN.
+  if (offerId) {
+    await recordOfferPurchase(prisma, {
+      offerId,
+      orderId: order.id,
+      userId: fresh.user.id,
+      amount: order.amount,
+    })
+  }
+
   const stuck =
     fresh.credentialsEmailStatus === 'PENDING' &&
     fresh.provisionedAt !== null &&
@@ -252,19 +264,6 @@ async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatu
       credentialsEmailError: result.status === 'SENT' ? null : result.error.slice(0, 500),
     },
   })
-
-  // Promo-offer attribution, recorded once per paid order.
-  if (offerId) {
-    const alreadyRecorded = await prisma.promoOfferEvent.findFirst({
-      where: { kind: 'PURCHASE', orderId: order.id },
-      select: { id: true },
-    })
-    if (!alreadyRecorded) {
-      await prisma.promoOfferEvent.create({
-        data: { offerId, kind: 'PURCHASE', userId: fresh.user.id, orderId: order.id, amount: order.amount },
-      })
-    }
-  }
 
   if (result.status === 'FAILED') {
     console.error('Credentials email failed', orderId, result.error)

@@ -39,3 +39,5 @@ CREATE TABLE IF NOT EXISTS "PromoOfferEvent" (
 
 CREATE INDEX IF NOT EXISTS "PromoOfferEvent_offerId_kind_idx" ON "PromoOfferEvent"("offerId", "kind");
 CREATE INDEX IF NOT EXISTS "PromoOfferEvent_userId_createdAt_idx" ON "PromoOfferEvent"("userId", "createdAt");
+-- One PURCHASE per order; CLICK rows carry a NULL orderId and stay unconstrained.
+CREATE UNIQUE INDEX IF NOT EXISTS "PromoOfferEvent_orderId_kind_key" ON "PromoOfferEvent"("orderId", "kind");

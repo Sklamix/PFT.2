@@ -184,8 +184,18 @@ async function sendSessionAlert(
   context: { ip: string | null; country: string | null; now: Date },
 ) {
   const label = SIGNAL_LABELS[signal]
-  const location = [context.country, context.ip].filter(Boolean).join(' · ') || 'unknown location'
-  const time = context.now.toISOString().slice(11, 16)
+  const location = context.country ?? 'unknown location'
+  // Security alerts must carry the date, not just the clock time: the trader
+  // needs to know which sign-in this refers to when reading it days later.
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(context.now)
   const card = SIGNAL_CARDS[signal]
   const values = {
     country: location,

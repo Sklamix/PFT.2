@@ -608,7 +608,8 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
         label: 'promo offer event indexes',
         sql: `SELECT
           EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'PromoOfferEvent_offerId_kind_idx')
-          AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'PromoOfferEvent_userId_createdAt_idx') AS ok`,
+          AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'PromoOfferEvent_userId_createdAt_idx')
+          AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'PromoOfferEvent_orderId_kind_key') AS ok`,
       },
     ],
   },

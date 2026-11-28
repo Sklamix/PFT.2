@@ -5,12 +5,16 @@ import { isOfferVisible } from '@/lib/offers/active'
 
 export const dynamic = 'force-dynamic'
 
-/** Records the click and only then redirects to the stored URL. */
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * Records the click and only then redirects to the stored URL.
+ *
+ * GET is the method the sidebar card actually uses (`<a href>`), so both verbs
+ * share one handler: a click on a promo card must never land on a 405.
+ */
+async function recordClickAndRedirect(id: string) {
   const { session, error } = await requireTrader()
   if (error || !session) return error ?? NextResponse.json({ error: 'Sign in to continue' }, { status: 401 })
 
-  const { id } = await params
   const offer = await prisma.promoOffer.findUnique({ where: { id } })
   if (!offer || !isOfferVisible(offer)) {
     return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
@@ -29,4 +33,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     maxAge: 7 * 24 * 60 * 60,
   })
   return response
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  return recordClickAndRedirect(id)
+}
+
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  return recordClickAndRedirect(id)
 }

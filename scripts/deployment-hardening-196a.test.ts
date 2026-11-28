@@ -12,12 +12,15 @@ const source = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 const pkg = JSON.parse(source('package.json')) as { scripts: Record<string, string> }
 
 test('build lifecycle: npm build does not run bootstrap, migrations or seed', () => {
-  assert.equal(pkg.scripts.build, 'next build')
+  // `prisma generate` is client codegen only (no connection, no DDL) and is
+  // required so the build cannot start without a generated client. Anything
+  // that talks to the database must stay out of the build command.
+  assert.equal(pkg.scripts.build, 'prisma generate && next build')
   assert.equal(pkg.scripts.prebuild, undefined, 'prebuild must not exist')
   assert.equal(pkg.scripts.postbuild, undefined, 'postbuild must not exist')
   assert.doesNotMatch(
     pkg.scripts.build,
-    /bootstrap-production|migrate-stress|prisma|seed|test:/,
+    /bootstrap-production|migrate-stress|prisma\s+(db|migrate|seed)|seed|test:/,
   )
 })
 
