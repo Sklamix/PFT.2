@@ -93,7 +93,7 @@ export async function renderCertificateSvg(input: CertificateRenderInput): Promi
   const title = TYPE_TITLES[input.type]
   const name = escapeXml(input.displayName)
   const fontSize = nameFontSize(input.displayName)
-  const nameClamp = input.displayName.length > 40 ? ' textLength="760" lengthAdjust="spacingAndGlyphs"' : ''
+  const nameClamp = input.displayName.length > 26 ? ' textLength="760" lengthAdjust="spacingAndGlyphs"' : ''
 
   const qrDataUrl = await QRCode.toDataURL(verifyUrl(input.publicId), {
     width: 708,
