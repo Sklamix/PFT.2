@@ -497,9 +497,6 @@ function NoticeBar() {
                   <Button size="sm" variant="outline" onClick={() => setResetOpen(true)}>
                     Reset account
                   </Button>
-                  <a href="/dashboard/support" className="text-xs underline text-foreground/80 transition-colors hover:text-foreground">
-                    Contact support
-                  </a>
                 </>
               ) : null}
             </div>

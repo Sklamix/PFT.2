@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
   ArrowUpRight,
+  BadgeCheck,
   Banknote,
   BarChart3,
   ChevronDown,
@@ -12,7 +13,7 @@ import {
   List,
   Shield,
   ShieldCheck,
-  SquareArrowOutUpRight,
+  ShieldX,
   SquareTerminal,
   TrendingDown,
   TrendingUp,
@@ -56,6 +57,15 @@ function phaseLabel(account: OverviewAccount): string {
   if (account.phase === 'FUNDED') return 'FUNDED'
   if (account.phase === 'PHASE_2') return 'PHASE 2'
   return 'PHASE 1'
+}
+
+function statusVisual(account: OverviewAccount): { icon: LucideIcon; tone: string } {
+  if (account.status === 'FUNDED' || account.phase === 'FUNDED') return { icon: ShieldCheck, tone: GREEN }
+  if (account.isBreached || account.status === 'EXPIRED' || account.status.startsWith('BREACHED')) {
+    return { icon: ShieldX, tone: RED }
+  }
+  if (PASSED_STATUSES.includes(account.status)) return { icon: BadgeCheck, tone: BLUE }
+  return { icon: Shield, tone: BLUE }
 }
 
 function Card({
@@ -124,14 +134,18 @@ function Kpi({
   icon: Icon,
   tone,
   children,
+  ariaLabel,
 }: {
   label: string
   icon: LucideIcon
   tone: string
   children: ReactNode
+  ariaLabel?: string
 }) {
   return (
     <div
+      role="group"
+      aria-label={ariaLabel}
       className="relative h-[96px] overflow-hidden rounded-[14px] border border-white/[0.07] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md"
       style={SURFACE}
     >
@@ -252,7 +266,7 @@ export function OverviewCockpit() {
               <p className="mt-1 text-[12px] text-[#8FA3C4]">Equity, PnL and drawdown guards at a glance.</p>
             </div>
             {selected && (
-              <div className="ml-14">
+              <div className="ml-auto">
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     className="inline-flex h-8 items-center gap-2 rounded-full border border-white/[0.08] bg-[rgba(11,18,36,0.7)] px-3 text-[12px] font-semibold tabular-nums text-[#E7EDFF] outline-none transition-colors hover:border-white/[0.16] focus-visible:border-white/[0.16] aria-expanded:border-white/[0.16]"
@@ -291,14 +305,6 @@ export function OverviewCockpit() {
               </div>
             )}
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            <Link
-              href={selected ? `/dashboard/terminal?account=${encodeURIComponent(selected.id)}` : '/dashboard/terminal'}
-              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-white/[0.10] bg-white/[0.02] px-3.5 text-[12.5px] font-medium text-[#DCE6F7] transition-colors hover:border-white/[0.20] hover:bg-white/[0.05]"
-            >
-              <SquareArrowOutUpRight className="size-3.5" aria-hidden="true" /> Open Terminal
-            </Link>
-          </div>
         </header>
 
         {/* KPI row */}
@@ -312,13 +318,18 @@ export function OverviewCockpit() {
           <Kpi label="Total PnL" icon={TrendingDown} tone={RED}>
             {selected ? <Money value={selected.totalPnl} color={pnlColor(selected.totalPnl)} signed mutedCents /> : '—'}
           </Kpi>
-          <Kpi label="Status" icon={ShieldCheck} tone={GREEN}>
+          <Kpi
+            label="Status"
+            icon={selected ? statusVisual(selected).icon : Shield}
+            tone={selected ? statusVisual(selected).tone : BLUE}
+            ariaLabel={selected ? `Status ${phaseLabel(selected)}` : 'Status'}
+          >
             {selected ? (
               <span
                 className="flex items-center gap-2 text-[18px] font-semibold"
-                style={{ color: selected.isBreached ? RED : GREEN }}
+                style={{ color: selected ? statusVisual(selected).tone : GREEN }}
               >
-                <span className="size-[7px] rounded-full" style={{ backgroundColor: selected.isBreached ? RED : GREEN }} aria-hidden="true" />
+                <span className="size-[7px] rounded-full" style={{ backgroundColor: selected ? statusVisual(selected).tone : GREEN }} aria-hidden="true" />
                 {phaseLabel(selected)}
               </span>
             ) : (

@@ -12,8 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatPrice, formatSpreadValue, getSymbol } from '@/lib/constants/symbols'
-import { isIndexMarketOpen } from '@/lib/market/index-sessions'
+import { formatPrice, formatSpreadValue } from '@/lib/constants/symbols'
+import { marketStatus } from '@/lib/market/market-hours'
 import { formatPct, formatUsd } from '@/lib/dashboard-data'
 import { useNow } from '@/hooks/use-now'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
@@ -34,10 +34,8 @@ export function TerminalHeader() {
   const account = useTerminalBook((state) => state.account)
   const now = useNow()
   const live = connectionStatus === 'CONNECTED' && feedMode === 'LIVE'
-  const marketClosed =
-    getSymbol(selectedSymbol).category === 'index' &&
-    !isIndexMarketOpen(selectedSymbol, new Date(now ?? Date.now()))
-  const feedLabel = live ? 'Live · indicative spread' : marketClosed ? 'Market closed' : connectionStatus.toLowerCase()
+  const marketClosed = marketStatus(selectedSymbol, now == null ? undefined : new Date(now)) !== 'OPEN'
+  const feedLabel = marketClosed ? 'Market closed' : live ? 'Live · indicative spread' : 'disconnected'
   const up = change >= 0
   const ddRatio = snapshot.dailyUsedRatio
 
@@ -62,12 +60,14 @@ export function TerminalHeader() {
           <span
             className={cn(
               'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em]',
-              live
-                ? 'border-[#307DFD]/35 bg-[#307DFD]/10 text-[#307DFD]'
-                : 'border-[#E14C55]/35 bg-[#E14C55]/10 text-[#E14C55]',
+              marketClosed
+                ? 'border-white/10 bg-white/[0.03] text-[#8FA3C4]'
+                : live
+                  ? 'border-[#307DFD]/35 bg-[#307DFD]/10 text-[#307DFD]'
+                  : 'border-[#E14C55]/35 bg-[#E14C55]/10 text-[#E14C55]',
             )}
           >
-            <span className={cn('size-1.5 rounded-full', live ? 'bg-[#307DFD]' : 'bg-[#E14C55]')} aria-hidden="true" />
+            <span className={cn('size-1.5 rounded-full', marketClosed ? 'bg-[#8FA3C4]' : live ? 'bg-[#307DFD]' : 'bg-[#E14C55]')} aria-hidden="true" />
             {feedLabel}
           </span>
         </div>
@@ -241,11 +241,16 @@ function QuoteDelta({ value, up }: { value: string; up: boolean }) {
 /** Status chip — moved to row 1 per the terminal header spec. */
 function StatusChip({ status }: { status: string }) {
   const active = status === 'ACTIVE'
+  const funded = status === 'FUNDED'
   return (
     <span
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em]',
-        active ? 'border-[#307DFD]/35 bg-[#307DFD]/10 text-[#307DFD]' : 'border-[#E14C55]/35 bg-[#E14C55]/10 text-[#E14C55]',
+        active
+          ? 'border-[#307DFD]/35 bg-[#307DFD]/10 text-[#307DFD]'
+          : funded
+            ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+            : 'border-[#E14C55]/35 bg-[#E14C55]/10 text-[#E14C55]',
       )}
       aria-label={`Account status: ${status}`}
     >
@@ -253,7 +258,7 @@ function StatusChip({ status }: { status: string }) {
         {active ? (
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#307DFD] opacity-60 motion-reduce:animate-none" />
         ) : null}
-        <span className={cn('relative inline-flex size-1.5 rounded-full', active ? 'bg-[#307DFD]' : 'bg-[#E14C55]')} />
+        <span className={cn('relative inline-flex size-1.5 rounded-full', active ? 'bg-[#307DFD]' : funded ? 'bg-emerald-400' : 'bg-[#E14C55]')} />
       </span>
       {status}
     </span>
