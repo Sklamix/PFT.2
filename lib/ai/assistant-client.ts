@@ -6,6 +6,9 @@ export type AssistantHandoff = { publicId: string; subject: string; reused?: boo
 
 export type AssistantChatResponse = {
   answer: string | null
+  /** Ordered actions and short bullets, already in the trader's language. */
+  steps?: string[]
+  details?: string[]
   handoff: AssistantHandoff | null
   handoffReason?: string | null
   /** Category proposed for an unanswered question; echoed back on confirmation. */
@@ -81,7 +84,13 @@ export function parseAssistantChatResponse(value: unknown): AssistantChatRespons
   const citations = Array.isArray(value.citations)
     ? value.citations.filter((item): item is { section: number; quote: string } => isRecord(item) && typeof item.section === 'number' && typeof item.quote === 'string')
     : []
-  return { answer, handoff: parsedHandoff, handoffReason, suggestedCategory, citations }
+  return { answer, steps: parseStringList(value.steps), details: parseStringList(value.details), handoff: parsedHandoff, handoffReason, suggestedCategory, citations }
+}
+
+/** Unknown list shapes are ignored rather than failing the whole response. */
+function parseStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
 }
 
 type RequestInput = {

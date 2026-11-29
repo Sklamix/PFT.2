@@ -28,3 +28,28 @@ test('surfaceSection is quoted verbatim by verifyCitations', () => {
   assert.equal(surface.num, 0)
   assert.ok(surface.markdown.length > 0)
 })
+
+test('the prompt treats a documented absence as an answer', () => {
+  const instructions = SUPPORT_SYSTEM_INSTRUCTIONS
+  assert.ok(instructions.includes('A documented absence is an answer'))
+  assert.ok(instructions.includes('A refusal is not an answer'))
+  assert.ok(
+    !instructions.includes('hand off to a human unless the section 0 facts'),
+    'the old interface handoff trigger must be gone',
+  )
+})
+
+test('the prompt asks for a client-facing assistant, not a triage tool', () => {
+  const instructions = SUPPORT_SYSTEM_INSTRUCTIONS
+  assert.ok(instructions.includes('customer-facing support assistant'))
+  assert.ok(instructions.includes('A handoff is the last resort, not the default'))
+})
+
+test('the prompt requires a scannable, structured answer', () => {
+  const instructions = SUPPORT_SYSTEM_INSTRUCTIONS
+  assert.ok(instructions.includes('Answer format'))
+  assert.ok(instructions.includes('"steps" is an ordered list of 2-6 concrete actions'))
+  assert.ok(instructions.includes('"details" is 2-5 short bullets'))
+  assert.ok(instructions.includes('never put a numbered list inside "answer"'))
+  assert.ok(instructions.includes('Use at most 5 citations'))
+})

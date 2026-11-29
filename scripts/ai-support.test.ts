@@ -19,8 +19,8 @@ import {
 import { AiUnavailableError, classifyGeminiFailure } from '../lib/ai/errors'
 import { parseAssistantResponse } from '../lib/ai/gemini'
 import { MAX_HISTORY_CONTENT, MAX_HISTORY_TOTAL, parseHistory } from '../lib/ai/history'
-import { buildPftKnowledge, SUPPORT_SYSTEM_INSTRUCTIONS } from '../lib/ai/pft-knowledge'
-import { selectSections } from '../lib/ai/grounding'
+import { buildPftKnowledge, citableSections, SUPPORT_SYSTEM_INSTRUCTIONS } from '../lib/ai/pft-knowledge'
+import { selectSections, verifyCitations } from '../lib/ai/grounding'
 import { getSection } from '../lib/rules/rulebook'
 import { generateWithNvidia, NVIDIA_DEFAULT_MODEL } from '../lib/ai/nvidia'
 import { resolveProvider } from '../lib/ai/provider'
@@ -165,6 +165,8 @@ test('stricter response validation', () => {
   assert.throws(() => parseAssistantChatResponse({ answer: 5 }), (error: unknown) => error instanceof AssistantRequestError)
   assert.deepEqual(parseAssistantChatResponse({ answer: 'ok', handoff: null }), {
     answer: 'ok',
+    steps: [],
+    details: [],
     handoff: null,
     handoffReason: null,
     citations: [],
@@ -172,6 +174,8 @@ test('stricter response validation', () => {
   })
   assert.deepEqual(parseAssistantChatResponse({ answer: null, handoff: null, handoffReason: 'r', suggestedCategory: 'KYC' }), {
     answer: null,
+    steps: [],
+    details: [],
     handoff: null,
     handoffReason: 'r',
     suggestedCategory: 'KYC',
@@ -245,6 +249,29 @@ test('parser accepts a clean JSON reply', () => {
   assert.equal(parsed.resolved, true)
   assert.equal(parsed.category, 'PAYOUT')
   assert.equal(parsed.handoffReason, null)
+})
+
+test('parser accepts the string section numbers and string booleans the NVIDIA contract allows', () => {
+  // The NVIDIA endpoint has no response schema, so the model answers `"§18.3"`
+  // and `"true"`. Dropping those citations made every answer `no_citations`,
+  // i.e. a handoff, for every trader on that provider.
+  const parsed = parseAssistantResponse(
+    '{"answer":"Frozen backup is a checkout option.","resolved":"true","category":"RULES","handoffReason":null,"citations":[{"section":"§0","quote":"The trader chat has NO Freeze, pause or close button."},{"section":"18.3","quote":"Додається за +50% до fee"}]}',
+  )
+  assert.equal(parsed.resolved, true)
+  assert.deepEqual(parsed.citations.map((citation) => citation.section), [0, 18])
+})
+
+test('a real model payload with string citations passes the full gate', () => {
+  // Regression for the reported bug: correct answer, correct quotes, rejected
+  // because the parser threw the citations away.
+  const question = 'Що таке frozen backup add-on?'
+  const sections = selectSections(question)
+  const citable = citableSections(sections, [])
+  const raw =
+    '{"answer":"Frozen backup — це опція checkout, а не дія в кабінеті.","resolved":true,"category":"RULES","handoffReason":null,"citations":[{"section":"§18.3","quote":"Додається за +50% до fee; fee не повертається."}]}'
+  const parsed = parseAssistantResponse(raw)
+  assert.deepEqual(verifyCitations(parsed.citations, citable), { ok: true })
 })
 
 test('parser recovers JSON after leading prose', () => {

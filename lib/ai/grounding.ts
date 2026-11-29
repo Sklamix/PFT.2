@@ -32,7 +32,13 @@ export type CitationFailure =
 export type CitationVerdict = { ok: true } | { ok: false; failures: CitationFailure[] }
 
 export const MIN_QUOTE_CHARS = 20
-export const MAX_CITATIONS = 3
+/**
+ * A structured answer ("what to do" + "details") legitimately cites one rule
+ * per step. The cap only exists to stop a model from citing the whole rulebook,
+ * so it is generous: at 3 the gate rejected every correct multi-step plan with
+ * `too_many_citations` and the trader saw a handoff card instead of the answer.
+ */
+export const MAX_CITATIONS = 8
 export const MAX_SECTIONS = 5
 export const MAX_SECTION_CHARS = 12_000
 
@@ -52,6 +58,45 @@ export function normalizeForMatch(text: string): string {
     .toLowerCase()
 }
 
+/** Sections are integers; a model may still write "§18.3", "30" or 18.3. */
+const MAX_SECTION_NUMBER = 999
+
+/**
+ * Normalizes the `section` field of a citation. The NVIDIA provider has no
+ * response schema, so it returns `"§18.3"` or `"30"` as strings while Gemini
+ * returns numbers; without this every string citation was silently dropped,
+ * `verifyCitations([])` returned `no_citations` and a correct answer became a
+ * handoff. Truncating to the section number keeps the check strict: the quote
+ * must still be verbatim in that section.
+ */
+export function coerceSectionNumber(value: unknown): number | null {
+  let raw: number
+  if (typeof value === 'number') {
+    raw = value
+  } else if (typeof value === 'string') {
+    const cleaned = value.trim().replace(/^[§#]\s*/, '')
+    if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return null
+    raw = Number(cleaned)
+  } else {
+    return null
+  }
+  if (!Number.isFinite(raw) || raw < 0 || raw > MAX_SECTION_NUMBER) return null
+  return Math.trunc(raw)
+}
+
+/**
+ * List markers ("1. ", "- ") are formatting, not content. Models quote across
+ * two neighbouring bullets ("Вік — 18+. Одна підтверджена особа…") and the raw
+ * markdown numbering sat between the two halves, so a factually verbatim quote
+ * failed with `quote_not_found`. Stripping the markers cannot admit invented
+ * text: the quoted words still have to appear contiguously in the section.
+ */
+const LIST_MARKER = /^[ \t]*(?:\d{1,3}[.)]|[-*+])[ \t]+/gm
+
+export function normalizeSectionForQuote(markdown: string): string {
+  return normalizeForMatch(String(markdown).replace(LIST_MARKER, ''))
+}
+
 const TOKENS_OF_A_QUESTION = /[^\p{L}\p{N}]+/u
 
 function tokenize(text: string): string[] {
@@ -67,12 +112,17 @@ function sectionTokens(section: GroundingSection): string[] {
   return section.title.toLowerCase().split(TOKENS_OF_A_QUESTION).filter(Boolean)
 }
 
-/** Alias table: sections + alternative terms used in questions (Ukrainian, Russian and English spellings). */
+/**
+ * Alias table: sections + alternative terms used in questions (Ukrainian, Russian and English spellings).
+ *
+ * Terms are stems, not full words: a trader writes "виплати", "знижку" or
+ * "челендж", and an exact form ("виплата") never matched them.
+ */
 const ALIASES: { sections: number[]; terms: string[] }[] = [
   { sections: [1], terms: ['терміни', 'визначення', 'термін', 'що таке', 'абревіатури'] },
   { sections: [2], terms: ['учасник', 'учасників', 'особа', 'дозволено', 'заборонено', ' KYC-профіль'] },
-  { sections: [3], terms: ['pricing', 'ціни', 'ціна', 'цін', 'варіант', 'plans', 'депозит'] },
-  { sections: [4], terms: ['проходження', 'passing', 'нові ордери', 'close-only'] },
+  { sections: [3], terms: ['pricing', 'ціни', 'ціна', 'варіант', 'plans', 'депозит', 'знижк', 'discount', 'промокод', 'promo', 'акці', 'купон'] },
+  { sections: [4], terms: ['проходження', 'passing', 'нові ордери', 'close-only', 'челендж', 'challenge', 'евал', 'evaluation', 'оцінк', 'випробуван'] },
   { sections: [5], terms: ['daily loss', 'денний ліміт', 'higher of balance or equity', 'floating'] },
   { sections: [6], terms: ['drawdown', 'загальний збиток', 'high-water mark'] },
   { sections: [7], terms: ['trading day', 'торговий день', 'deadline', 'проходження оцінки'] },
@@ -86,12 +136,12 @@ const ALIASES: { sections: number[]; terms: string[] }[] = [
   { sections: [14], terms: ['заборонено', 'hedging', 'cross-account', 'overlap', 'відкривати'] },
   { sections: [15], terms: ['vpn', 'vps', 'країни', 'device'] },
   { sections: [16], terms: ['акаунтів', 'allocation', 'alokatsia', 'ліміту алокації'] },
-  { sections: [17], terms: ['payout', 'виплата', 'виведення', 'withdraw', 'split', 'pending payout'] },
-  { sections: [18], terms: ['reset', 'ресет', 'add-on', 'frozen', 'фріз', 'static drawdown'] },
+  { sections: [17], terms: ['payout', 'виплат', 'виведення', 'withdraw', 'split', 'pending payout'] },
+  { sections: [18], terms: ['reset', 'ресет', 'add-on', 'frozen', 'фріз', 'static drawdown', 'fee', 'refund', 'повернен', 'скасуван'] },
   { sections: [19], terms: ['hard breach', 'soft breach', 'cross-account', 'cross account', 'cross-account hedging'] },
   { sections: [20], terms: ['payout review', 'review', 'перевірка', 'попередження'] },
   { sections: [21], terms: ['kyc', 'документи', 'selfie', 'jurisdictions'] },
-  { sections: [22], terms: ['manifest', 'platform', 'stale', 'negative balance'] },
+  { sections: [22], terms: ['manifest', 'platform', 'stale', 'negative balance', 'додаток', 'застосун'] },
   { sections: [23], terms: ['commercial', 'rules version', 'spreads changes'] },
   { sections: [24], terms: ['дисклеймер', 'terms & conditions', 'rewards'] },
   { sections: [29], terms: ['версія', 'чінність', 'rules version'] },
@@ -174,6 +224,92 @@ function verdictWith(failures: CitationFailure[]): CitationVerdict {
   return failures.length === 0 ? { ok: true } : { ok: false, failures }
 }
 
+/**
+ * Re-points a citation to the section that actually contains its quote.
+ *
+ * Models routinely quote a real sentence and attach the wrong section number
+ * (a §-2 playbook line cited as §4, a §17 line cited as §18). The sentence is
+ * grounded; only the label is wrong. Rewriting the label keeps the strict
+ * per-section check in `verifyCitations` untouched and makes the audit trail
+ * correct, instead of throwing away a fully grounded answer.
+ *
+ * A quote that appears in no section is left as-is, so the gate still rejects it.
+ */
+export function repairCitations(citations: Citation[], sections: GroundingSection[]): Citation[] {
+  const normalized = new Map(sections.map((section) => [section.num, normalizeSectionForQuote(section.markdown)]))
+  return citations.map((citation) => {
+    const quote = normalizeForMatch(citation.quote)
+    if (quote.length === 0) return citation
+    if (normalized.get(citation.section)?.includes(quote)) return citation
+    const owner = sections.find((section) => normalized.get(section.num)?.includes(quote))
+    if (owner) return { section: owner.num, quote: citation.quote }
+
+    // Not verbatim anywhere: try a near-verbatim sentence before giving up.
+    const snapped = snapToSourceSentence(quote, sections, citation.section)
+    return snapped ?? citation
+  })
+}
+
+const QUOTE_TOKEN = /[^\p{L}\p{N}]+/u
+
+function quoteTokens(text: string): string[] {
+  return text.split(QUOTE_TOKEN).filter((token) => token.length > 0)
+}
+
+/** A sentence as it appears in the section, without its list marker. */
+function sourceSentences(markdown: string): string[] {
+  return String(markdown)
+    .split(/(?<=[.!?…;:])\s+|\n+/)
+    .map((sentence) => sentence.replace(/^[ \t]*(?:\d{1,3}[.)]|[-*+])[ \t]+/, '').trim())
+    .filter((sentence) => sentence.length > 0)
+}
+
+/**
+ * Finds the source sentence a quote is a near-copy of.
+ *
+ * A model that "fixes" the grammar of a quotation ("досягнута" -> "досягнуто")
+ * is quoting correctly but not verbatim, and the strict gate then throws away a
+ * correct answer. A candidate is accepted only when it has the same number of
+ * words and exactly one word differs, that word contains no digit, and the two
+ * words share a stem — so "90 днів" -> "30 днів" is refused, and so is any edit
+ * that changes the meaning ("можете" -> "не можете").
+ */
+function snapToSourceSentence(quote: string, sections: GroundingSection[], preferred: number): Citation | null {
+  const quoteParts = quoteTokens(quote)
+  if (quoteParts.length < 3) return null
+
+  const ordered = [...sections].sort((a, b) => Number(b.num === preferred) - Number(a.num === preferred))
+  for (const section of ordered) {
+    for (const sentence of sourceSentences(section.markdown)) {
+      const parts = quoteTokens(normalizeForMatch(sentence))
+      if (parts.length !== quoteParts.length) continue
+      let differing = 0
+      let acceptable = true
+      for (let index = 0; index < parts.length; index += 1) {
+        const source = parts[index]!
+        const claimed = quoteParts[index]!
+        if (source === claimed) continue
+        differing += 1
+        if (differing > 1 || !isMorphologicalVariant(source, claimed)) {
+          acceptable = false
+          break
+        }
+      }
+      if (acceptable && differing === 1) return { section: section.num, quote: sentence }
+    }
+  }
+  return null
+}
+
+/** Two spellings of the same word share a long stem and carry no digits. */
+function isMorphologicalVariant(left: string, right: string): boolean {
+  if (left.length < 4 || right.length < 4) return false
+  if (/\d/.test(left) || /\d/.test(right)) return false
+  let shared = 0
+  while (shared < left.length && shared < right.length && left[shared] === right[shared]) shared += 1
+  return shared >= 4
+}
+
 /** Mechanical citation validation — the grounding gate. See spec package 1. */
 export function verifyCitations(citations: unknown, sections: GroundingSection[]): CitationVerdict {
   if (!Array.isArray(citations)) return verdictWith(['no_citations'])
@@ -182,7 +318,7 @@ export function verifyCitations(citations: unknown, sections: GroundingSection[]
 
   const failures: CitationFailure[] = []
   const sectionNums = new Set(sections.map((section) => section.num))
-  const normalizedMarkdown = new Map(sections.map((section) => [section.num, normalizeForMatch(section.markdown)]))
+  const normalizedMarkdown = new Map(sections.map((section) => [section.num, normalizeSectionForQuote(section.markdown)]))
 
   for (const citation of citations) {
     if (typeof citation !== 'object' || citation === null || Array.isArray(citation)) {

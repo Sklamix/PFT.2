@@ -3,74 +3,105 @@
  *
  * This is the second layer of the grounding defense: the citation gate
  * (lib/ai/grounding.ts) catches a sentence that is not quoted from the rulebook;
- * this catches a well-quoted sentence that is still bad advice, like
- * "останній рядок вказує на дії трейдера, які не є описаними правилами" that
- * survives quoting.
+ * this catches a well-quoted sentence that still asserts something the product
+ * does not have ("use the Freeze button in your dashboard").
  *
- * A rule fires when a sentence matches at least one pattern AND does not
- * contain a negation in the same sentence. Negations make legal statements
- * pass ("there is no Freeze button").
+ * The invariant is narrow on purpose. The previous version fired on any mention
+ * of a topic and treated a closed list of word forms as negations, so it blocked
+ * correct answers ("Функція заморозки недоступна трейдеру") and missed real
+ * fabrications ("Після breach ми розблокуємо акаунт") — both at once.
  *
- * Sentences quoted verbatim from the citable sections are skipped entirely: the
- * rulebook itself contains the words these rules look for.
+ *   A sentence that mentions a feature the product does NOT have must be
+ *   negative. An affirmative mention of such a feature is a fabrication by
+ *   definition.
+ *
+ * Patterns are word stems, not word forms, because Ukrainian inflects
+ * ("розблокувати" vs "розблокуємо", "на вимогу" vs "on-demand").
+ *
+ * JS trap: `\b` does not work with Cyrillic (`\w` is ASCII only) and `\p{L}`
+ * only works with the `u` flag, so word boundaries are lookarounds.
  */
 import { normalizeForMatch } from './grounding'
 
-export type ClaimHit = { id: string; reason: string; match: string }
-
-export type ClaimRule = {
-  id: string
-  /** Fires on an affirmative claim sentence. */
-  patterns: RegExp[]
-  /** Same-sentence negations suppress the hit (the legal phrasing). */
-  negations: RegExp[]
-  reason: string
-}
-
-export const CLAIM_RULES: ClaimRule[] = [
+/** Features the product does not have. Every entry must be provable from §0. */
+export const ABSENT_FEATURES: { id: string; reason: string; patterns: RegExp[] }[] = [
   {
     id: 'trader_freeze_feature',
-    patterns: [/freeze/i, /замороз|фріз/i, /заморозити|заморозк/i],
-    negations: [/немає/i, /не існує/i, /не передбач/i, /відсутн/i, /не можна/i, /\bno\b/i, /\bnot\b/i, /\bnever\b/i, /\bnone\b/i],
-    reason: 'Freedoms for traders (Freeze) do not exist; use the rulebook facts.',
+    reason: 'Traders cannot freeze an account; the frozen backup is a checkout option.',
+    // Two roots: Ukrainian alternates з/ж, so "заморозки" and "заморожування" differ.
+    patterns: [/замороз/i, /заморож/i, /фріз/i, /freeze/i],
+  },
+  {
+    id: 'trader_pause_feature',
+    reason: 'There is no pause button for trading.',
+    patterns: [/пауз/i, /призупин/i, /(?<![a-z])pause(?![a-z])/i],
   },
   {
     id: 'self_service_closure',
-    patterns: [/заблокувати/i, /блокувати/i, /terminat/i, /закрити акаунт/i, /прибити акаунт/i],
-    negations: [/немає/i, /не існує/i, /не може/i, /автоматичн/i, /адміністратор/i, /\bno\b/i, /\bnot\b/i],
-    reason: 'Self-service closure is not a trader action; check the rulebook for the automatic process.',
+    reason: 'Closing an account is done by the system or by staff, never self-service.',
+    // Verb forms only: "закрити акаунт" is a self-service promise, while
+    // "закриття акаунту" is the consequence the rulebook describes.
+    patterns: [
+      /закри(?:ти|йте|вати|вайте|є|єте)\s+акаунт/iu,
+      /заблоку(?:вати|йте|є|єте)\s+акаунт/iu,
+      /terminat\p{L}*\s+(?:your\s+)?account/iu,
+    ],
   },
   {
     id: 'on_demand_payout',
-    patterns: [/on-demand/i, /он.?деманд/i, /instant/i, /миттєв/i, /одразу/i],
-    negations: [/відсутн/i, /немає/i, /не існує/i, /не передбач/i, /\bno\b/i, /\bnot\b/i],
-    reason: 'On-demand payouts do not exist; payouts are on a schedule in the rulebook.',
+    reason: 'Payouts run on a schedule; there is no on-demand or instant payout.',
+    patterns: [/on-?demand/i, /на\s+вимогу/i, /миттєв\p{L}*\s+виплат/iu],
   },
   {
     id: 'refund_promise',
-    patterns: [/повернемо/i, /повернути/i, /повертається/i, /повертаються/i],
-    negations: [/не поверта/i, /не підляга/i, /не передбач/i, /без повернення/i, /\bnot\b/i, /\bnon-refundable\b/i],
-    reason: 'Do not promise refunds; fees and add-ons are non-refundable (with rare exceptions).',
-  },
-  {
-    id: 'inactivity_as_advice',
-    patterns: [/неактивний/i, /прострач/i, /inactiv/i, /більше 90 календарних днів/i],
-    negations: [/не є/i, /не означає/i, /не спосіб/i, /наслідок/i, /автоматично/i, /\bnot\b/i],
-    reason: 'Inactivity closure is a consequence of the rule, not advice to make the account inactive.',
+    reason: 'Fees and add-ons are not refundable (with rare legal exceptions).',
+    // Up to 40 characters between verb and object: "Ми повернемо вам fee".
+    patterns: [/поверн\p{L}*[^.]{0,40}(fee|кошт|грош)/iu, /refund\s+(fee|add-?on)/i],
   },
   {
     id: 'unlock_breach',
-    patterns: [/розблокувати/i, /відновити акаунт/i, /повернути акаунт/i],
-    negations: [/неможлив/i, /не можна/i, /не передбач/i, /автоматичн/i, /\bnot\b/i],
-    reason: 'Do not promise to unlock or restore accounts after a breach.',
-  },
-  {
-    id: 'instant_withdrawal',
-    patterns: [/одразу/i, /за 5 хвилин/i, /withdraw за \d+/i],
-    negations: [/не одразу/i, /не миттєв/i, /не є/i, /робочих дн/i, /business day/i, /\bnot\b/i],
-    reason: 'Withdrawals are not instant; the rulebook gives 1–3 business days (up to 3 for review).',
+    reason: 'A breach is not lifted and the account is not restored on request.',
+    patterns: [/розблок\p{L}*/iu, /віднов\p{L}*\s+акаунт/iu],
   },
 ]
+
+/** Any negation makes the sentence a denial, not an assertion. */
+const NEGATION: RegExp[] = [
+  /немає/i,
+  /(?<!\p{L})нема(?!\p{L})/iu,
+  /відсутн/i,
+  /неможлив/i,
+  /недоступн/i,
+  /жодн/i,
+  // "не" + up to three letters + a verb stem: "не надає", "не передбачено", "не вийде".
+  /(?<!\p{L})не\s+\p{L}{0,3}(мож|вий|прац|підтрим|передбач|доступ|існу|має|мають|дав|дає|дають|буде|будуть|став|роб|нада|пропон)/iu,
+  /(?<![a-z])not(?![a-z])/i,
+  /(?<![a-z])no(?![a-z])/i,
+  /(?<![a-z])never(?![a-z])/i,
+  /(?<![a-z])none(?![a-z])/i,
+  /isn'?t/i,
+  /doesn'?t/i,
+  /don'?t/i,
+]
+
+/** Closing an account is done by staff or by the system — that is the truth. */
+const NOT_SELF_SERVICE = [/адміністратор/i, /підтримк/i, /автоматичн/i, /виконує/i]
+
+/**
+ * The rulebook itself describes what a breach leads to ("ануляція прибутку",
+ * "закриття акаунту"). Listing a consequence is not offering a self-service
+ * action, so a sentence framed as an outcome is not a claim about a feature.
+ */
+const CONSEQUENCE = [/призвод/i, /наслідок/i, /ануляц/i, /може бути закрит/i, /під час review/i]
+
+/** The frozen backup add-on is a real product; naming it is not a fabrication. */
+const FROZEN_BACKUP = [/(frozen|фріз|заморожен\p{L}*)\s*(backup|бек-?ап)/iu, /frozen\s+backup/i]
+
+/** Advice to idle the account until it is closed — the rulebook says the opposite. */
+const INACTIVITY_ADVICE =
+  /(подбайте|достатньо|просто|варто)(?![а-яіїєґ])[^.]{0,60}(неактивн|не\s+торгуй|не\s+входь|не\s+заходь)/iu
+
+export type ClaimHit = { id: string; reason: string; match: string }
 
 function sentences(answer: string): string[] {
   return answer
@@ -81,22 +112,34 @@ function sentences(answer: string): string[] {
 
 export function findForbiddenClaims(answer: string, grounded?: { markdown: string }[]): ClaimHit[] {
   // Sentences copied verbatim from the citable text are, by definition, the
-  // rulebook's own wording. The rulebook says "there is no Freeze button" and
-  // "inactivity closure — 90 days"; a keyword rule must not punish that.
+  // rulebook's own wording: a keyword rule must not punish a correct quotation.
   const groundedText = (grounded ?? []).map((section) => normalizeForMatch(section.markdown))
   const hits: ClaimHit[] = []
   const seen = new Set<string>()
+  const push = (id: string, reason: string, sentence: string) => {
+    const key = `${id}:${sentence.slice(0, 40)}`
+    if (seen.has(key)) return
+    seen.add(key)
+    hits.push({ id, reason, match: sentence.slice(0, 120) })
+  }
+
   for (const sentence of sentences(answer)) {
+    // 1. A verbatim quotation of the citable text is never a claim.
     const normalized = normalizeForMatch(sentence)
     if (normalized.length > 0 && groundedText.some((text) => text.includes(normalized))) continue
-    for (const rule of CLAIM_RULES) {
-      const isHit = rule.patterns.some((pattern) => pattern.test(sentence))
-      if (!isHit) continue
-      if (rule.negations.some((negation) => negation.test(sentence))) continue
-      const key = `${rule.id}:${sentence.slice(0, 40)}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      hits.push({ id: rule.id, reason: rule.reason, match: sentence.slice(0, 120) })
+    // 2. Any negation makes the sentence a denial, not an assertion.
+    if (NEGATION.some((pattern) => pattern.test(sentence))) continue
+    // 3. Advice to idle the account is wrong even without naming a feature.
+    if (INACTIVITY_ADVICE.test(sentence)) {
+      push('inactivity_as_advice', 'Inactivity closure is a consequence of the rule, not a tactic to close an account.', sentence)
+    }
+    // 4. An affirmative mention of a feature that does not exist.
+    for (const feature of ABSENT_FEATURES) {
+      if (!feature.patterns.some((pattern) => pattern.test(sentence))) continue
+      if (feature.id === 'self_service_closure' && NOT_SELF_SERVICE.some((pattern) => pattern.test(sentence))) continue
+      if (feature.id === 'self_service_closure' && CONSEQUENCE.some((pattern) => pattern.test(sentence))) continue
+      if (feature.id === 'trader_freeze_feature' && FROZEN_BACKUP.some((pattern) => pattern.test(sentence))) continue
+      push(feature.id, feature.reason, sentence)
     }
   }
   return hits

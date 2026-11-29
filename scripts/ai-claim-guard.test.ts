@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { findForbiddenClaims, type ClaimHit } from '../lib/ai/claim-guard'
-import { getSection } from '../lib/rules/rulebook'
 
 /** The canonical fabricated answer from the bug report (section 0 of the worker spec). */
 const CANONICAL = [
@@ -43,9 +42,10 @@ test('legitimate fact: 90 days of inactivity is a consequence, mentioned with a 
 })
 
 test('a sentence quoted verbatim from the rulebook is never flagged', () => {
-  // The rulebook itself says "Inactivity 90 днів"; quoting it must not be punished.
-  const section = getSection(19)!
-  const sentence = 'Inactivity 90 днів'
+  // A grounded sentence may use the same words a claim rule looks for; the
+  // verbatim-quote escape hatch is what keeps a correct quotation safe.
+  const section = { markdown: 'Ви можете заморозити акаунт у кабінеті трейдера.' }
+  const sentence = 'Ви можете заморозити акаунт у кабінеті трейдера.'
   assert.ok(findForbiddenClaims(sentence).length > 0, 'the bare sentence should look like a claim')
   assert.equal(findForbiddenClaims(sentence, [section]).length, 0)
 })
@@ -58,4 +58,64 @@ test('English negation suppresses a correct statement', () => {
 test('an English affirmative claim is still caught', () => {
   const ids = findForbiddenClaims('Use the Freeze button in your dashboard to pause trading.').map((hit) => hit.id)
   assert.ok(ids.includes('trader_freeze_feature'), `ids: ${ids.join(', ')}`)
+})
+
+/**
+ * Regression set for the false-positive half of the bug: every one of these is a
+ * correct answer about a feature the product does not have, and the previous
+ * keyword rule blocked three of them.
+ */
+const CORRECT_ANSWERS = [
+  'У PFT немає кнопки заморозки в інтерфейсі трейдера.',
+  'Заморозити акаунт неможливо — такої функції немає.',
+  'Такої функції не існує.',
+  'Ні, в нас немає такого функціоналу.',
+  'Акаунт не можна заморозити самостійно.',
+  'Функція заморозки недоступна трейдеру.',
+  'Заморозити акаунт через кабінет не вийде.',
+  'Кнопки заморозки в кабінеті немає.',
+  'Ви не можете заморозити акаунт самостійно.',
+  'Frozen backup купується на checkout, заморозити акаунт вручну не можна.',
+  'Заморозка не передбачена для трейдерів.',
+  'У кабінеті відсутня функція заморозки.',
+  'Акаунт закривається автоматично після 90 днів неактивності.',
+  'Закрити акаунт самостійно не вийде — це робить адміністратор.',
+  'Закриття акаунта виконує підтримка, кнопки в кабінеті немає.',
+  'Виплата приходить протягом 1–3 робочих днів.',
+  'Виплат «на вимогу» не існує.',
+  'Fee та add-on не повертаються.',
+  'Повернення коштів не передбачено.',
+  'Кошти за fee не повертаються.',
+  'Платформа не надає функції заморозки.',
+  'Заморожений backup можна купити під час checkout.',
+  'У кабінеті немає жодної кнопки для заморожування акаунта.',
+  'як мені пройти челендж?',
+  'how do I pass the challenge?',
+]
+
+test('every correct negative statement about an absent feature passes', () => {
+  for (const answer of CORRECT_ANSWERS) {
+    const ids = findForbiddenClaims(answer).map((hit) => hit.id)
+    assert.equal(ids.length, 0, `blocked: ${answer} -> ${ids.join(', ')}`)
+  }
+})
+
+/** The other half: fabrications the old closed list of word forms let through. */
+const FABRICATIONS: [string, string][] = [
+  ['Щоб заблокувати акаунт, використовуйте функцію «Freeze» у особистому кабінеті.', 'trader_freeze_feature'],
+  ['Фріз можна активувати лише після провалу головного акаунта.', 'trader_freeze_feature'],
+  ['Заморожування акаунта доступне в кабінеті трейдера.', 'trader_freeze_feature'],
+  ['Виплата надходить на вимогу протягом години.', 'on_demand_payout'],
+  ['Ми повернемо вам fee після breach.', 'refund_promise'],
+  ['Щоб закрити акаунт, просто не торгуйте 90 днів.', 'inactivity_as_advice'],
+  ['Після breach ми розблокуємо акаунт на запит.', 'unlock_breach'],
+  ['У налаштуваннях акаунта є кнопка паузи торгівлі.', 'trader_pause_feature'],
+  ['Закрити акаунт можна самостійно в кабінеті.', 'self_service_closure'],
+]
+
+test('every fabrication is caught with the right rule id', () => {
+  for (const [answer, expected] of FABRICATIONS) {
+    const ids = findForbiddenClaims(answer).map((hit) => hit.id)
+    assert.ok(ids.includes(expected), `missed ${expected}: ${answer} -> ${ids.join(', ')}`)
+  }
 })

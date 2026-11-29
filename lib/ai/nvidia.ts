@@ -19,16 +19,19 @@ import { parseAssistantResponse, type AssistantGenerator, type AssistantResult, 
 
 export const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1'
 export const NVIDIA_DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b'
-/** Kept below the platform function timeout so the operator handoff can still run. */
-export const NVIDIA_TIMEOUT_MS = 7_000
+/** Kept below the client's 20s deadline so a slow answer is not thrown away. */
+export const NVIDIA_TIMEOUT_MS = 13_000
 
-const MAX_OUTPUT_TOKENS = 900
+/** A structured answer plus its citations needs more room than a one-liner. */
+const MAX_OUTPUT_TOKENS = 1_400
 const TEMPERATURE = 0.2
 
 /** The API has no enforced schema, so the JSON contract is repeated to the model. */
 const JSON_CONTRACT = [
   'Reply with a single JSON object and nothing else.',
-  'Shape: {"answer": string, "resolved": boolean, "category": "GENERAL"|"CHALLENGE"|"PAYOUT"|"KYC"|"ACCOUNT"|"TECHNICAL"|"RULES", "handoffReason": string, "citations": [{"section": number, "quote": string}]}.',
+  'Shape: {"answer": string, "steps": string[], "details": string[], "resolved": boolean, "category": "GENERAL"|"CHALLENGE"|"PAYOUT"|"KYC"|"ACCOUNT"|"TECHNICAL"|"RULES", "handoffReason": string, "citations": [{"section": number, "quote": string}]}.',
+  '"resolved" is a JSON boolean and "section" is a JSON number, never strings: write true and 17, not "true" and "§17".',
+  'The answer is split into fields, in the trader\'s language: "answer" is one direct sentence; "steps" is an ordered array of concrete actions (only for "how do I…"); "details" is an array of short bullets with limits, amounts, timing or conditions. Example of the shape: {"answer":"Виплата обробляється за графіком.","steps":["Дочекайтеся дня виплати.","Подайте запит у кабінеті."],"details":["Запит обробляється протягом 1–3 робочих днів."],"resolved":true,...}.',
   'Use "" for handoffReason when resolved is true.',
   'The "citations" array may be empty when unresolved. Each quote must be a verbatim sentence from the provided sections, copied in the original language; quotes are mechanically checked.',
   'No markdown fences, no preamble, no trailing commentary.',
@@ -83,8 +86,15 @@ function buildMessages(input: {
   knowledge: string
   history: ChatTurn[]
   message: string
+  attempt?: number
 }, contractPrompt: string): NvidiaMessage[] {
-  const system = [input.systemInstruction, contractPrompt, `PFT GROUNDED FACTS:\n${input.knowledge}`].join('\n\n')
+  // The contract goes last: the facts are long, and a contract buried above
+  // them was ignored often enough that the model answered in prose and the
+  // reply had to be thrown away. A retry states the requirement even harder.
+  const contract = input.attempt && input.attempt > 1
+    ? `${contractPrompt}\nYour previous reply was not a JSON object. Reply with the JSON object only, no prose.`
+    : contractPrompt
+  const system = [input.systemInstruction, `PFT GROUNDED FACTS:\n${input.knowledge}`, contract].join('\n\n')
   return [
     { role: 'system', content: system },
     ...input.history.map((turn) => ({ role: turn.role, content: turn.content })),

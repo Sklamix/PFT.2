@@ -1,6 +1,6 @@
 import type { SupportCategory } from '@prisma/client'
 import { categoryFromModel } from './pft-knowledge'
-import type { Citation } from './grounding'
+import { MAX_CITATIONS, MIN_QUOTE_CHARS, coerceSectionNumber, normalizeForMatch, type Citation } from './grounding'
 import { AiUnavailableError, classifyGeminiFailure, type AiFailure } from './errors'
 
 export type { AiFailure }
@@ -15,6 +15,14 @@ export type ChatTurn = { role: 'user' | 'assistant'; content: string }
 
 export type AssistantResult = {
   answer: string
+  /**
+   * Ordered actions ("what to do"), already in the trader's language. Separate
+   * from `answer` so the panel can render a real list: a 30B model ignores
+   * "format it as markdown" often enough that the trader got a wall of text.
+   */
+  steps?: string[]
+  /** Short bullets with limits, amounts, timing or conditions. */
+  details?: string[]
   resolved: boolean
   category: SupportCategory
   handoffReason: string | null
@@ -28,14 +36,40 @@ export type AssistantGenerator = (input: {
   history: ChatTurn[]
   message: string
   signal?: AbortSignal
+  /** 1-based retry attempt, so a provider can escalate its format reminder. */
+  attempt?: number
 }) => Promise<AssistantResult>
 
 export const DEFAULT_MODEL = 'gemini-2.5-flash'
-/** Kept below the platform function timeout so the operator handoff can still run. */
-export const TIMEOUT_MS = 7_000
+/**
+ * Kept below the client's 20s deadline so the answer still arrives, and below
+ * the platform function timeout so the operator handoff can still run. 7s was
+ * enough for a one-line reply but not for a structured answer with citations,
+ * so a slow-but-correct response was thrown away and became a handoff.
+ */
+export const TIMEOUT_MS = 13_000
 
 /** Shortest handoff reason we accept when the model omits the answer text. */
 const MIN_HANDOFF_REASON_LENGTH = 3
+
+/** Caps for the structured lists: enough for a plan, never a wall of text. */
+const MAX_STEPS = 6
+const MAX_DETAILS = 6
+const MAX_ITEM_CHARS = 240
+
+/** Reads an optional array of short strings, dropping empty or oversized items. */
+function parseStringList(value: unknown, limit: number): string[] {
+  if (!Array.isArray(value)) return []
+  const items: string[] = []
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue
+    const item = entry.trim().replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').slice(0, MAX_ITEM_CHARS)
+    if (item.length === 0) continue
+    items.push(item)
+    if (items.length >= limit) break
+  }
+  return items
+}
 
 function handoffReasonFromModel(value: unknown): string | null {
   if (typeof value !== 'string') return null
@@ -110,6 +144,14 @@ function parseModelJson(text: string): unknown {
   throw new AiUnavailableError('unavailable', { detail: 'invalid_json_object' })
 }
 
+/** The NVIDIA contract is prompt-only, so a model may answer "true"/"yes" instead of true. */
+function coerceBoolean(value: unknown): boolean {
+  if (value === true) return true
+  if (typeof value === 'string') return ['true', 'yes', '1'].includes(value.trim().toLowerCase())
+  if (typeof value === 'number') return value === 1
+  return false
+}
+
 /** Parses the structured model reply. Malformed or empty answers escalate. */
 export function parseAssistantResponse(text: string): AssistantResult {
   const cleaned = text
@@ -122,7 +164,7 @@ export function parseAssistantResponse(text: string): AssistantResult {
 
   const record = (parsed ?? {}) as Record<string, unknown>
   const answer = typeof record.answer === 'string' ? record.answer.trim() : ''
-  const resolved = record.resolved === true
+  const resolved = coerceBoolean(record.resolved)
   const handoffReason = handoffReasonFromModel(record.handoffReason)
 
   if (!answer) {
@@ -131,6 +173,8 @@ export function parseAssistantResponse(text: string): AssistantResult {
     if (!resolved && handoffReason) {
       return {
         answer: '',
+        steps: [],
+        details: [],
         resolved: false,
         category: categoryFromModel(record.category),
         handoffReason,
@@ -142,6 +186,8 @@ export function parseAssistantResponse(text: string): AssistantResult {
 
   return {
     answer: answer.slice(0, 4_000),
+    steps: parseStringList(record.steps, MAX_STEPS),
+    details: parseStringList(record.details, MAX_DETAILS),
     resolved,
     category: categoryFromModel(record.category),
     handoffReason,
@@ -149,15 +195,29 @@ export function parseAssistantResponse(text: string): AssistantResult {
   }
 }
 
-/** Accepts the citation list; invalid entries are dropped (verifyCitations rejects the rest). */
+/**
+ * Accepts the citation list; invalid entries are dropped (verifyCitations rejects the rest).
+ *
+ * Extras beyond MAX_CITATIONS are dropped instead of failing the whole answer:
+ * a model that cites one sentence per step produced 17 citations for a correct
+ * five-step plan, and rejecting the list threw away the answer. Every quote that
+ * survives is still checked verbatim, so dropping extras cannot hide a
+ * fabrication — it only discards redundancy.
+ *
+ * A quote too short to mean anything ("Вік — 18+") is dropped for the same
+ * reason: it cannot support a claim, and one stub quote must not void an
+ * otherwise fully quoted answer.
+ */
 function parseCitations(value: unknown): Citation[] {
   if (!Array.isArray(value)) return []
   const citations: Citation[] = []
-  for (const item of value) {
+  for (const item of value.slice(0, MAX_CITATIONS)) {
     if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
     const record = item as Record<string, unknown>
-    if (typeof record.section !== 'number' || typeof record.quote !== 'string' || record.quote.length === 0) continue
-    citations.push({ section: record.section, quote: record.quote })
+    const section = coerceSectionNumber(record.section)
+    if (section === null || typeof record.quote !== 'string' || record.quote.length === 0) continue
+    if (normalizeForMatch(record.quote).length < MIN_QUOTE_CHARS) continue
+    citations.push({ section, quote: record.quote })
   }
   return citations
 }
@@ -195,6 +255,8 @@ export const generateWithGemini = async (
           type: Type.OBJECT,
           properties: {
             answer: { type: Type.STRING },
+            steps: { type: Type.ARRAY, items: { type: Type.STRING } },
+            details: { type: Type.ARRAY, items: { type: Type.STRING } },
             resolved: { type: Type.BOOLEAN },
             category: {
               type: Type.STRING,
@@ -213,7 +275,7 @@ export const generateWithGemini = async (
           required: ['answer', 'resolved', 'category', 'citations'],
         },
         temperature: 0.2,
-        maxOutputTokens: 900,
+        maxOutputTokens: 1_400,
         abortSignal: signal ?? AbortSignal.timeout(TIMEOUT_MS),
       },
     })

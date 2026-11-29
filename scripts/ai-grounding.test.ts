@@ -5,8 +5,10 @@ import {
   MAX_CITATIONS,
   MAX_SECTIONS,
   MIN_QUOTE_CHARS,
+  coerceSectionNumber,
   formatSectionsForPrompt,
   normalizeForMatch,
+  repairCitations,
   selectSections,
   verifyCitations,
   type GroundingSection,
@@ -105,4 +107,82 @@ test('verifyCitations reports multiple failures at once', () => {
   const verdict = verifyCitations([{ section: 1, quote: 'nonexistent sentence here' }], sections)
   assert.equal(verdict.ok, false)
   if (!verdict.ok) assert.ok(verdict.failures.length >= 1)
+})
+
+test('coerceSectionNumber accepts what the providers actually send', () => {
+  assert.equal(coerceSectionNumber(18), 18)
+  assert.equal(coerceSectionNumber('§18.3'), 18)
+  assert.equal(coerceSectionNumber('§0'), 0)
+  assert.equal(coerceSectionNumber('30'), 30)
+  assert.equal(coerceSectionNumber(' 12.3 '), 12)
+  assert.equal(coerceSectionNumber(18.9), 18)
+})
+
+test('coerceSectionNumber rejects everything that is not a section number', () => {
+  for (const value of ['abc', '', '§', null, undefined, {}, [], -1, 1e6, Number.NaN, '§18abc']) {
+    assert.equal(coerceSectionNumber(value), null, `should reject ${JSON.stringify(value)}`)
+  }
+})
+
+test('a quote that spans two neighbouring list items is accepted', () => {
+  // The model merges "1. Вік — 18+." and "2. Одна підтверджена особа…" into one
+  // quote. The list numbering is formatting, so the quote is still verbatim.
+  const sections: GroundingSection[] = [
+    { num: 2, title: 'Хто може брати участь', markdown: '1. Вік — **18+**.\n2. Одна підтверджена особа = один KYC-профіль.', kind: 'rule' },
+  ]
+  const quote = 'Вік — 18+. Одна підтверджена особа = один KYC-профіль.'
+  assert.deepEqual(verifyCitations([{ section: 2, quote }], sections), { ok: true })
+})
+
+test('stripping list markers does not let invented text through', () => {
+  const sections: GroundingSection[] = [
+    { num: 2, title: 'Хто може брати участь', markdown: '1. Вік — **18+**.\n2. Одна підтверджена особа = один KYC-профіль.', kind: 'rule' },
+  ]
+  const quote = 'Вік — 21+. Дві підтверджені особи = два KYC-профілі.'
+  assert.equal(verifyCitations([{ section: 2, quote }], sections).ok, false)
+})
+
+const REPAIR_SECTIONS: GroundingSection[] = [
+  { num: 4, title: 'Profit target', markdown: 'Profit target рахується від початкового балансу рахунку.\nПісля досягнення target нові ордери блокуються.', kind: 'rule' },
+  { num: -2, title: 'Playbook', markdown: 'Для проходження ціль має бути досягнута із закритими позиціями.', kind: 'surface' },
+]
+
+test('a quote filed under the wrong section is re-pointed to its real section', () => {
+  // The model quotes a §-2 playbook line but labels it §4.
+  const [repaired] = repairCitations(
+    [{ section: 4, quote: 'Для проходження ціль має бути досягнута із закритими позиціями.' }],
+    REPAIR_SECTIONS,
+  )
+  assert.equal(repaired!.section, -2)
+  assert.deepEqual(verifyCitations([repaired!], REPAIR_SECTIONS), { ok: true })
+})
+
+test('a quote with one inflected word is snapped to the source sentence', () => {
+  const [repaired] = repairCitations(
+    [{ section: 4, quote: 'Для проходження ціль має бути досягнуто із закритими позиціями.' }],
+    REPAIR_SECTIONS,
+  )
+  assert.equal(repaired!.quote, 'Для проходження ціль має бути досягнута із закритими позиціями.')
+  assert.deepEqual(verifyCitations([repaired!], REPAIR_SECTIONS), { ok: true })
+})
+
+test('repair never accepts a changed number or a fabricated quote', () => {
+  const changedNumber = repairCitations(
+    [{ section: 4, quote: 'Profit target рахується від початкового балансу 10000.' }],
+    REPAIR_SECTIONS,
+  )
+  assert.equal(verifyCitations(changedNumber, REPAIR_SECTIONS).ok, false)
+
+  const fabricated = repairCitations(
+    [{ section: 4, quote: 'Ви можете заморозити акаунт у кабінеті трейдера.' }],
+    REPAIR_SECTIONS,
+  )
+  assert.equal(verifyCitations(fabricated, REPAIR_SECTIONS).ok, false)
+
+  // A one-word meaning change ("можете" -> "не можете") is not a typo.
+  const negated = repairCitations(
+    [{ section: 4, quote: 'Після досягнення target нові ордери не блокуються.' }],
+    REPAIR_SECTIONS,
+  )
+  assert.equal(verifyCitations(negated, REPAIR_SECTIONS).ok, false)
 })

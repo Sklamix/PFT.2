@@ -4,8 +4,9 @@ import { prisma } from '@/lib/prisma'
 import { addTraderMessage, createTicket } from '@/lib/support/service'
 import type { SupportBrief } from '@/lib/support/brief'
 import { SUPPORT_SYSTEM_INSTRUCTIONS, buildPftKnowledge, citableSections, RULES_SOURCE_VERSION } from './pft-knowledge'
-import { selectSections, verifyCitations } from './grounding'
+import { coerceSectionNumber, repairCitations, selectSections, verifyCitations } from './grounding'
 import { findForbiddenClaims } from './claim-guard'
+import { socialReply } from './language'
 import { AiUnavailableError, type AssistantGenerator, type AssistantResult, type ChatTurn } from './gemini'
 import { generateAssistant } from './provider'
 import {
@@ -20,6 +21,10 @@ export type Handoff = { publicId: string; subject: string; reused: boolean }
 
 export type SupportChatResult = {
   answer: string | null
+  /** Ordered actions for a "how do I…" answer, in the trader's language. */
+  steps?: string[]
+  /** Short bullets with limits, amounts, timing or conditions. */
+  details?: string[]
   handoff: Handoff | null
   handoffReason: string | null
   /** True when the assistant could not answer and a handoff is available on request. */
@@ -51,6 +56,12 @@ function readReviewAnswer(record: Record<string, unknown>): string | null {
   return typeof record.reviewAnswer === 'string' ? record.reviewAnswer : null
 }
 
+/** Structured answer parts survive the idempotency cache; anything else is dropped. */
+function readStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string' && item.length > 0).slice(0, 8)
+}
+
 export function readSupportChatResult(value: unknown): SupportChatResult | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const record = value as Record<string, unknown>
@@ -67,6 +78,8 @@ export function readSupportChatResult(value: unknown): SupportChatResult | null 
     if (record.handoff !== null || record.handoffReason !== null || record.suggestedHandoff || suggestedCategory !== null) return null
     return {
       answer: record.answer,
+      steps: readStringList(record.steps),
+      details: readStringList(record.details),
       handoff: null,
       handoffReason: null,
       suggestedHandoff: false,
@@ -132,8 +145,9 @@ function readCitations(value: unknown): SupportChatResult['citations'] {
   for (const item of value) {
     if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
     const record = item as Record<string, unknown>
-    if (typeof record.section !== 'number' || typeof record.quote !== 'string' || record.quote.length === 0) continue
-    citations.push({ section: record.section, quote: record.quote })
+    const section = coerceSectionNumber(record.section)
+    if (section === null || typeof record.quote !== 'string' || record.quote.length === 0) continue
+    citations.push({ section, quote: record.quote })
   }
   return citations
 }
@@ -192,8 +206,11 @@ function logAiAnswer(input: {
   result: AssistantResult
   category: SupportCategory
   request: Request
+  /** Why the gate rejected the answer, so an operator can tell a typo from a fabrication. */
+  failures?: string[]
+  claimHits?: string[]
 }) {
-  const { grounding, sections, result, category, request } = input
+  const { grounding, sections, result, category, request, failures, claimHits } = input
   console.info(
     '[pft ai]',
     JSON.stringify({
@@ -201,6 +218,9 @@ function logAiAnswer(input: {
       grounding,
       sections: sections.map((section) => section.num),
       citations: result.citations.map((citation) => citation.section),
+      citationCount: result.citations.length,
+      failures: failures ?? [],
+      claimHits: claimHits ?? [],
       answerLength: result.answer?.length ?? 0,
       answerHash: createHash('sha256').update(result.answer ?? '').digest('hex').slice(0, 16),
       category,
@@ -312,6 +332,23 @@ const DEFAULT_DEPENDENCIES: SupportChatDependencies = {
 export type HandoffSource = 'agent' | 'user' | 'system'
 
 /**
+ * The client gives up after 20s, so a redraft must not push the answer past
+ * this point; the first attempt keeps the provider's own budget.
+ */
+const ANSWER_DEADLINE_MS = 17_000
+const MIN_REDRAFT_MS = 4_000
+/** Drafts tried when the only problem is how the model retyped a quotation. */
+const MAX_DRAFTS = 3
+
+/** Only a retyped-quote problem is worth a redraft; a real fabrication is not. */
+function needsRedraft(evaluation: { verdict: { ok: boolean; failures?: string[] }; claims: unknown[] }): boolean {
+  if (evaluation.claims.length > 0) return false
+  if (evaluation.verdict.ok) return false
+  const failures = evaluation.verdict.failures ?? []
+  return failures.length > 0 && failures.every((failure) => failure === 'quote_not_found' || failure === 'quote_too_short')
+}
+
+/**
  * Handoff input. `handoffSource` is stored on the ticket's first message so
  * staff can tell an agent-suggested transfer from a user-requested one.
  */
@@ -349,23 +386,6 @@ export async function handleSupportChat(input: HandoffInput, overrides: Partial<
     operation,
     readSupportChatResult,
   )
-}
-
-/**
- * A message that is *only* a greeting, thanks or acknowledgement gets a canned
- * reply instead of a support handoff. Deliberately strict — the whole message
- * must be one of these tokens, so "ок, а коли виплата?" is still handled normally.
- */
-const SMALL_TALK =
-  /^(привіт|привет|вітаю|добрий день|доброго дня|добрий вечір|хай|hello|hi|hey|дякую|спасибі|thanks|thank you|ок|ok|окей|добре|зрозуміло)[\s!.,)]*$/i
-
-function socialReply(message: string): string | null {
-  const trimmed = message.trim()
-  if (trimmed.length === 0 || trimmed.length > 40) return null
-  if (!SMALL_TALK.test(trimmed)) return null
-  return /[\u0400-\u04FF]/.test(trimmed)
-    ? 'Дякую за повідомлення! Опишіть, будь ласка, вашу ситуацію — я допоможу з правилами PFT, виплатами, KYC та акаунтами.'
-    : 'Thanks for your message! Please describe your situation — I can help with PFT rules, payouts, KYC and accounts.'
 }
 
 async function handleSupportChatOnce(
@@ -420,23 +440,69 @@ async function handleSupportChatOnce(
   let reason: string | null = input.forceHandoff ? (input.suggestedReason ?? 'user_requested_human') : null
 
   if (!input.forceHandoff) {
+    // Grounding gate (spec 4.5): an answer is only shipped when its citations
+    // are mechanically valid and it contains no forbidden claim. A quote that is
+    // verbatim in the facts but carries the wrong section number is a labelling
+    // mistake, not a fabrication, so the label is repaired first.
+    const evaluate = (result: AssistantResult) => {
+      const citations = repairCitations(result.citations, citable)
+      const verdict = verifyCitations(citations, citable)
+      // The claim guard must read every part of the answer: a fabrication in a
+      // step or a bullet is just as wrong as one in the lead sentence.
+      const answerText = [result.answer, ...(result.steps ?? []), ...(result.details ?? [])].join('\n')
+      const claims = findForbiddenClaims(answerText, citable)
+      return { result, citations, verdict, claims }
+    }
+
+    const startedAt = Date.now()
     try {
-      const result = await generate({
+      let evaluation = evaluate(await generate({
         systemInstruction: SUPPORT_SYSTEM_INSTRUCTIONS,
         knowledge,
         history: input.history,
         message: input.message,
-      })
+      }))
+
+      // Redrafts when the only problem is how the model retyped a quotation: a
+      // correct answer with a paraphrased quote used to become a handoff. The
+      // model is non-deterministic, so another draft usually quotes cleanly.
+      // Bounded by the answer deadline, so it can never hang the panel.
+      for (let draft = 1; draft < MAX_DRAFTS; draft += 1) {
+        if (!evaluation.result.resolved || !needsRedraft(evaluation)) break
+        const remaining = ANSWER_DEADLINE_MS - (Date.now() - startedAt)
+        if (remaining < MIN_REDRAFT_MS) break
+        try {
+          const redraft = await generate({
+            systemInstruction: SUPPORT_SYSTEM_INSTRUCTIONS,
+            knowledge,
+            history: input.history,
+            message: input.message,
+            signal: AbortSignal.timeout(remaining),
+          })
+          if (!redraft.resolved) continue
+          const next = evaluate(redraft)
+          if (next.verdict.ok && next.claims.length === 0) {
+            evaluation = next
+            break
+          }
+        } catch (error) {
+          logAiFailure(error, input.request)
+          break
+        }
+      }
+
+      const { result, citations, verdict, claims } = evaluation
       if (result.resolved) {
-        // Grounding gate (spec 4.5): an answer is only shipped when its
-        // citations are mechanically valid and it contains no forbidden claim.
-        // The claim guard ignores sentences copied verbatim from the citable
-        // text: the rulebook itself says "no Freeze button", and a keyword rule
-        // must not punish a correct quotation.
-        const verdict = verifyCitations(result.citations, citable)
-        const claims = findForbiddenClaims(result.answer, citable)
         const grounding = !verdict.ok ? 'ungrounded' : claims.length > 0 ? 'forbidden' : 'grounded'
-        logAiAnswer({ grounding, sections, result, category, request: input.request })
+        logAiAnswer({
+          grounding,
+          sections,
+          result: { ...result, citations },
+          category,
+          request: input.request,
+          failures: verdict.ok ? [] : verdict.failures,
+          claimHits: claims.map((claim) => claim.id),
+        })
         if (!verdict.ok || claims.length > 0) {
           return {
             answer: null,
@@ -451,11 +517,13 @@ async function handleSupportChatOnce(
         }
         return {
           answer: result.answer,
+          steps: result.steps ?? [],
+          details: result.details ?? [],
           handoff: null,
           handoffReason: null,
           suggestedHandoff: false,
           suggestedCategory: null,
-          citations: result.citations,
+          citations,
           grounding,
           reviewAnswer: null,
         }

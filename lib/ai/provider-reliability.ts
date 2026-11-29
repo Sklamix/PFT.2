@@ -27,7 +27,7 @@ export function createAssistantProvider(
       return await breaker.execute(() => {
         const signal = input.signal ?? AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS)
         return retryProviderCall(
-          (_attempt, retrySignal) => generator({ ...input, signal: retrySignal }),
+          (attempt, retrySignal) => generator({ ...input, signal: retrySignal, attempt }),
           { signal, delayMs: options.retryDelayMs },
         )
       })

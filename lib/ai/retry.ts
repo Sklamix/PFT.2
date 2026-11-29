@@ -1,5 +1,10 @@
 import { AiUnavailableError } from './errors'
 
+/**
+ * One retry, not two: the retry shares the provider's time budget, so a third
+ * attempt on a slow model burns the whole deadline and turns a recoverable
+ * format error into a timeout.
+ */
 export const MAX_PROVIDER_ATTEMPTS = 2
 const DEFAULT_RETRY_DELAY_MS = 150
 

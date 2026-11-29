@@ -12,9 +12,10 @@ import {
   type PendingKey,
 } from '@/lib/ai/assistant-client'
 import { MessageBody } from '@/components/support/chat/message-body'
+import { answerLabels, detectLanguage, handoffCopy } from '@/lib/ai/language'
 import { cn } from '@/lib/utils'
 
-type Turn = AssistantHistoryTurn
+type Turn = AssistantHistoryTurn & { steps?: string[]; details?: string[] }
 
 const MAX_MESSAGE = 1_000
 const MAX_HISTORY = 6
@@ -53,6 +54,17 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
   // Synchronous guard: `sending` is React state, so two clicks in the same tick
   // could both observe `false`. The ref is flipped before the first await.
   const inFlight = useRef(false)
+  // The card used to say "I could not answer this from the official rules" for
+  // four different causes, in English, whatever the trader wrote. Speak the
+  // trader's language and name the actual cause.
+  const traderLanguage = detectLanguage(
+    suggestedHandoff?.message ?? [...turns].reverse().find((turn) => turn.role === 'user')?.content ?? '',
+  )
+  const handoffLabels = handoffCopy(traderLanguage, suggestedHandoff?.reason ?? null)
+  const labels = answerLabels(traderLanguage)
+  // Only role/content travel back to the server: the structured parts are for
+  // display, and the API rejects nothing but would carry dead weight.
+  const historyPayload = () => turns.slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }))
 
   // The server may have stored a handoff even when the browser lost the
   // response. Re-read the ticket list so the UI reflects server state instead
@@ -78,14 +90,14 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
     setHandoff(null)
     setSuggestedHandoff(null)
 
-    const history = turns.slice(-MAX_HISTORY)
+    const history = historyPayload()
     const pending = nextIdempotencyKey(pendingKey.current, message)
     pendingKey.current = pending
     try {
       const data = await requestAssistant({ message, history, idempotencyKey: pending.key })
       const next: Turn[] = [...history, { role: 'user', content: message }]
       if (data.answer) {
-        next.push({ role: 'assistant', content: data.answer })
+        next.push({ role: 'assistant', content: data.answer, steps: data.steps ?? [], details: data.details ?? [] })
         setFailedTurns(0)
       } else {
         setFailedTurns((current) => current + 1)
@@ -151,7 +163,7 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
       // forceHandoff changes the server fingerprint, so a fresh key is required.
       const data = await requestAssistant({
         message,
-        history: turns.slice(-MAX_HISTORY),
+        history: historyPayload(),
         forceHandoff: true,
         suggestedCategory: suggestedHandoff.category,
         suggestedReason: suggestedHandoff.reason ?? undefined,
@@ -215,6 +227,18 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
                       )}
                     >
                       <MessageBody text={turn.content} tone={turn.role === 'assistant' ? 'ai' : 'neutral'} />
+                      {turn.role === 'assistant' && turn.steps && turn.steps.length > 0 ? (
+                        <>
+                          <span className="mt-2 block font-mono text-[10px] uppercase tracking-widest text-highlight">{labels.steps}</span>
+                          <MessageBody text={turn.steps.map((step, index) => `${index + 1}. ${step}`).join('\n')} tone="ai" />
+                        </>
+                      ) : null}
+                      {turn.role === 'assistant' && turn.details && turn.details.length > 0 ? (
+                        <>
+                          <span className="mt-2 block font-mono text-[10px] uppercase tracking-widest text-highlight">{labels.details}</span>
+                          <MessageBody text={turn.details.map((detail) => `- ${detail}`).join('\n')} tone="ai" />
+                        </>
+                      ) : null}
                     </div>
                     {turn.role === 'user' ? (
                       <span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full border border-slate-700 bg-secondary/60">
@@ -233,12 +257,12 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
               aria-live="polite"
               className="mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5 text-xs"
             >
-              <p className="font-semibold text-foreground">I could not answer this from the official rules.</p>
-              <p className="mt-0.5 text-[#94A3B8]">Pass this request to a human support agent?</p>
+              <p className="font-semibold text-foreground">{handoffLabels.title}</p>
+              <p className="mt-0.5 text-[#94A3B8]">{handoffLabels.question}</p>
               <div className="mt-2 flex gap-2">
                 <Button size="xs" className="h-8" disabled={confirming} onClick={() => void confirmHandoff()}>
                   {confirming ? <Loader2 className="size-3.5 animate-spin" /> : null}
-                  Yes, pass to agent
+                  {handoffLabels.yes}
                 </Button>
                 <Button
                   variant="ghost"
@@ -247,7 +271,7 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
                   disabled={confirming}
                   onClick={() => setSuggestedHandoff(null)}
                 >
-                  No
+                  {handoffLabels.no}
                 </Button>
               </div>
             </div>
