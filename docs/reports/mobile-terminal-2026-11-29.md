@@ -66,3 +66,34 @@
 - Розширення step-up-відповіді додає email у відповідь (тільки після успішної перевірки пароля); якщо цей endpoint колись використають інші клієнти, формат треба погодити.
 - DEBUG APK не є дистрибутивом: для прямого посилання потрібен підписаний release з keystore поза репо.
 - Миттєвий вихід (Exit) у WebView може не закрити процес без `@capacitor/app`; це свідомий компроміс через заборону нових залежностей у корені.
+
+---
+
+## Після звіту — добудова (2026-11-29, 16:35–16:45)
+
+Воркер не передав файл APK, хоча збірка існувала: `assembleDebug` пройшов у staging-теці
+`/c/Users/User/.pft-terminal-build`, але артефакт не скопіювали в репозиторій. Крім того,
+`/m` не був задеплоєний — на проді віддавав 404, тобто навіть встановлений APK показував би помилку.
+
+Зроблено:
+
+1. **APK витягнуто** з staging: `PFT-Terminal-1.0.0-debug.apk` (4.15 МБ) у корені репо.
+   Перевірено `aapt2`: `com.pft.terminal`, versionCode 1, versionName 1.0.0, minSdk 24,
+   дозволи лише `INTERNET` + `VIBRATE`. Debug-підпис (release досі потребує keystore).
+2. **Баг 401 виправлено** (коміт `190ef45`): `redirectToLogin()` у `lib/stores/useTerminalBook.ts`
+   тепер веде на `/m/login`, якщо `pathname` починається з `/m`. Для вебу поведінка не змінилась.
+   Це критично: сесія одинична, тому вхід на веб-терміналі вбиває сесію застосунку — без фіксу
+   трейдера викидало б на десктопну сторінку логіна всередині WebView.
+3. **Прод задеплоєно** з чистого worktree на HEAD (`190ef45`), бо в робочому дереві є чужі
+   незакомічені зміни (KYC/stats) і незакомічена правка `scripts/ai-coaching.test.ts`, яка
+   валить `tsc` і, відповідно, `next build` (`ignoreBuildErrors: false`).
+   Деплой: `pft-app-prod-ik5xqs96r-andripigij-5023`, аліас `pft-app-prod.vercel.app`, Ready.
+4. **Перевірено на проді:** `/m`, `/m/login`, `/m/trade`, `/m/history`, `/m/more` → 200;
+   `GET /api/auth/terminal-servers` → `{"servers":["PFT-Demo-Server","PFT-Test-Server"]}`;
+   `POST /api/auth/terminal-login` з невірними даними → 401 `Invalid login, server or password.`;
+   `/m` без сесії редіректить на екран входу (скріншот 390×844 — форма з 3 полями, без
+   «Forgot password»).
+5. **Запушено** `87f766d..190ef45` в `origin/main`.
+
+Досі BLOCKED: release-підпис (потрібен `TERMINAL_KEYSTORE`), пристроєві пункти стабільності
+(жести, cold start, памʼять, батарея, back-кнопка), візуальна регресія веб-терміналу.
