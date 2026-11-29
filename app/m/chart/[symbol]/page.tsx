@@ -1,0 +1,6 @@
+import { ChartScreen } from '@/components/mobile/ChartScreen'
+
+export default async function MobileChartPage({ params }: { params: Promise<{ symbol: string }> }) {
+  const { symbol } = await params
+  return <ChartScreen symbol={decodeURIComponent(symbol)} />
+}

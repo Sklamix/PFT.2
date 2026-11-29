@@ -515,7 +515,7 @@ function dailyStats(candles: Candle[], price: number) {
   }
 }
 
-export function TradingChart() {
+export function TradingChart({ compact = false, showToolbar = true }: { compact?: boolean; showToolbar?: boolean } = {}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const selectedSymbol = useTradingStore((state) => state.selectedSymbol)
@@ -1189,8 +1189,8 @@ export function TradingChart() {
   }
 
   return (
-    <section aria-label="Price action" className="flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-[#0b1122]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+    <section aria-label="Price action" className={compact ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-[#0b1122]'}>
+      {!compact && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <SymbolPickerCompact selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <TimeframePicker />
@@ -1225,10 +1225,10 @@ export function TradingChart() {
             </button>
           </div>
         </div>
-      </div>
+      </div>}
       <div
         ref={wrapperRef}
-        className="relative min-h-[240px] flex-1"
+        className={compact ? 'relative min-h-0 flex-1' : 'relative min-h-[240px] flex-1'}
         data-chart-surface
         tabIndex={-1}
         onContextMenu={onChartContextMenu}
@@ -1349,7 +1349,7 @@ export function TradingChart() {
             )
           })}
         </div>
-        <ChartDrawingToolbar />
+        {showToolbar && <ChartDrawingToolbar />}
         {collecting && (
           <div
             data-chart-ui
@@ -1364,6 +1364,7 @@ export function TradingChart() {
             </div>
           </div>
         )}
+        {!compact && (<>
         <ChartContextMenu
           open={menuOpen}
           x={menuX}
@@ -1401,6 +1402,7 @@ export function TradingChart() {
           onClose={() => setSettingsOpen(false)}
           wrapperRef={wrapperRef}
         />
+        </>)}
       </div>
     </section>
   )
