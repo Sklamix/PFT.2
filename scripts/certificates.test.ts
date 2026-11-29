@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { Prisma } from '@prisma/client'
 import { renderCertificateSvg, type CertificateRenderInput } from '../lib/certificates/render'
@@ -40,6 +41,24 @@ test('dynamic text is escaped and long names are clamped', async () => {
 
   const long = await renderCertificateSvg({ ...base, displayName: 'Oleksandr Mykhailovych Kovalenko-Shevchenko' })
   assert.match(long, /textLength="760"/)
+})
+
+test('signature asset is cropped to a 601x412 banner', () => {
+  const png = readFileSync('assets/certificates/signature.png')
+  const width = png.readUInt32BE(16)
+  const height = png.readUInt32BE(20)
+  assert.ok(Math.abs(width - 601) <= 2)
+  assert.ok(Math.abs(height - 412) <= 2)
+  assert.ok(Math.abs(width / height - 1.45) <= 0.05)
+})
+
+test('signature sits on the line without crossing it', async () => {
+  const svg = await renderCertificateSvg(base)
+  const match = /<image href="data:image\/png;base64,[^"]+" x="470" y="(\d+)" width="240" height="(\d+)"/.exec(svg)
+  assert.ok(match)
+  const y = Number(match![1])
+  const height = Number(match![2])
+  assert.ok(y + height <= 880)
 })
 
 test('REVOKED adds the badge without moving the name', async () => {

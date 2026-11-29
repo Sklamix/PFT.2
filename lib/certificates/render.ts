@@ -41,7 +41,7 @@ function signatureImage(): { href: string; height: number } {
   const height = png.readUInt32BE(20)
   if (!width || !height) throw new Error(`Certificate asset missing: ${fileName}`)
   const href = `data:image/png;base64,${assetBase64(fileName)}`
-  return { href, height: Math.round((300 * height) / width) }
+  return { href, height: Math.round((240 * height) / width) }
 }
 
 function escapeXml(value: string): string {
@@ -163,7 +163,7 @@ export async function renderCertificateSvg(input: CertificateRenderInput): Promi
   <text x="124" y="584" font-size="${fontSize}" font-weight="700" fill="#E9B471"${nameClamp}>${name}</text>
 
   ${achievement}
-  ${input.accountLabel ? `<text x="124" y="750" font-size="20" font-weight="400" letter-spacing="0.02em" fill="#6C7A90">${escapeXml(input.accountLabel)}</text>` : ''}
+  ${input.accountLabel ? `<text x="124" y="750" font-size="20" font-weight="400" letter-spacing="0.02em" fill="#6C7A90"${input.accountLabel.length > 24 ? ' textLength="330" lengthAdjust="spacingAndGlyphs"' : ''}>${escapeXml(input.accountLabel)}</text>` : ''}
 
   <!-- Date -->
   <text x="240" y="872" text-anchor="middle" font-size="26" font-weight="600" fill="#EDF0F7">${escapeXml(input.achievedAt)}</text>
@@ -171,7 +171,7 @@ export async function renderCertificateSvg(input: CertificateRenderInput): Promi
   <text x="240" y="924" text-anchor="middle" font-size="16" font-weight="400" letter-spacing="0.18em" fill="#6C7A90">DATE</text>
 
   <!-- CEO signature -->
-  <image href="${signature.href}" x="440" y="${880 - signature.height}" width="300" height="${signature.height}"/>
+  <image href="${signature.href}" x="470" y="${880 - signature.height}" width="240" height="${signature.height}"/>
   <line x1="440" y1="896" x2="740" y2="896" stroke="#C08A46" stroke-width="1" opacity="0.55"/>
   <text x="590" y="928" text-anchor="middle" font-size="22" font-weight="600" fill="#EDF0F7">Andry Pihii</text>
   <text x="590" y="954" text-anchor="middle" font-size="16" font-weight="400" letter-spacing="0.14em" fill="#6C7A90">CEO</text>
