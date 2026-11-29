@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client'
 import { renderCertificateSvg, type CertificateRenderInput } from '../lib/certificates/render'
 import { payoutAmountValue, resolveAchievementDate } from '../lib/certificates/service'
 import { TYPE_BODY, TYPE_TITLES } from '../lib/certificates/types'
+import { isManualCertificate, manualDisplayMode, manualEventKey } from '../lib/certificates/admin-issue'
 
 const base: CertificateRenderInput = {
   publicId: 'PFT-TEST1234',
@@ -80,6 +81,16 @@ test('SVG embeds the Inter font and the signed image', async () => {
 test('payout amount uses the paid amount when present', () => {
   assert.equal(payoutAmountValue({ amount: new Prisma.Decimal(12480), paidAmount: null }), '$12,480.00')
   assert.equal(payoutAmountValue({ amount: new Prisma.Decimal(100), paidAmount: new Prisma.Decimal(250.5) }), '$250.50')
+})
+
+test('manual issuance produces unique keys and safe display modes', () => {
+  const first = manualEventKey('FUNDED', '1111')
+  const second = manualEventKey('FUNDED', '2222')
+  assert.notEqual(first, second)
+  assert.ok(isManualCertificate(first))
+  assert.equal(isManualCertificate('account-id'), false)
+  assert.equal(manualDisplayMode({ legalName: 'Маркіян Руденко', certificateNameConsentAt: new Date() }), 'KYC')
+  assert.equal(manualDisplayMode({ legalName: 'Маркіян Руденко', certificateNameConsentAt: null }), 'PROFILE')
 })
 
 test('payout achievement date prefers paidAt over requestedAt', async () => {
