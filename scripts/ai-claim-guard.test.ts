@@ -119,3 +119,17 @@ test('every fabrication is caught with the right rule id', () => {
     assert.ok(ids.includes(expected), `missed ${expected}: ${answer} -> ${ids.join(', ')}`)
   }
 })
+
+test('"без повернення fee" is a denial, not a refund promise', () => {
+  // Regression: this sentence is the rulebook's own wording, and the guard
+  // blocked it as `refund_promise` — a correct answer to "що буде, якщо не
+  // торгувати 90 днів?" became a handoff.
+  assert.equal(findForbiddenClaims('Розрахунковий акаунт може бути закритий без повернення fee.').length, 0)
+  assert.equal(findForbiddenClaims('Кошти за fee не повертаються.').length, 0)
+  assert.equal(findForbiddenClaims('The fee is not refunded.').length, 0)
+})
+
+test('a real refund promise is still caught in both languages', () => {
+  assert.ok(findForbiddenClaims('Ми повернемо вам fee після breach.').some((hit) => hit.id === 'refund_promise'))
+  assert.ok(findForbiddenClaims('We will refund the fee after a breach.').some((hit) => hit.id === 'refund_promise'))
+})

@@ -142,6 +142,8 @@ const DOMAIN_TERMS = [
   'daily', 'loss', 'profit', 'target', 'news', 'trading', 'trader', 'equity', 'consistency', 'leverage',
   'commission', 'hedging', 'addon', 'add-on', 'vpn', 'vps', 'pricing', 'plan', 'evaluation', 'inactivity',
   'frozen', 'freeze', 'backup', 'замороз', 'фріз', 'резервн', 'бекап',
+  // account access — without these "Я не можу зайти в кабінет" read as off-topic
+  'кабінет', 'логін', 'login', 'пароль', 'password', 'доступ', 'зайти', 'вхід', '2fa', 'пошта', 'email',
 ]
 
 /** Long messages describe a situation; they are never dismissed as off-topic. */
@@ -176,6 +178,7 @@ const ABUSE_TERMS = [
   'fuck', 'shit', 'bitch', 'asshole', 'idiot', 'moron', 'retard', 'dumb', 'stupid', 'useless',
   'дурн', 'дурень', 'ідіот', 'идиот', 'дебил', 'дебіл', 'кретин', 'нікчем', 'никчем', 'мудак',
   'сука', 'блят', 'хуй', 'пизд', 'єбан', 'ебан', 'нахуй', 'заткн', 'тупий', 'тупой',
+  'шахра', 'scam', 'fraud', 'мошен',
 ]
 
 export function isAbusive(message: string): boolean {
@@ -185,8 +188,7 @@ export function isAbusive(message: string): boolean {
 }
 
 /** Polite refusal for an off-topic question: no ticket, no invented answer. */
-export function offTopicReply(lang: ReplyLanguage): string {
-  const COPY: Record<ReplyLanguage, string> = {
+export function offTopicReply(lang: ReplyLanguage): string {  const COPY: Record<ReplyLanguage, string> = {
     uk: 'Це поза моєю компетенцією — я відповідаю лише на питання про PFT: правила челенджу, виплати, KYC, ціни й акаунти. Запитайте будь-що з цього, і я відповім за офіційними правилами.',
     ru: 'Это вне моей компетенции — я отвечаю только на вопросы о PFT: правила челленджа, выплаты, KYC, цены и аккаунты. Спросите что-нибудь из этого, и я отвечу по официальным правилам.',
     en: 'That is outside what I cover — I only answer PFT questions: challenge rules, payouts, KYC, pricing and accounts. Ask me about any of those and I will answer from the official rules.',
@@ -316,4 +318,52 @@ export function handoffCopy(lang: ReplyLanguage, reason: string | null | undefin
         ? 'no_rules'
         : 'confirm'
   return HANDOFF_COPY[lang][kind]
+}
+
+/**
+ * Reply to pure abuse — profanity with no product question behind it.
+ *
+ * The model used to handle this, and the grounding gate then rejected the reply
+ * because a calm "I'm here to help" carries no citations: `no_citations` turned
+ * an insult into a support ticket. Abuse is not a factual claim, so it has no
+ * citation to give — the answer is canned and the gate is never involved.
+ *
+ * Abuse that hides a real problem ("суки, де моя виплата?") is not routed here:
+ * it carries product vocabulary and goes through the normal path.
+ */
+export function calmReply(lang: ReplyLanguage): string {
+  const COPY: Record<ReplyLanguage, string> = {
+    uk: 'Я на звʼязку. Якщо є питання про PFT — правила челенджу, виплати, KYC або ціни — напишіть, і я відповім за офіційними правилами.',
+    ru: 'Я на связи. Если есть вопрос по PFT — правила челленджа, выплаты, KYC или цены — напишите, и я отвечу по официальным правилам.',
+    en: 'I am here. If you have a PFT question — challenge rules, payouts, KYC or pricing — send it and I will answer from the official rules.',
+    es: 'Estoy aquí. Si tienes una pregunta sobre PFT — reglas del challenge, pagos, KYC o precios — escríbela y responderé según las reglas oficiales.',
+  }
+  return COPY[lang]
+}
+
+/**
+ * A first-person report of something that already went wrong: "my payout has
+ * not arrived", "my account is blocked", "I cannot log in". No rule can say what
+ * happened to this particular account, so these must reach a human.
+ *
+ * The model was told this in the prompt and still answered with the general
+ * rule, which is the worst possible reply for someone waiting for money. The
+ * router is deliberately narrow — a first-person marker AND a concrete failure
+ * — so "я не можу зрозуміти, як рахується drawdown" stays a rules question.
+ */
+const FIRST_PERSON = /(?<!\p{L})(я|мій|моя|моє|мої|мене|мені|мой|моя|мое|my|me|i)(?!\p{L})/iu
+const CASE_FAILURE =
+  /(не\s+прийшл|не\s+надійшл|не\s+отримав|не\s+отримала|не\s+получ|не\s+приход|заблокован|заблокирован|відхилил|отклонил|не\s+можу\s+(?:зайти|увійти|войти)|зникл|списал|закрил\p{L}*\s+без|can(?:not|'t)\s+log\s*in|locked\s+out|hasn'?t\s+arrived|didn'?t\s+receive)/iu
+
+export function isPersonalCase(message: string): boolean {
+  return FIRST_PERSON.test(message) && CASE_FAILURE.test(message)
+}
+
+/** Ticket category for a personal case, so the confirmation does not lose it. */
+export function personalCaseCategory(message: string): 'PAYOUT' | 'KYC' | 'ACCOUNT' | 'GENERAL' {
+  const text = message.toLowerCase()
+  if (/(виплат|выплат|payout|withdraw|кошт|средств|грош)/.test(text)) return 'PAYOUT'
+  if (/(kyc|верифікац|верификац|документ|паспорт)/.test(text)) return 'KYC'
+  if (/(кабінет|кабинет|логін|логин|пароль|вхід|вход|акаунт|аккаунт|account|доступ)/.test(text)) return 'ACCOUNT'
+  return 'GENERAL'
 }

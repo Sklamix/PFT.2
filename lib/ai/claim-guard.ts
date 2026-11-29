@@ -56,7 +56,13 @@ export const ABSENT_FEATURES: { id: string; reason: string; patterns: RegExp[] }
     id: 'refund_promise',
     reason: 'Fees and add-ons are not refundable (with rare legal exceptions).',
     // Up to 40 characters between verb and object: "Ми повернемо вам fee".
-    patterns: [/поверн\p{L}*[^.]{0,40}(fee|кошт|грош)/iu, /refund\s+(fee|add-?on)/i],
+    // "без повернення fee" is a denial, not a promise, so the lookbehind skips
+    // it. It has to be local: a global "без" negation would also excuse the
+    // fabricated advice to idle the account for 90 days "без повернення коштів".
+    patterns: [
+      /(?<!без\s)поверн\p{L}*[^.]{0,40}(fee|кошт|грош)/iu,
+      /(?<!without\s)refund\s+(?:the\s+)?(fee|add-?on)/i,
+    ],
   },
   {
     id: 'unlock_breach',

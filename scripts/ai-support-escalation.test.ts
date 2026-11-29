@@ -14,9 +14,13 @@ import { mockModule } from './lib/mock-module'
  * is injected per test.
  *
  * These tests pin the pipeline contract:
- * - a harmless provocation is answered and never creates/updates a ticket;
+ * - a harmless provocation is answered from a canned calm reply and never
+ *   creates/updates a ticket;
  * - abuse that hides a real problem still follows the normal handoff rules;
- * - the model is always invoked (nothing escalates before the model call).
+ * - pure abuse never reaches the model. It used to, and the grounding gate then
+ *   rejected the citation-free reply with `no_citations`, which turned an insult
+ *   into a support ticket. Abuse carries no factual claim, so it has no citation
+ *   to give and the gate must not be involved.
  *
  * Requires Node >= 22 with: --experimental-test-module-mocks --import tsx
  */
@@ -153,12 +157,14 @@ async function assertNoEscalation(message: string) {
 
   assert.equal(result.handoff, null, 'no ticket must be opened')
   assert.equal(result.handoffReason, null)
-  assert.equal(result.answer, POLITE_REPLY)
+  assert.equal(result.suggestedHandoff, false)
+  assert.ok(result.answer && result.answer.length > 0, 'the trader gets a reply')
+  assert.notEqual(result.answer, POLITE_REPLY, 'pure abuse is answered without the model')
 
   assert.equal(createTicketCalls.length, 0, 'createTicket must not be called')
   assert.equal(addTraderMessageCalls.length, 0, 'addTraderMessage must not be called')
   assert.deepEqual(prismaWriteCalls, [], 'no Prisma writes are allowed')
-  assert.deepEqual(generatorCalls, [message], 'the model is always consulted before any decision')
+  assert.deepEqual(generatorCalls, [], 'pure abuse must not reach the model')
 }
 
 test('harmless threat is answered without escalation', async () => {
@@ -262,7 +268,8 @@ test('an answered message ignores an existing open ticket', async () => {
   try {
     const result = await chat('you are useless', answerGenerator(POLITE_REPLY))
 
-    assert.equal(result.answer, POLITE_REPLY)
+    assert.ok(result.answer && result.answer.length > 0, 'the trader gets a reply')
+    assert.notEqual(result.answer, POLITE_REPLY, 'pure abuse is answered without the model')
     assert.equal(result.handoff, null)
     assert.equal(ticketLookups, 0, 'no ticket lookup on the answered path')
     assert.equal(createTicketCalls.length, 0)
@@ -275,16 +282,16 @@ test('an answered message ignores an existing open ticket', async () => {
 
 test('Ukrainian harmless provocation is answered in Ukrainian without escalation', async () => {
   resetSpies()
-  const reply =
-    'Я тут, щоб допомогти з питаннями PFT. Якщо потрібна допомога з акаунтом, правилами або виплатами — напишіть.'
-  const result = await chat('ти нікчемний', answerGenerator(reply))
+  const result = await chat('ти нікчемний', answerGenerator('MODEL SHOULD NOT RUN'))
 
-  assert.equal(result.answer, reply)
   assert.match(result.answer ?? '', /[\u0400-\u04FF]/, 'the reply stays in Ukrainian')
+  assert.match(result.answer ?? '', /PFT/, 'the reply offers the product scope')
   assert.equal(result.handoff, null)
+  assert.equal(result.suggestedHandoff, false)
   assert.equal(createTicketCalls.length, 0)
   assert.equal(addTraderMessageCalls.length, 0)
   assert.deepEqual(prismaWriteCalls, [])
+  assert.deepEqual(generatorCalls, [])
 })
 
 test('an explicit human request still hands off for a provocative message', async () => {

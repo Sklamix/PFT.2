@@ -6,7 +6,17 @@ import type { SupportBrief } from '@/lib/support/brief'
 import { SUPPORT_SYSTEM_INSTRUCTIONS, buildPftKnowledge, citableSections, RULES_SOURCE_VERSION } from './pft-knowledge'
 import { coerceSectionNumber, repairCitations, selectSections, verifyCitations } from './grounding'
 import { findForbiddenClaims } from './claim-guard'
-import { detectLanguage, hasPftDomainTerms, isAbusive, isOffTopic, offTopicReply, socialReply } from './language'
+import {
+  calmReply,
+  detectLanguage,
+  hasPftDomainTerms,
+  isAbusive,
+  isOffTopic,
+  isPersonalCase,
+  offTopicReply,
+  personalCaseCategory,
+  socialReply,
+} from './language'
 import { AiUnavailableError, type AssistantGenerator, type AssistantResult, type ChatTurn } from './gemini'
 import { generateAssistant } from './provider'
 import {
@@ -424,12 +434,43 @@ async function handleSupportChatOnce(
         reviewAnswer: null,
       }
     }
+    // Pure abuse — profanity with no product question behind it. Answered here,
+    // not by the model: a calm reply carries no citations, so the grounding gate
+    // rejected it with `no_citations` and turned an insult into a support ticket.
+    // Abuse that hides a real problem keeps its product vocabulary and falls
+    // through to the normal path.
+    if (isAbusive(input.message) && !hasPftDomainTerms(input.message)) {
+      return {
+        answer: calmReply(detectLanguage(input.message)),
+        handoff: null,
+        handoffReason: null,
+        suggestedHandoff: false,
+        suggestedCategory: null,
+        citations: [],
+        grounding: 'grounded',
+        reviewAnswer: null,
+      }
+    }
+    // A personal failure ("my payout has not arrived", "I cannot log in") is a
+    // case, not a rules question: no rule can say what happened to this account.
+    // The prompt asks the model to hand these off and it kept answering with the
+    // general rule, which is the worst reply for someone waiting for money.
+    if (isPersonalCase(input.message)) {
+      return {
+        answer: null,
+        handoff: null,
+        handoffReason: 'real_case_needs_account_data',
+        suggestedHandoff: true,
+        suggestedCategory: personalCaseCategory(input.message),
+        citations: [],
+        grounding: 'ungrounded',
+        reviewAnswer: null,
+      }
+    }
     // Short message, no product vocabulary: "яка погода?", "розкажи жарт".
     // Checked before retrieval on purpose — retrieval matches stopwords like
     // "як" and would attach rule sections to a question that has nothing to do
     // with the platform, which is what pushed the model into a handoff.
-    // Abuse is excluded: the model answers provocation with a calm reply, and a
-    // scope refusal would be the wrong tone for an angry trader.
     if (isOffTopic(input.message) && !isAbusive(input.message)) {
       return {
         answer: offTopicReply(detectLanguage(input.message)),

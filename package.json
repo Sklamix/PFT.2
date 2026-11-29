@@ -51,6 +51,7 @@
     "test:observability": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/observability.test.ts scripts/observability-db-gate.test.ts scripts/health-evaluator.test.ts scripts/incident-integration.test.ts scripts/market-conditions-observability.test.ts scripts/economic-calendar-observability.test.ts scripts/stats-recalculate-observability.test.ts scripts/trading-cron-observability.test.ts scripts/market-candles-heartbeat.test.ts scripts/trading-orders-heartbeat.test.ts scripts/cf-worker-heartbeat.test.ts",
     "test:db:gated": "node scripts/db-gated-runner.cjs",
     "doctor": "tsx scripts/readiness.ts",
+    "ai:batch": "tsx scripts/ai-support-batch.ts",
     "lint": "eslint .",
     "db:backup": "node scripts/db-backup.cjs",
     "worker:trading-orders": "tsx workers/trading-orders.ts",

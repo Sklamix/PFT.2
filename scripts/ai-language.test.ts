@@ -5,8 +5,10 @@ import {
   handoffCopy,
   hasPftDomainTerms,
   isOffTopic,
+  isPersonalCase,
   isSmallTalk,
   offTopicReply,
+  personalCaseCategory,
   socialReply,
 } from '../lib/ai/language'
 
@@ -109,4 +111,34 @@ test('the handoff card speaks the trader language and names the cause', () => {
   assert.match(handoffCopy('uk', 'timeout').title, /недоступний/)
   assert.match(handoffCopy('uk', 'no_matching_rules').title, /немає відповіді/)
   assert.equal(handoffCopy('uk', null).question, 'Передати запит живому агенту підтримки?')
+})
+
+test('a first-person failure is routed to a human', () => {
+  for (const message of [
+    'Моя виплата не прийшла вже 5 днів',
+    'Мій акаунт заблокований без причини',
+    'Я не можу зайти в кабінет',
+    'Мене відхилили на KYC',
+    'I cannot log in to my account',
+  ]) {
+    assert.equal(isPersonalCase(message), true, message)
+  }
+})
+
+test('a rules question in the first person is not a personal case', () => {
+  for (const message of [
+    'Як мені закрити акаунт?',
+    'Я не можу зрозуміти, як рахується drawdown',
+    'Чи можу я отримати виплату?',
+    'Як пройти KYC?',
+  ]) {
+    assert.equal(isPersonalCase(message), false, message)
+  }
+})
+
+test('a personal case picks the ticket category from its wording', () => {
+  assert.equal(personalCaseCategory('Моя виплата не прийшла вже 5 днів'), 'PAYOUT')
+  assert.equal(personalCaseCategory('Мене відхилили на KYC'), 'KYC')
+  assert.equal(personalCaseCategory('Я не можу зайти в кабінет'), 'ACCOUNT')
+  assert.equal(personalCaseCategory('Мій бонус не прийшов'), 'GENERAL')
 })
