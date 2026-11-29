@@ -4,6 +4,7 @@ import { isValidSignature } from '@/lib/payments/nowpayments-ipn'
 import { appUrl, sendCredentialsEmail } from '@/lib/email/account-credentials'
 import { setPasswordUrl } from '@/lib/email/password-reset'
 import { hasUsablePassword, issuePasswordToken } from '@/lib/trader/accounts'
+import { ensureTerminalCredential } from '@/lib/trader/terminal-password-repo'
 import { isEmailConfigured } from '@/lib/email/resend'
 import { claimWebhookEvent, releaseWebhookEvent, webhookEventId } from '@/lib/security/webhook-events'
 import {
@@ -243,11 +244,22 @@ async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatu
       : null,
   ])
 
+  // Idempotent per account: a repeated IPN gets null and the email says the
+  // password was in a previous message. Never log the returned plaintext.
+  const [primaryCredential, standbyCredential] = await Promise.all([
+    ensureTerminalCredential(primary.id),
+    standby ? ensureTerminalCredential(standby.id) : Promise.resolve(null),
+  ])
+
   const access = hasUsablePassword(fresh.user.passwordHash)
     ? { url: `${appUrl()}/login`, setPassword: false }
     : { url: setPasswordUrl(await issuePasswordToken(fresh.user.id, SET_PASSWORD_TTL_MS)), setPassword: true }
 
   const result = await sendCredentialsEmail({
+    trading: {
+      primary: primaryCredential?.password ?? null,
+      standby: standbyCredential?.password ?? null,
+    },
     access,
     providerOrderId: orderId,
     email: fresh.user.email,

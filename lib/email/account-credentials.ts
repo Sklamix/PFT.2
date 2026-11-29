@@ -12,7 +12,11 @@ export interface CredentialsEmailDetails extends ProvisionResult {
   fullName: string
   /** One-time set-password link for new traders, or the login page for traders who already have a password. */
   access: { url: string; setPassword: boolean }
+  /** One-time trading passwords, or null when the email is a repeat delivery. */
+  trading?: { primary: string | null; standby: string | null }
 }
+
+const TRADING_PASSWORD_NOTE = 'Use this password to sign in to the PFT Terminal app. It is not your PFT account password.'
 
 const usd = (value: number) => `$${value.toLocaleString('en-US')}`
 
@@ -30,6 +34,7 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
     ['Server', details.primary.mt5Server],
     ['Starting balance', usd(details.plan.planSize)],
     ['Leverage', '1:100'],
+    ['Trading password', details.trading?.primary ?? 'from your previous email'],
   ]
   const objectives: Row[] = [
     ['Profit target (Phase 1)', `${rules.phase1Target}%`],
@@ -42,6 +47,7 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
     ? [
         ['Standby account ID', details.standby.displayId],
         ['Standby login', details.standby.mt5Login],
+        ['Standby trading password', details.trading?.standby ?? 'from your previous email'],
       ]
     : []
 
@@ -59,6 +65,8 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
     link,
     '',
     ...credentials.map(([label, value]) => `${label}: ${value}`),
+    '',
+    TRADING_PASSWORD_NOTE,
     '',
     'Objectives:',
     ...objectives.map(([label, value]) => `${label}: ${value}`),
@@ -85,7 +93,7 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
     ctaUrl: link,
     // A first-time buyer gets a set-password link, so the button must say so.
     ctaLabel: details.access.setPassword ? 'Set your password' : 'Open terminal',
-    legal: `Hi ${details.fullName}, payment for order ${details.providerOrderId} is confirmed. Sign in at ${appUrl()}/login with ${details.email}.\n\nButton not working? Copy this link into your browser:\n${link}\n\nForgot your password later? Use "Forgot your password" on the login page.`,
+    legal: `Hi ${details.fullName}, payment for order ${details.providerOrderId} is confirmed. Sign in at ${appUrl()}/login with ${details.email}.\n\n${TRADING_PASSWORD_NOTE}\n\nButton not working? Copy this link into your browser:\n${link}\n\nForgot your password later? Use "Forgot your password" on the login page.`,
   })
 
   return { subject, html, text }

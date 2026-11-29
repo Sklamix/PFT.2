@@ -107,6 +107,7 @@ before(async () => {
     verifyTerminalCredential,
     hasTerminalCredential,
   } = repoModule)
+  buildCredentialsEmail = (await import('../lib/email/account-credentials')).buildCredentialsEmail
 })
 
 let generateTerminalPassword: PasswordModule['generateTerminalPassword']
@@ -118,6 +119,7 @@ let ensureTerminalCredential: RepoModule['ensureTerminalCredential']
 let rotateTerminalCredential: RepoModule['rotateTerminalCredential']
 let verifyTerminalCredential: RepoModule['verifyTerminalCredential']
 let hasTerminalCredential: RepoModule['hasTerminalCredential']
+let buildCredentialsEmail: typeof import('../lib/email/account-credentials')['buildCredentialsEmail']
 
 beforeEach(() => {
   records.clear()
@@ -184,4 +186,43 @@ test('pure lockout transition caps attempts and opens a 15-minute window', () =>
 test('missing credential is reported distinctly for the legacy fallback', async () => {
   assert.equal(await verifyTerminalCredential('unknown-account', 'anything'), 'missing')
   assert.equal(await hasTerminalCredential('unknown-account'), false)
+})
+
+function emailDetails(password: string | null): Parameters<typeof buildCredentialsEmail>[0] {
+  return {
+    plan: {
+      planSize: 10_000,
+      challengeType: 'one-step',
+      drawdownMode: 'trailing',
+      dailyLossType: 4,
+      hasFrozenBackup: false,
+    },
+    primary: {
+      id: 'account-1',
+      displayId: 'PFT-10K-12345',
+      mt5Login: '5189546534',
+      mt5Server: 'PFT-Demo-Server',
+      status: 'ACTIVE',
+    },
+    standby: null,
+    providerOrderId: 'order-1',
+    email: 'trader@example.com',
+    fullName: 'Trader',
+    access: { url: 'https://app.test/login', setPassword: false },
+    trading: { primary: password, standby: null },
+  }
+}
+
+test('credentials email shows the trading password once with the disclaimer', () => {
+  const email = buildCredentialsEmail(emailDetails('Kf7mQ2pXaB'))
+  assert.equal(email.text.split('Trading password:').length - 1, 1)
+  assert.match(email.text, /Trading password: Kf7mQ2pXaB/)
+  assert.match(email.text, /It is not your PFT account password/)
+  assert.match(email.html, /Trading password/)
+})
+
+test('repeat delivery never invents a second password', () => {
+  const email = buildCredentialsEmail(emailDetails(null))
+  assert.match(email.text, /Trading password: from your previous email/)
+  assert.doesNotMatch(email.text, /Trading password: [A-Za-z0-9]{10}/)
 })
