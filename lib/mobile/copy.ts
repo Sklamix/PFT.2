@@ -142,6 +142,10 @@ export const MOBILE_COPY = {
     dailyLossLimit: 'Daily loss limit',
     trailingDrawdown: 'Trailing drawdown',
     newsWindows: 'News windows',
+    newsRule:
+      'On funded accounts, opening or increasing a position is prohibited 5 minutes before and 5 minutes after high-impact news.',
+    weekend: 'Overnight / weekend',
+    weekendRule: 'No overnight or weekend holding. Close all positions before daily market close.',
     calendar: 'Economic calendar',
     notifications: 'Notifications',
     support: 'Support',
