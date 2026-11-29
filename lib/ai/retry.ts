@@ -17,7 +17,10 @@ type RetryOptions = {
 function isRetryable(error: unknown) {
   return (
     error instanceof AiUnavailableError &&
-    (error.reason === 'rate_limited' || error.reason === 'unavailable')
+    // A timeout is retried only while the caller's own signal is still alive:
+    // `wait` rejects immediately once the outer budget is gone, so this cannot
+    // extend a request past its deadline.
+    (error.reason === 'rate_limited' || error.reason === 'unavailable' || error.reason === 'timeout')
   )
 }
 

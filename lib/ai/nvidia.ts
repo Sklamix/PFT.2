@@ -21,6 +21,23 @@ export const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1'
 export const NVIDIA_DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b'
 /** Kept below the client's 20s deadline so a slow answer is not thrown away. */
 export const NVIDIA_TIMEOUT_MS = 13_000
+/**
+ * Slice of the budget one attempt may use. Two attempts then fit inside the
+ * wrapper's budget: a single 13s attempt that times out was a guaranteed
+ * handoff, while two 8s attempts give the model a second chance on the slow
+ * replies that used to fail. The median reply is about 3s.
+ */
+export const NVIDIA_ATTEMPT_TIMEOUT_MS = 8_000
+
+/**
+ * Per-attempt deadline that also honours the caller's budget, so an aborted
+ * request still stops immediately.
+ */
+function attemptSignal(outer: AbortSignal | undefined, attemptTimeoutMs: number): AbortSignal {
+  const slice = AbortSignal.timeout(attemptTimeoutMs)
+  if (!outer) return slice
+  return typeof AbortSignal.any === 'function' ? AbortSignal.any([outer, slice]) : slice
+}
 
 /** A structured answer plus its citations needs more room than a one-liner. */
 const MAX_OUTPUT_TOKENS = 1_400
@@ -121,7 +138,8 @@ export async function generateWithNvidia(
   if (!apiKey) throw new AiUnavailableError('missing_key', { model, provider: 'nvidia' })
 
   const fetchImpl = deps.fetchImpl ?? fetch
-  const timeoutMs = deps.timeoutMs ?? NVIDIA_TIMEOUT_MS
+  // The per-attempt deadline, not the whole budget: the retry wrapper owns the rest.
+  const timeoutMs = deps.timeoutMs ?? NVIDIA_ATTEMPT_TIMEOUT_MS
 
   try {
     const response = await fetchImpl(`${baseUrl}/chat/completions`, {
@@ -139,7 +157,7 @@ export async function generateWithNvidia(
         stream: false,
         chat_template_kwargs: { enable_thinking: false },
       }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: attemptSignal(input.signal, timeoutMs),
     })
 
     // Read once: the body is parsed for the answer or for short error metadata only.

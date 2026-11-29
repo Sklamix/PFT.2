@@ -29,6 +29,39 @@ test('provider retries are bounded and do not retry permanent quota failures', a
   assert.equal(quotaCalls, 1)
 })
 
+test('a per-attempt timeout is retried while the caller budget is alive', async () => {
+  // Regression: a single 13s timeout was a guaranteed handoff. Each attempt now
+  // has its own 8s slice, so a slow first reply gets a second chance.
+  let calls = 0
+  const result = await retryProviderCall(
+    async () => {
+      calls += 1
+      if (calls === 1) throw new AiUnavailableError('timeout')
+      return 'answered'
+    },
+    { delayMs: 0, signal: AbortSignal.timeout(5_000) },
+  )
+  assert.equal(result, 'answered')
+  assert.equal(calls, 2)
+})
+
+test('a timeout is not retried once the caller budget is gone', async () => {
+  const controller = new AbortController()
+  let calls = 0
+  await assert.rejects(
+    retryProviderCall(
+      async () => {
+        calls += 1
+        controller.abort()
+        throw new AiUnavailableError('timeout')
+      },
+      { delayMs: 0, signal: controller.signal },
+    ),
+    (error: unknown) => error instanceof AiUnavailableError && error.reason === 'timeout',
+  )
+  assert.equal(calls, 1)
+})
+
 test('circuit breaker opens, permits one half-open probe, then closes on success', async () => {
   let now = 0
   const breaker = new CircuitBreaker({

@@ -228,17 +228,19 @@ test('parser labels a prose reply as invalid_json_text', () => {
 })
 
 test('parser labels a broken JSON object as invalid_json_object', () => {
-  // Unquoted keys and single quotes: extraction finds the object, JSON.parse fails.
+  // Unquoted keys and single quotes: extraction finds the object, JSON.parse fails,
+  // and no mechanical repair can turn single quotes into JSON strings.
   assert.throws(
     () => parseAssistantResponse("Answer: {'answer': 'no quotes', 'resolved': true}"),
     (error: unknown) => error instanceof AiUnavailableError && error.detail === 'invalid_json_object',
   )
+})
 
-  // Valid span with a trailing comma is still not JSON.
-  assert.throws(
-    () => parseAssistantResponse('{"answer":"trailing comma",}'),
-    (error: unknown) => error instanceof AiUnavailableError && error.detail === 'invalid_json_object',
-  )
+test('a trailing comma is repaired rather than rejected', () => {
+  // This used to be invalid_json_object. A trailing comma is mechanical, and
+  // rejecting it turned a correct answer into "the assistant is unavailable".
+  const parsed = parseAssistantResponse('{"answer":"trailing comma",}')
+  assert.equal(parsed.answer, 'trailing comma')
 })
 
 test('parser accepts a clean JSON reply', () => {
@@ -249,6 +251,29 @@ test('parser accepts a clean JSON reply', () => {
   assert.equal(parsed.resolved, true)
   assert.equal(parsed.category, 'PAYOUT')
   assert.equal(parsed.handoffReason, null)
+})
+
+test('a raw newline inside a JSON string is repaired instead of losing the answer', () => {
+  // Regression: a long answer with a literal newline inside "details" made the
+  // whole reply unparseable and the trader saw "the assistant is unavailable".
+  const parsed = parseAssistantResponse(
+    '{"answer":"Ліміт daily loss — 5%.","details":["Рахується від higher of balance/equity.\nНе перераховується протягом дня."],"resolved":true,"category":"CHALLENGE","handoffReason":""}',
+  )
+  assert.equal(parsed.answer, 'Ліміт daily loss — 5%.')
+  assert.equal(parsed.details?.length, 1)
+  assert.match(parsed.details?.[0] ?? '', /Не перераховується/)
+})
+
+test('a trailing comma in the model reply is repaired', () => {
+  const parsed = parseAssistantResponse(
+    '{"answer":"6% trailing drawdown.","steps":["Крок 1",],"resolved":true,"category":"CHALLENGE","handoffReason":"",}',
+  )
+  assert.equal(parsed.answer, '6% trailing drawdown.')
+  assert.deepEqual(parsed.steps, ['Крок 1'])
+})
+
+test('the repair never rescues a reply with no JSON object at all', () => {
+  assert.throws(() => parseAssistantResponse('Я не можу відповісти на це питання.'))
 })
 
 test('parser accepts the string section numbers and string booleans the NVIDIA contract allows', () => {

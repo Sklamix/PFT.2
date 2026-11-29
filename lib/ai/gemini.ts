@@ -123,9 +123,59 @@ export function extractJsonObject(text: string): string | null {
 }
 
 /**
- * Strict parse first, then a balanced-brace extraction. Extraction only
- * recovers the object; the assistant-response validation below still decides
- * whether the content is acceptable.
+ * Repairs the two defects a model actually produces when it writes a long JSON
+ * string: raw newlines or tabs inside a string literal (illegal in JSON) and a
+ * trailing comma before a closing brace or bracket. Both are mechanical, so they
+ * are fixed without guessing at content. Anything else stays invalid and still
+ * fails the gate.
+ */
+export function repairJsonText(text: string): string {
+  let out = ''
+  let inString = false
+  let escaped = false
+  for (const char of text) {
+    if (inString) {
+      if (escaped) {
+        out += char
+        escaped = false
+        continue
+      }
+      if (char === '\\') {
+        out += char
+        escaped = true
+        continue
+      }
+      if (char === '"') {
+        out += char
+        inString = false
+        continue
+      }
+      if (char === '\n') {
+        out += '\\n'
+        continue
+      }
+      if (char === '\r') continue
+      if (char === '\t') {
+        out += '\\t'
+        continue
+      }
+      out += char
+      continue
+    }
+    if (char === '"') {
+      out += char
+      inString = true
+      continue
+    }
+    out += char
+  }
+  return out.replace(/,\s*([}\]])/g, '$1')
+}
+
+/**
+ * Strict parse first, then a balanced-brace extraction, then a mechanical
+ * repair. Extraction only recovers the object; the assistant-response
+ * validation below still decides whether the content is acceptable.
  */
 function parseModelJson(text: string): unknown {
   const direct = tryParseJson(text)
@@ -140,7 +190,12 @@ function parseModelJson(text: string): unknown {
   const recovered = tryParseJson(extracted)
   if (recovered !== undefined) return recovered
 
-  // An object-like span exists but is not valid JSON (quotes, commas, escapes).
+  // An object-like span exists but is not valid JSON. Long answers are the usual
+  // cause: a literal newline inside the "details" array makes the whole reply
+  // unparseable, and the trader then sees "the assistant is unavailable".
+  const repaired = tryParseJson(repairJsonText(extracted))
+  if (repaired !== undefined) return repaired
+
   throw new AiUnavailableError('unavailable', { detail: 'invalid_json_object' })
 }
 
