@@ -36,8 +36,16 @@
 |---|---|---|---|
 | `npx tsc --noEmit` | 0 помилок | 1 помилка в **`scripts/ai-coaching.test.ts:87`** (не змінювався; `result.answer` може бути null). Усі нові файли типізовані без помилок | BLOCKED (чужий файл) |
 | `npm run lint` | 0 нових попереджень | База 83 → 84 (різниця — `Unused eslint-disable` у чужому файлі про push-сповіщення). Scoped lint нових файлів: 0 | PASS (scoped) |
-| `scripts/terminal-login.test.ts` | green | 9/9 passed | PASS |
+| `scripts/terminal-login.test.ts` | green | 12/12 passed після впровадження торгового пароля | PASS |
 | Веб-регресія `/dashboard/terminal` | Ідентичний вигляд/поведінка | `TradingChart` отримав пропси з дефолтами; `sheet.tsx` — доданий експорт. Візуальний diff не знято | BLOCKED (потрібен браузер/прод-дані) |
 | Debug APK | Збирається | `assembleDebug` — BUILD SUCCESSFUL, `app-debug.apk` створено | PASS |
 | Release APK `PFT-Terminal-1.0.0.apk` | Підписаний, встановлюється | `TERMINAL_KEYSTORE` не надано; релізне збирання не запускалось | BLOCKED (keystore) |
 | Холодний старт ≤ 2.5 с | §9.1 | Не вимірювалося без пристрою | BLOCKED |
+
+## 4. Торговий пароль (додаток 2026-11-29)
+
+| Пункт | Очікування | Фактично | Статус |
+|---|---|---|---|
+| Вхід торговим паролем | 200 + cookie + accountId | Покрито тестом `trading password signs in…` (12/12 terminal-login) | PASS (API) / BLOCKED (пристрій) |
+| Вхід старим паролем акаунта | Legacy-акаунт без `TerminalCredential` → 200; акаунт із записом → 401 | Обидва випадки покриті тестами; `missing` → фолбек | PASS (API) |
+| Перевипуск → старий пароль не працює | Старий 401, новий 200 | `rotateTerminalCredential` інвалідовує старий (тест rotate); endpoint/UI реалізовані | PASS (логіка) / BLOCKED (curl на проді) |

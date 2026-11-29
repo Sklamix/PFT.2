@@ -161,7 +161,8 @@ export default function MobileLoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(32px+env(safe-area-inset-top))] text-foreground">
-      <h1 className="mb-8 text-[28px] font-semibold tracking-tight">{MOBILE_COPY.login.title}</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight">{MOBILE_COPY.login.title}</h1>
+      <p className="mb-8 mt-2 text-[13px] text-muted-foreground">{MOBILE_COPY.login.hint}</p>
 
       {stepUp ? (
         <form onSubmit={submitCode} className="flex flex-col gap-4">

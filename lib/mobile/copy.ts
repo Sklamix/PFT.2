@@ -32,7 +32,7 @@ export const MOBILE_COPY = {
     otherServer: 'Other…',
     signIn: 'Sign in',
     signingIn: 'Signing in…',
-    hint: 'Use the password you set for your PFT account.',
+    hint: 'Use the trading password from your welcome email.',
     invalid: 'Invalid login, server or password.',
     rateLimited: 'Too many attempts. Try again in 15 minutes.',
     required: 'Login, server and password are required.',
