@@ -613,6 +613,16 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       },
     ],
   },
+  {
+    file: 'promo-offer-image.sql',
+    postconditions: [
+      columnExists('PromoOffer', 'imageBytes'),
+      columnExists('PromoOffer', 'imageMimeType'),
+      columnExists('PromoOffer', 'imageWidth'),
+      columnExists('PromoOffer', 'imageHeight'),
+      columnExists('PromoOffer', 'imageUpdatedAt'),
+    ],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

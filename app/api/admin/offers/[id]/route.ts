@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/admin/auth'
+import { DELETION_HINT, deletionBlocked } from '@/lib/offers/delete-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,4 +95,29 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const offer = await prisma.promoOffer.update({ where: { id }, data })
   return NextResponse.json({ ok: true, id: offer.id })
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { error } = await requireAdmin()
+  if (error) return error
+  const { id } = await params
+  const existing = await prisma.promoOffer.findUnique({ where: { id }, select: { id: true } })
+  if (!existing) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+
+  const grouped = await prisma.promoOfferEvent.groupBy({
+    by: ['kind'],
+    where: { offerId: id },
+    _count: { _all: true },
+  })
+  const clicks = grouped.find((row) => row.kind === 'CLICK')?._count._all ?? 0
+  const purchases = grouped.find((row) => row.kind === 'PURCHASE')?._count._all ?? 0
+  if (deletionBlocked(clicks, purchases)) {
+    return NextResponse.json(
+      { error: 'This offer has click or purchase history.', clicks, purchases, hint: DELETION_HINT },
+      { status: 409 },
+    )
+  }
+
+  await prisma.promoOffer.delete({ where: { id } })
+  return NextResponse.json({ ok: true })
 }

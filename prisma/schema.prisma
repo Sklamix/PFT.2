@@ -553,6 +553,12 @@ model PromoOffer {
   active      Boolean  @default(false)
   sortOrder   Int      @default(0)
   archivedAt  DateTime?
+  /// Banner bytes, served by GET /api/offers/[id]/image. Never returned in JSON.
+  imageBytes     Bytes?
+  imageMimeType  String?
+  imageWidth     Int?
+  imageHeight    Int?
+  imageUpdatedAt DateTime?
   createdById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

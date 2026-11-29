@@ -1,6 +1,9 @@
 import type { PromoOffer } from '@prisma/client'
 
-export type ActiveOffer = Pick<PromoOffer, 'id' | 'title' | 'body' | 'ctaLabel' | 'tone'>
+export type ActiveOffer = Pick<PromoOffer, 'id' | 'title' | 'body' | 'ctaLabel' | 'tone'> & {
+  hasImage: boolean
+  imageUpdatedAt: string | null
+}
 
 /** An offer is visible only when active, not archived and inside its date window. */
 export function isOfferVisible(offer: PromoOffer, now: Date = new Date()): boolean {
@@ -19,5 +22,13 @@ export function selectActiveOffer(offers: PromoOffer[], now: Date = new Date()):
 
 export function toActiveOffer(offer: PromoOffer): ActiveOffer {
   // targetUrl is deliberately omitted: clicks must go through /api/offers/[id]/click.
-  return { id: offer.id, title: offer.title, body: offer.body, ctaLabel: offer.ctaLabel, tone: offer.tone }
+  return {
+    id: offer.id,
+    title: offer.title,
+    body: offer.body,
+    ctaLabel: offer.ctaLabel,
+    tone: offer.tone,
+    hasImage: Boolean(offer.imageBytes),
+    imageUpdatedAt: offer.imageUpdatedAt?.toISOString() ?? null,
+  }
 }
