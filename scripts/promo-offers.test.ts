@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PromoOffer } from '@prisma/client'
 import { isOfferVisible, selectActiveOffer, toActiveOffer } from '../lib/offers/active'
+import { offerStatus } from '../lib/offers/status'
 import { PRODUCTION_MIGRATIONS } from '../scripts/production-migration-executor'
 
 const now = new Date('2026-11-28T12:00:00Z')
@@ -37,6 +38,13 @@ test('lowest sortOrder wins, newest breaks ties', () => {
   const second = offer({ id: 'second', sortOrder: 0, createdAt: new Date(now.getTime() + 1000) })
   const third = offer({ id: 'third', sortOrder: 5 })
   assert.equal(selectActiveOffer([third, first, second], now)?.id, 'second')
+})
+
+test('offerStatus is truthful for live, draft, scheduled and archived offers', () => {
+  assert.equal(offerStatus(offer(), now).kind, 'live')
+  assert.equal(offerStatus(offer({ active: false }), now).label, 'Draft (not published)')
+  assert.ok(offerStatus(offer({ startsAt: new Date(now.getTime() + 60_000) }), now).label.startsWith('Scheduled (starts'))
+  assert.equal(offerStatus(offer({ archivedAt: now }), now).kind, 'archived')
 })
 
 test('active payload never exposes targetUrl', () => {

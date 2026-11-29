@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { offerStatus } from '@/lib/offers/status'
 
 type OfferRow = {
   id: string
@@ -38,7 +39,7 @@ export function OffersManagement() {
   const [tone, setTone] = useState('blue')
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
-  const [active, setActive] = useState(false)
+  const [active, setActive] = useState(true)
 
   const load = useCallback(async () => {
     try {
@@ -72,7 +73,7 @@ export function OffersManagement() {
       setTitle('')
       setBody('')
       setTargetUrl('')
-      setActive(false)
+      setActive(true)
       await load()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to create the offer.')
@@ -96,6 +97,24 @@ export function OffersManagement() {
   }
 
   const visible = offers.filter((offer) => showArchived || !offer.archivedAt)
+  const hiddenCounts = offers.reduce(
+    (counts, offer) => {
+      if (offer.archivedAt) counts.archived += 1
+      else {
+        const status = offerStatus(offer).kind
+        if (status === 'draft') counts.drafts += 1
+        if (status === 'scheduled') counts.scheduled += 1
+      }
+      return counts
+    },
+    { drafts: 0, scheduled: 0, archived: 0 },
+  )
+  const hiddenTotal = hiddenCounts.drafts + hiddenCounts.scheduled + hiddenCounts.archived
+  const hiddenParts = [
+    hiddenCounts.drafts ? `${hiddenCounts.drafts} draft${hiddenCounts.drafts === 1 ? '' : 's'}` : null,
+    hiddenCounts.scheduled ? `${hiddenCounts.scheduled} scheduled` : null,
+    hiddenCounts.archived ? `${hiddenCounts.archived} archived` : null,
+  ].filter(Boolean)
 
   return (
     <div className="flex flex-col gap-4">
@@ -104,9 +123,10 @@ export function OffersManagement() {
           <h2 className="text-sm font-semibold">Promo offers</h2>
           <p className="text-xs text-muted-foreground">Sidebar cards with click and purchase statistics.</p>
         </div>
-        <Button size="sm" variant={showArchived ? 'default' : 'outline'} onClick={() => setShowArchived((value) => !value)}>
-          {showArchived ? 'Showing archived' : 'Show archived'}
-        </Button>
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
+          Include archived
+        </label>
       </div>
       {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
 
@@ -136,7 +156,7 @@ export function OffersManagement() {
                 <tr key={offer.id} className="border-b border-border/60 last:border-0">
                   <td className="px-3 py-2 font-medium">{offer.title}</td>
                   <td className="px-3 py-2">
-                    {offer.archivedAt ? 'Archived' : offer.active ? 'Live' : 'Scheduled'}
+                    {offerStatus(offer).label}
                   </td>
                   <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
                     {fmt(offer.startsAt)} – {fmt(offer.endsAt)}
@@ -161,6 +181,11 @@ export function OffersManagement() {
           </tbody>
         </table>
       </div>
+      {hiddenTotal > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {hiddenTotal} offer(s) exist but will not appear in the sidebar: {hiddenParts.join(', ')}.
+        </p>
+      ) : null}
 
       <form onSubmit={(event) => void create(event)} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs">
@@ -197,7 +222,7 @@ export function OffersManagement() {
         </label>
         <label className="flex items-center gap-2 self-end text-xs">
           <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-          Active
+          Publish immediately
         </label>
         <div className="sm:col-span-2">
           <Button type="submit">Create offer</Button>
