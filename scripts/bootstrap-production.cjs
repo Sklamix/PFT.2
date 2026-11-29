@@ -81,6 +81,7 @@ const ALLOWED_SQL_FILES = [
   'static-drawdown.sql',
   'support-role.sql',
   'support-tickets.sql',
+  'terminal-credentials.sql',
   'trade-voids.sql',
   'trading-conditions.sql',
   'webhook-events.sql',

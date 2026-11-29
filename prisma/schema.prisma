@@ -354,6 +354,7 @@ model TradingAccount {
   pendingTradeOrders PendingTradeOrder[]
   ledgerEntries AccountLedgerEntry[]
   ledgerBaselines AccountLedgerBaseline[]
+  terminalCredential TerminalCredential?
   appeals       AccountAppeal[]
   certificates  Certificate[]
   breachEvents  AccountBreachEvent[]
@@ -1588,4 +1589,21 @@ model PushSubscription {
   updatedAt  DateTime @updatedAt
 
   @@index([userId])
+}
+
+/// Broker-style trading password for one challenge account. The plaintext is
+/// shown once (email) and never stored; only its scrypt hash lives here.
+model TerminalCredential {
+  id              String          @id @default(cuid())
+  accountId       String          @unique
+  account         TradingAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  passwordHash    String
+  passwordVersion Int             @default(1)
+  issuedAt        DateTime        @default(now())
+  issuedById      String?
+  lastUsedAt      DateTime?
+  failedAttempts  Int             @default(0)
+  lockedUntil     DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
