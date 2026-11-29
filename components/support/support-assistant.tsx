@@ -8,14 +8,14 @@ import {
   isRecoverableAssistantError,
   nextIdempotencyKey,
   requestAssistant,
-  type AssistantHistoryTurn,
   type PendingKey,
 } from '@/lib/ai/assistant-client'
 import { MessageBody } from '@/components/support/chat/message-body'
+import { appendExchange, toHistoryPayload, type DisplayTurn } from '@/lib/ai/chat-turns'
 import { answerLabels, detectLanguage, handoffCopy } from '@/lib/ai/language'
 import { cn } from '@/lib/utils'
 
-type Turn = AssistantHistoryTurn & { steps?: string[]; details?: string[] }
+type Turn = DisplayTurn
 
 const MAX_MESSAGE = 1_000
 const MAX_HISTORY = 6
@@ -64,7 +64,7 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
   const labels = answerLabels(traderLanguage)
   // Only role/content travel back to the server: the structured parts are for
   // display, and the API rejects nothing but would carry dead weight.
-  const historyPayload = () => turns.slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }))
+  const historyPayload = () => toHistoryPayload(turns, MAX_HISTORY)
 
   // The server may have stored a handoff even when the browser lost the
   // response. Re-read the ticket list so the UI reflects server state instead
@@ -95,14 +95,13 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
     pendingKey.current = pending
     try {
       const data = await requestAssistant({ message, history, idempotencyKey: pending.key })
-      const next: Turn[] = [...history, { role: 'user', content: message }]
-      if (data.answer) {
-        next.push({ role: 'assistant', content: data.answer, steps: data.steps ?? [], details: data.details ?? [] })
-        setFailedTurns(0)
-      } else {
-        setFailedTurns((current) => current + 1)
-      }
-      setTurns(next)
+      // Append to the turns already on screen, never rebuild from `history`:
+      // `history` carries only role/content for the API, so rebuilding dropped
+      // the steps and details of every earlier answer the moment a new question
+      // was sent.
+      setTurns((current) => appendExchange(current, message, data))
+      if (data.answer) setFailedTurns(0)
+      else setFailedTurns((current) => current + 1)
       setDraft('')
       pendingKey.current = null
       if (data.handoff) setHandoff({ publicId: data.handoff.publicId, reused: data.handoff.reused === true })
@@ -138,7 +137,7 @@ export function SupportAssistant({ onHandoff, onRecover, className }: { onHandof
         setError('The assistant did not confirm a support ticket. Please try again.')
         return
       }
-      setTurns((current) => [...current, { role: 'user', content: message }])
+      setTurns((current) => appendExchange(current, message, { answer: null }))
       setDraft('')
       pendingKey.current = null
       setHandoff({ publicId: data.handoff.publicId, reused: data.handoff.reused === true })

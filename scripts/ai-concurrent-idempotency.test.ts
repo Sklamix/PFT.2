@@ -152,7 +152,7 @@ test('completed request keys can be reused after their retention period', async 
   const dependencies = supportDependencies({ count: 0 }, createMemoryStore(records))
   const input = {
     userId: 'trader-expired',
-    message: 'A repeat question after expiration.',
+    message: 'What is the daily loss limit?',
     history: [],
     forceHandoff: false,
     idempotencyKey: `expired-${Date.now()}`,
@@ -182,7 +182,7 @@ test('reusing a request key for different content is rejected before generation'
   const dependencies = supportDependencies({ count: 0 }, createMemoryStore(records))
   const input = {
     userId: 'trader-conflict',
-    message: 'First request',
+    message: 'What is the daily loss limit?',
     history: [],
     forceHandoff: false,
     idempotencyKey: `conflict-${Date.now()}`,
@@ -204,7 +204,7 @@ citations: [],
 
   await assert.rejects(
     handleSupportChat(
-      { ...input, message: 'Different request' },
+      { ...input, message: 'What is the maximum drawdown?' },
       supportDependencies({ count: 0 }, createMemoryStore(records)),
     ),
     /already used for a different request/,

@@ -27,7 +27,7 @@
     "test:sidebar-collapsed": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/sidebar-collapsed.test.ts",
     "test:promo-offers": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/promo-offers.test.ts",
   "test:rule-proximity": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/rule-proximity.test.ts",
-    "test:ai-grounding": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/rulebook-access.test.ts scripts/ai-grounding.test.ts scripts/ai-claim-guard.test.ts scripts/ai-prompt-grounding.test.ts scripts/ai-support-grounding.test.ts scripts/ai-grounding-fixtures.test.ts scripts/ai-language.test.ts",
+    "test:ai-grounding": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/rulebook-access.test.ts scripts/ai-grounding.test.ts scripts/ai-claim-guard.test.ts scripts/ai-prompt-grounding.test.ts scripts/ai-support-grounding.test.ts scripts/ai-grounding-fixtures.test.ts scripts/ai-language.test.ts scripts/ai-chat-turns.test.ts",
     "support:backfill-brief": "tsx scripts/support-brief-backfill.ts",
     "test:ai-support": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/ai-support.test.ts scripts/ai-support-route.test.ts scripts/ai-support-kyc-handoff.test.ts scripts/ai-support-escalation.test.ts scripts/ai-support-agent-tools.test.ts scripts/ai-concurrent-idempotency.test.ts scripts/ai-provider-fallback.test.ts scripts/ai-reliability-hardening.test.ts scripts/ai-agent-reply.test.ts",
     "test:diagnostics": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/diagnostics.test.ts scripts/ai-support-diagnostics.test.ts",

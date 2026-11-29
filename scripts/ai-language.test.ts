@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { detectLanguage, handoffCopy, socialReply } from '../lib/ai/language'
+import {
+  detectLanguage,
+  handoffCopy,
+  hasPftDomainTerms,
+  isOffTopic,
+  isSmallTalk,
+  offTopicReply,
+  socialReply,
+} from '../lib/ai/language'
 
 test('detectLanguage distinguishes the four supported languages', () => {
   assert.equal(detectLanguage('Привіт'), 'uk')
@@ -16,21 +24,83 @@ test('detectLanguage reads a full question, not only a greeting', () => {
   assert.equal(detectLanguage('Сколько стоит акаунт?'), 'ru')
 })
 
-test('a canned reply answers in the language of the greeting', () => {
-  assert.ok(socialReply('Привіт')?.includes('Дякую'))
-  assert.ok(socialReply('Привет')?.includes('Спасибо'))
-  assert.ok(socialReply('hola')?.includes('Gracias'))
-  assert.ok(socialReply('hello')?.includes('Thanks'))
+test('short Ukrainian small talk is not read as Russian', () => {
+  // Regression: "Хто ти?" has no і/ї/є/ґ, so it used to fall through to ru.
+  assert.equal(detectLanguage('Хто ти?'), 'uk')
+  assert.equal(detectLanguage('Яка погода?'), 'uk')
+  assert.equal(detectLanguage('Розкажи жарт'), 'uk')
+})
+
+test('a canned reply answers in the language of the message', () => {
+  assert.ok(socialReply('Привіт')?.startsWith('Вітаю'))
+  assert.ok(socialReply('Привет')?.startsWith('Здравствуйте'))
+  assert.ok(socialReply('hola')?.startsWith('¡Hola'))
+  assert.ok(socialReply('hello')?.startsWith('Hello'))
 })
 
 test('a Russian greeting never gets the Ukrainian canned reply', () => {
   // Regression: the old check was "contains any Cyrillic", so "Привет" was
   // answered in Ukrainian.
-  assert.ok(!socialReply('Привет')?.includes('Дякую'))
+  assert.ok(!socialReply('Привет')?.includes('Вітаю'))
+})
+
+test('small talk about the assistant is answered, not escalated', () => {
+  // Regression: "Як твої справи?" reached the model with §1, §4, §5 and §6
+  // attached (retrieval matched the bare token "як") and ended in a handoff.
+  assert.ok(socialReply('Як твої справи?'))
+  assert.ok(socialReply('як справи?'))
+  assert.ok(socialReply('Привіт, як справи?'))
+  assert.ok(socialReply('Дякую!'))
+  assert.ok(socialReply('ок'))
+})
+
+test('identity and capability questions get the matching answer', () => {
+  assert.match(socialReply('Хто ти?') ?? '', /асистент підтримки PFT/)
+  assert.match(socialReply('Що ти вмієш?') ?? '', /правила челенджу/)
+  assert.match(socialReply('Who are you?') ?? '', /support assistant/)
 })
 
 test('a real question is not mistaken for small talk', () => {
   assert.equal(socialReply('ок, а коли виплата?'), null)
+  assert.equal(socialReply('Як пройти челендж?'), null)
+  assert.equal(socialReply('Як закрити акаунт?'), null)
+  assert.equal(socialReply('Як справи з моєю виплатою?'), null)
+  assert.equal(isSmallTalk('Що таке drawdown?'), false)
+})
+
+test('off-topic questions are detected before retrieval sees them', () => {
+  assert.equal(isOffTopic('Яка погода?'), true)
+  assert.equal(isOffTopic('Розкажи жарт'), true)
+  assert.equal(isOffTopic('what is the weather like'), true)
+})
+
+test('a product question is never treated as off-topic', () => {
+  for (const question of [
+    'Чи можна отримати знижку?',
+    'Як пройти челендж?',
+    'Що таке daily loss?',
+    'Скільки коштує акаунт 25000?',
+    'Коли я отримаю виплату?',
+    'Як пройти KYC?',
+    'what is daily loss?',
+    'how do I pass the challenge?',
+  ]) {
+    assert.equal(isOffTopic(question), false, question)
+    assert.equal(hasPftDomainTerms(question), true, question)
+  }
+})
+
+test('a long message without product words is not dismissed as off-topic', () => {
+  // Long messages describe a situation; a human may still need to read them.
+  const long = 'добрий день, у мене склалася така ситуація що я не розумію що мені робити далі і хотів би порадитися з кимось'
+  assert.equal(isOffTopic(long), false)
+})
+
+test('the off-topic reply speaks the trader language', () => {
+  assert.match(offTopicReply('uk'), /поза моєю компетенцією/)
+  assert.match(offTopicReply('ru'), /вне моей компетенции/)
+  assert.match(offTopicReply('en'), /outside what I cover/)
+  assert.match(offTopicReply('es'), /fuera de lo que cubro/)
 })
 
 test('the handoff card speaks the trader language and names the cause', () => {

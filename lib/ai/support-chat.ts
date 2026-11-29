@@ -6,7 +6,7 @@ import type { SupportBrief } from '@/lib/support/brief'
 import { SUPPORT_SYSTEM_INSTRUCTIONS, buildPftKnowledge, citableSections, RULES_SOURCE_VERSION } from './pft-knowledge'
 import { coerceSectionNumber, repairCitations, selectSections, verifyCitations } from './grounding'
 import { findForbiddenClaims } from './claim-guard'
-import { socialReply } from './language'
+import { detectLanguage, hasPftDomainTerms, isAbusive, isOffTopic, offTopicReply, socialReply } from './language'
 import { AiUnavailableError, type AssistantGenerator, type AssistantResult, type ChatTurn } from './gemini'
 import { generateAssistant } from './provider'
 import {
@@ -405,14 +405,54 @@ async function handleSupportChatOnce(
   const knowledge = buildPftKnowledge({ pricing, sections })
   const generate = input.generate ?? generateAssistant
 
-  if (!input.forceHandoff && sections.length === 0) {
-    // Nothing in the rulebook matches. A pure greeting does not deserve a support
-    // handoff, so it gets a canned reply; everything else goes to a human without
-    // a model call (no facts means no answer to hallucinate from).
+  // Conversational messages are answered here, before retrieval and before the
+  // model. The check must not depend on `sections.length === 0`: retrieval matches
+  // the bare token "як", so "Як твої справи?" used to come back with §1, §4, §5
+  // and §6 attached, the model had no rule to apply, and the trader got an
+  // "assistant unavailable" handoff for a friendly hello.
+  if (!input.forceHandoff) {
     const smallTalk = socialReply(input.message)
     if (smallTalk) {
       return {
         answer: smallTalk,
+        handoff: null,
+        handoffReason: null,
+        suggestedHandoff: false,
+        suggestedCategory: null,
+        citations: [],
+        grounding: 'grounded',
+        reviewAnswer: null,
+      }
+    }
+    // Short message, no product vocabulary: "яка погода?", "розкажи жарт".
+    // Checked before retrieval on purpose — retrieval matches stopwords like
+    // "як" and would attach rule sections to a question that has nothing to do
+    // with the platform, which is what pushed the model into a handoff.
+    // Abuse is excluded: the model answers provocation with a calm reply, and a
+    // scope refusal would be the wrong tone for an angry trader.
+    if (isOffTopic(input.message) && !isAbusive(input.message)) {
+      return {
+        answer: offTopicReply(detectLanguage(input.message)),
+        handoff: null,
+        handoffReason: null,
+        suggestedHandoff: false,
+        suggestedCategory: null,
+        citations: [],
+        grounding: 'grounded',
+        reviewAnswer: null,
+      }
+    }
+  }
+
+  if (!input.forceHandoff && sections.length === 0) {
+    // Nothing in the rulebook matches and it is not small talk. An off-topic
+    // question ("what's the weather?") gets a polite scope answer: a human agent
+    // cannot answer it either, so escalating only burns the trader's time. Only a
+    // message that talks about the product — but in a way the rules do not cover
+    // — is a real case for a human.
+    if (!hasPftDomainTerms(input.message) && !isAbusive(input.message)) {
+      return {
+        answer: offTopicReply(detectLanguage(input.message)),
         handoff: null,
         handoffReason: null,
         suggestedHandoff: false,

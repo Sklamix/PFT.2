@@ -96,7 +96,9 @@ test('resolved=false still returns a handoff', async () => {
   assert.equal(result.grounding, 'ungrounded')
 })
 
-test('nothing matching the rulebook skips the model call and hands off', async () => {
+test('a short message with no product vocabulary is answered, not handed off', async () => {
+  // Regression: "abc" and "Яка погода?" used to reach the model (retrieval
+  // matched them on stopwords), fail the grounding gate and open a ticket.
   let called = 0
   const generate: AssistantGenerator = async () => {
     called += 1
@@ -110,9 +112,9 @@ test('nothing matching the rulebook skips the model call and hands off', async (
   }
   const result = await call(generate, 'abc')
   assert.equal(called, 0)
-  assert.equal(result.handoffReason, 'no_matching_rules')
-  assert.equal(result.grounding, 'no_matching_rules')
-  assert.equal(result.suggestedHandoff, true)
+  assert.equal(result.suggestedHandoff, false)
+  assert.equal(result.handoffReason, null)
+  assert.match(result.answer ?? '', /outside what I cover/)
 })
 
 test('an idempotent retry returns the same verdict', async () => {
@@ -181,6 +183,37 @@ test('a greeting is answered, not handed off to support', async () => {
   assert.equal(result.suggestedHandoff, false)
   assert.equal(result.handoffReason, null)
   assert.ok(result.answer && result.answer.length > 0)
+})
+
+test('small talk never reaches the model or the support desk', async () => {
+  // Regression: "Як твої справи?" arrived with §1, §4, §5 and §6 attached
+  // (retrieval matched "як"), the model could not apply the rules, and the
+  // trader saw "the assistant is unavailable" plus a handoff prompt.
+  let called = 0
+  const generate: AssistantGenerator = async () => {
+    called += 1
+    return {
+      answer: 'Frozen backup is a checkout add-on.',
+      resolved: true,
+      category: 'RULES' as const,
+      handoffReason: null,
+      citations: [{ section: 18, quote: QUOTE }],
+    }
+  }
+  for (const message of ['Як твої справи?', 'Хто ти?', 'Що ти вмієш?', 'Дякую!']) {
+    const result = await call(generate, message)
+    assert.equal(result.suggestedHandoff, false, message)
+    assert.equal(result.handoffReason, null, message)
+    assert.ok(result.answer, message)
+  }
+  assert.equal(called, 0)
+})
+
+test('an off-topic question gets a scope answer instead of a ticket', async () => {
+  const result = await call(okGenerator({}), 'Яка погода?')
+  assert.equal(result.suggestedHandoff, false)
+  assert.equal(result.handoffReason, null)
+  assert.match(result.answer ?? '', /поза моєю компетенцією/)
 })
 
 test('a blocked answer is kept for the audit but never shipped', async () => {
