@@ -1,0 +1,32 @@
+{
+  "appId": "com.pft.terminal",
+  "appName": "PFT Terminal",
+  "webDir": "www",
+  "server": {
+    "url": "https://pft-app-prod.vercel.app/m",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": ["pft-app-prod.vercel.app"]
+  },
+  "android": {
+    "backgroundColor": "#070b16",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#070b16"
+    },
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#070b16",
+      "showFade": true,
+      "fadeDuration": 200,
+      "timeToWaitAfterFirstPaint": 600
+    },
+    "Keyboard": {
+      "resize": "body"
+    },
+    "Haptics": {}
+  }
+}

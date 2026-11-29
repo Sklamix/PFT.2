@@ -11,6 +11,13 @@ __v0_jsx-dev-runtime.ts
 .env
 .env*.local
 
+# Android signing material and APK artifacts (keystore lives outside the repo)
+*.keystore
+*.jks
+*.apk
+terminal-app/android/.gradle/
+terminal-app/android/app/build/
+
 # Common ignores
 node_modules
 .next/
