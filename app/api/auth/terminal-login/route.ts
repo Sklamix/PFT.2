@@ -62,7 +62,9 @@ export async function POST(request: Request) {
         if (!issued.ok) {
           return NextResponse.json({ error: 'Unable to send a verification code right now.' }, { status: 503 })
         }
-        return NextResponse.json({ stepUp: true })
+        // The existing step-up endpoints need the email; the account id keeps the
+        // mobile shell on the same trading account after verification.
+        return NextResponse.json({ stepUp: true, email: account.email, accountId: account.accountId })
       }
     }
 

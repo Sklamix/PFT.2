@@ -203,6 +203,10 @@ test('risky login returns stepUp without a session', async () => {
     request({ login: '5189546534', server: 'PFT-Live-Server', password: CORRECT_PASSWORD }),
   )
   assert.equal(response.status, 200)
-  assert.deepEqual(await response.json(), { stepUp: true })
+  assert.deepEqual(await response.json(), {
+    stepUp: true,
+    email: SESSION.email,
+    accountId: 'account-1',
+  })
   assert.equal(response.headers.get('x-test-trader-cookie'), null)
 })
