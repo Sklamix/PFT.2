@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { AppTabBar } from '@/components/mobile/AppTabBar'
 import { OrderSheet } from '@/components/mobile/OrderSheet'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
+import { useConnection, type ConnectionState } from '@/lib/mobile/useConnection'
 import { useMobileToast } from '@/lib/mobile/useMobileToast'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 
@@ -21,10 +22,17 @@ type MobileSession = {
 }
 
 const MobileSessionContext = createContext<MobileSession | null>(null)
+const MobileConnectionContext = createContext<{ state: ConnectionState; consecutiveErrors: number } | null>(null)
 
 export function useMobileSession(): MobileSession {
   const value = useContext(MobileSessionContext)
   if (!value) throw new Error('useMobileSession must be used inside MobileGuard')
+  return value
+}
+
+export function useMobileConnection() {
+  const value = useContext(MobileConnectionContext)
+  if (!value) throw new Error('useMobileConnection must be used inside MobileGuard')
   return value
 }
 
@@ -52,6 +60,7 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
   })
   const [exitOpen, setExitOpen] = useState(false)
   const toast = useMobileToast((state) => state.message)
+  const connection = useConnection()
   const pathRef = useRef(pathname)
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
@@ -177,7 +186,13 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
 
   return (
     <MobileSessionContext.Provider value={session}>
+      <MobileConnectionContext.Provider value={connection}>
       <div className="min-h-dvh bg-background pb-[calc(56px+env(safe-area-inset-bottom))] text-foreground">
+        {connection.state === 'OFFLINE' && (
+          <div role="status" className="bg-[#f43f5e]/15 px-4 py-2 text-center text-xs text-[#f43f5e]">
+            {MOBILE_COPY.connection.lost}
+          </div>
+        )}
         {children}
         <AppTabBar />
         <OrderSheet />
@@ -214,6 +229,7 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </div>
+      </MobileConnectionContext.Provider>
     </MobileSessionContext.Provider>
   )
 }

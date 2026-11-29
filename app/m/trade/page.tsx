@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 
+import { useMobileConnection } from '@/components/mobile/MobileGuard'
 import { PositionCard } from '@/components/mobile/PositionCard'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
@@ -24,6 +25,8 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: s
 
 export default function MobileTradePage() {
   const { positions, pending, metrics } = useMobileBook()
+  const { state: connectionState } = useMobileConnection()
+  const readOnly = connectionState === 'OFFLINE'
   const closePosition = useTerminalBook((state) => state.closePosition)
   const cancelPending = useTerminalBook((state) => state.cancelPending)
   const closing = useTerminalBook((state) => state.closing)
@@ -34,7 +37,7 @@ export default function MobileTradePage() {
   const inFlight = useRef(false)
 
   async function confirmClose() {
-    if (!toClose || inFlight.current) return
+    if (!toClose || inFlight.current || readOnly) return
     inFlight.current = true
     setBusy(true)
     setError(null)
@@ -53,7 +56,7 @@ export default function MobileTradePage() {
   }
 
   async function cancel(id: string) {
-    if (inFlight.current) return
+    if (inFlight.current || readOnly) return
     inFlight.current = true
     try {
       await cancelPending(id)
@@ -119,7 +122,7 @@ export default function MobileTradePage() {
                 </div>
                 <button
                   type="button"
-                  disabled={Boolean(cancelling[order.id])}
+                  disabled={readOnly || Boolean(cancelling[order.id])}
                   onClick={() => void cancel(order.id)}
                   className="min-h-12 rounded-[10px] border border-border px-4 text-sm disabled:opacity-40"
                 >
@@ -154,7 +157,7 @@ export default function MobileTradePage() {
             </button>
             <button
               type="button"
-              disabled={busy || Boolean(toClose && closing[toClose.id])}
+              disabled={readOnly || busy || Boolean(toClose && closing[toClose.id])}
               onClick={() => void confirmClose()}
               className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary text-sm font-medium text-background disabled:opacity-40"
             >

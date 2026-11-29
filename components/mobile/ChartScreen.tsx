@@ -2,19 +2,19 @@
 
 import { useEffect } from 'react'
 
+import { useMobileConnection } from '@/components/mobile/MobileGuard'
 import { QuoteHeader } from '@/components/mobile/QuoteHeader'
 import { TradeButtons } from '@/components/mobile/TradeButtons'
 import { TradingChart } from '@/components/terminal/TradingChart'
 import { useMarketData } from '@/hooks/useMarketData'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatPercent, formatPips, formatPrice } from '@/lib/mobile/format'
-import { useConnection } from '@/lib/mobile/useConnection'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
 
 export function ChartScreen({ symbol }: { symbol: string }) {
   const { bid, ask, priceChangePercent24h } = useMarketData()
   const setSelectedSymbol = useTradingStore((state) => state.setSelectedSymbol)
-  const { state } = useConnection()
+  const { state } = useMobileConnection()
 
   useEffect(() => {
     setSelectedSymbol(symbol)
