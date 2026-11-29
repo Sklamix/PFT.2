@@ -220,8 +220,8 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
           ))}
         </dl>
         <p className="mt-4 text-[11px] leading-relaxed text-[#94A3B8]">
-          Your trading platform password was sent to your registered email when the account was provisioned. We never
-          store or display passwords in the web app.
+          Sign in to the PFT Terminal app with this login and server. The password is the same one you use for your PFT
+          account — we never store or display it.
         </p>
       </div>
     </div>

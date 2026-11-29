@@ -271,6 +271,7 @@ export default function MobileLoginPage() {
             {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
             {busy ? MOBILE_COPY.login.signingIn : MOBILE_COPY.login.signIn}
           </button>
+          <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{MOBILE_COPY.login.hint}</p>
         </form>
       )}
     </div>
