@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
 import { AppTabBar } from '@/components/mobile/AppTabBar'
+import { OrderSheet } from '@/components/mobile/OrderSheet'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
+import { useMobileToast } from '@/lib/mobile/useMobileToast'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 
 type AccountSummary = { id: string; displayId: string; status: string; planSize: number }
@@ -49,6 +51,7 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
     retry: () => undefined,
   })
   const [exitOpen, setExitOpen] = useState(false)
+  const toast = useMobileToast((state) => state.message)
   const pathRef = useRef(pathname)
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
@@ -177,6 +180,12 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
       <div className="min-h-dvh bg-background pb-[calc(56px+env(safe-area-inset-bottom))] text-foreground">
         {children}
         <AppTabBar />
+        <OrderSheet />
+        {toast && (
+          <div role="status" className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-50 mx-auto w-fit rounded-[10px] border border-border bg-card px-4 py-2 text-sm">
+            {toast}
+          </div>
+        )}
         {exitOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02040a]/60 px-6">
             <div role="dialog" aria-modal="true" aria-labelledby="mobile-exit-title" className="w-full max-w-sm rounded-[20px] border border-border bg-card p-5">

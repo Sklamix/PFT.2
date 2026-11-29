@@ -43,6 +43,7 @@ export const MOBILE_COPY = {
     stepUpCode: 'Verification code',
     verify: 'Verify',
     verifying: 'Verifying…',
+    resendCode: 'Resend code',
     invalidCode: 'Invalid or expired code. Please try again.',
   },
 
@@ -86,6 +87,8 @@ export const MOBILE_COPY = {
     afterSl: 'after SL',
     away: 'away',
     exceedsDaily: 'This size exceeds your daily loss limit',
+    invalidLots: 'Enter a lot size between 0.01 and 50',
+    insufficientMargin: 'Insufficient free margin for this order',
     confirmSell: (lots: string, symbol: string) => `Sell ${lots} ${symbol}`,
     confirmBuy: (lots: string, symbol: string) => `Buy ${lots} ${symbol}`,
     submitting: 'Placing order…',
@@ -93,6 +96,8 @@ export const MOBILE_COPY = {
     unknown: 'Order status unknown — check Positions',
     refresh: 'Refresh',
     none: 'None',
+    rejected: 'Order rejected',
+    networkError: 'Network error — order not placed',
   },
 
   trade: {
