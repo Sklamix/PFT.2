@@ -346,7 +346,65 @@ export function verifyCitations(citations: unknown, sections: GroundingSection[]
   return verdictWith(failures)
 }
 
-/** Renders selected sections for the AI prompt (spec: §formatSectionsForPrompt). */
+/**
+ * Stable ID of a quotable line: S10-3 is the third non-empty line of §10.
+ * IDs come from the section number and line order, so the same rulebook version
+ * always yields the same IDs across requests and redrafts.
+ */
+export function sentenceId(section: number, lineIndex: number): string {
+  return `S${section}-${lineIndex + 1}`
+}
+
+/** A short citation token (S10-3) that stands for an exact source line. */
+export function isCitationId(value: string): boolean {
+  return /^S\d+-\d+$/i.test(value.trim())
+}
+
+/** A line without its list marker — the exact span a citation resolves to. */
+function quotableLine(line: string): string {
+  return line.replace(/^[ \t]*(?:\d{1,3}[.)]|[-*+])[ \t]+/, '').trim()
+}
+
+/**
+ * Renders sections with a short ID in front of every quotable line. The line
+ * itself stays unchanged after the ID, so the facts in the prompt remain
+ * verbatim and the citation can be a short token instead of a retyped sentence.
+ */
 export function formatSectionsForPrompt(sections: GroundingSection[]): string {
-  return sections.map((section) => `§${section.num} — ${section.title}\n${section.markdown}`).join('\n\n')
+  return sections
+    .map((section) => {
+      let lineIndex = 0
+      const lines = String(section.markdown)
+        .split('\n')
+        .map((line) => {
+          if (!quotableLine(line)) return line
+          const id = sentenceId(section.num, lineIndex)
+          lineIndex += 1
+          return `[${id}] ${line}`
+        })
+      return `§${section.num} — ${section.title}\n${lines.join('\n')}`
+    })
+    .join('\n\n')
+}
+
+/**
+ * Expands an ID citation into the exact source line. This is a mechanical
+ * lookup, not a relaxation of the gate: the resolved quote is the source text,
+ * and an unknown ID is left untouched so `verifyCitations` rejects it.
+ */
+export function resolveCitationIds(citations: Citation[], sections: GroundingSection[]): Citation[] {
+  const byId = new Map<string, Citation>()
+  for (const section of sections) {
+    let lineIndex = 0
+    for (const line of String(section.markdown).split('\n')) {
+      const quote = quotableLine(line)
+      if (!quote) continue
+      byId.set(sentenceId(section.num, lineIndex).toLowerCase(), { section: section.num, quote })
+      lineIndex += 1
+    }
+  }
+  return citations.map((citation) => {
+    const raw = typeof citation.quote === 'string' ? citation.quote.trim().toLowerCase() : ''
+    return byId.get(raw) ?? citation
+  })
 }

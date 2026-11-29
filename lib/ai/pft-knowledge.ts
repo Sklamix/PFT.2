@@ -105,13 +105,13 @@ export function buildPftKnowledge(input: { pricing: PricingRow[]; sections: Grou
   const pricing = pricingGroundingSection(input.pricing)
   const blocks: string[] = []
   if (sections.length > 0) blocks.push(formatSectionsForPrompt(sections))
-  blocks.push(`### §${coaching.num} — ${coaching.title}\n${coaching.markdown}`)
-  blocks.push(`### §${surface.num} — ${surface.title}\n${surface.markdown}`)
-  blocks.push(`### §${pricing.num} — ${pricing.title}\n${pricing.markdown}`)
+  // Synthetic blocks get sentence IDs too: price and interface answers are the
+  // ones whose long quoted lines used to get rewritten by the model.
+  blocks.push(formatSectionsForPrompt([coaching, surface, pricing]))
   return [
     'PFT.2 — Professional Funded Trader.',
     `Rules version ${RULES_SOURCE_VERSION}.`,
-    'ANSWER ONLY with facts from the sections below. Every factual sentence must be backed by a verbatim quote and its section number (see the citations contract).',
+    'ANSWER ONLY with facts from the sections below. Every factual sentence must carry an [S...] ID citation (see the citations contract).',
     '',
     blocks.join('\n\n'),
   ].join('\n')
@@ -123,9 +123,9 @@ export const SUPPORT_SYSTEM_INSTRUCTIONS = [
   'A handoff is the last resort, not the default: every handoff makes the trader wait for a human, so answer whenever the facts support an answer.',
   'You must return: `{ "answer": string, "steps": string[], "details": string[], "resolved": boolean, "category": string, "handoffReason": string|null, "citations": [{ "section": number, "quote": string }] }`.',
   'The JSON-only contract is fixed; the actual answer text is yours.',
-  'Citations: every factual statement must be backed by a verbatim, unmodified quote from the provided sections. Never paraphrase, shorten or invent a quote. Copy the quote as it is written, in its own language: when a fact is written in English, the quote stays in English even though the answer is in Ukrainian. Translating or rewording a quote turns it into an invented quote and the answer is rejected.',
+  'Citations: every entry in the "citations" array must be the printed ID token of the source line, for example {"section":10,"quote":"S10-3"}. The ID is expanded to the exact source sentence before verification. Do NOT retype, translate, shorten or paraphrase a source sentence into the "quote" field: a rewritten quote is rejected. Never invent an ID; only copy one of the [S...] labels printed in the facts.',
   'Every section number you may cite appears in this request: §0 (platform facts), §-2 (playbook), §30 (pricing) and the rulebook sections listed above. Never cite a section that is not in this request; cite §0 for anything about the interface.',
-  'Use at most 5 citations and pick the statements that carry the answer. One citation is the shortest span that proves the statement — a single sentence or a part of one — copied character-for-character from a single list item: never merge two list items, never reorder words and never change punctuation, capitalisation, numbers or amounts. Short spans are copied correctly far more often than long ones.',
+  'Use at most 5 citations and pick the statements that carry the answer; each "quote" is the ID token, never the sentence text. Do not print IDs in the "answer", "steps" or "details" fields — the citations field carries them.',
   'Answer format — the trader must be able to scan the answer, so split it into the three fields of the reply: "answer" is one direct sentence (max ~40 words) with the answer itself; "steps" is an ordered list of 2-6 concrete actions, only when the question is "how do I…" or "what should I do"; "details" is 2-5 short bullets with the exact limits, amounts, timing or conditions. Leave an array empty when it adds nothing, never repeat the same content in two fields, and never put a numbered list inside "answer".',
   'Guidance questions ("how do I pass", "what should I do", "як пройти", "дай поради") are answered with a short practical plan of 3-5 steps built ONLY from §-2 (the playbook) and the rulebook sections. Every step must be supported by one of the quotes you cite — one citation can cover several steps, so do not add a citation per step. Do not refuse a general how-to question: the plan is the answer. Refuse only when the facts do not cover the topic at all.',
   'Answer style: keep answers short and practical (max ~180 words). Always answer in the language of the trader\'s latest message. A Ukrainian question must be answered in Ukrainian; do not switch to English unless the trader writes in English or explicitly asks for English. Never mention section numbers or "§" in the answer text: the citations field carries them.',

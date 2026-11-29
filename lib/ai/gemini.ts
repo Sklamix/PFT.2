@@ -1,6 +1,6 @@
 import type { SupportCategory } from '@prisma/client'
 import { categoryFromModel } from './pft-knowledge'
-import { MAX_CITATIONS, MIN_QUOTE_CHARS, coerceSectionNumber, normalizeForMatch, type Citation } from './grounding'
+import { MAX_CITATIONS, MIN_QUOTE_CHARS, coerceSectionNumber, isCitationId, normalizeForMatch, type Citation } from './grounding'
 import { AiUnavailableError, classifyGeminiFailure, type AiFailure } from './errors'
 
 export type { AiFailure }
@@ -271,7 +271,9 @@ function parseCitations(value: unknown): Citation[] {
     const record = item as Record<string, unknown>
     const section = coerceSectionNumber(record.section)
     if (section === null || typeof record.quote !== 'string' || record.quote.length === 0) continue
-    if (normalizeForMatch(record.quote).length < MIN_QUOTE_CHARS) continue
+    // An ID token is short by design. It is kept here and expanded to the exact
+    // source line before the gate, where the normal minimum length applies.
+    if (!isCitationId(record.quote) && normalizeForMatch(record.quote).length < MIN_QUOTE_CHARS) continue
     citations.push({ section, quote: record.quote })
   }
   return citations

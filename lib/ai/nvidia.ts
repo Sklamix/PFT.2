@@ -50,7 +50,7 @@ const JSON_CONTRACT = [
   '"resolved" is a JSON boolean and "section" is a JSON number, never strings: write true and 17, not "true" and "§17".',
   'The answer is split into fields, in the trader\'s language: "answer" is one direct sentence; "steps" is an ordered array of concrete actions (only for "how do I…"); "details" is an array of short bullets with limits, amounts, timing or conditions. Example of the shape: {"answer":"Виплата обробляється за графіком.","steps":["Дочекайтеся дня виплати.","Подайте запит у кабінеті."],"details":["Запит обробляється протягом 1–3 робочих днів."],"resolved":true,...}.',
   'Use "" for handoffReason when resolved is true.',
-  'The "citations" array may be empty when unresolved. Each quote must be a verbatim sentence from the provided sections, copied in the original language; quotes are mechanically checked.',
+  'The "citations" array may be empty when unresolved. Each citation is {"section":10,"quote":"S10-3"}: "quote" is the ID token printed in front of the source line, never the sentence text. IDs are expanded to the exact source sentence and checked mechanically.',
   'No markdown fences, no preamble, no trailing commentary.',
 ].join('\n')
 

@@ -202,6 +202,19 @@ test('parser accepts resolved=false without an answer when a reason is present',
   assert.equal(parsed.category, 'RULES')
 })
 
+test('parser keeps a short ID citation for later resolution', () => {
+  const parsed = parseAssistantResponse(
+    JSON.stringify({
+      answer: 'Positions must be closed.',
+      resolved: true,
+      category: 'RULES',
+      handoffReason: '',
+      citations: [{ section: 10, quote: 'S10-2' }, { section: 10, quote: 'x' }],
+    }),
+  )
+  assert.deepEqual(parsed.citations, [{ section: 10, quote: 'S10-2' }])
+})
+
 test('parser rejects resolved=true without an answer', () => {
   assert.throws(
     () => parseAssistantResponse(JSON.stringify({ answer: '   ', resolved: true, category: 'GENERAL', handoffReason: '', citations: [] })),

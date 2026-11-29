@@ -9,7 +9,9 @@ import {
   formatSectionsForPrompt,
   normalizeForMatch,
   repairCitations,
+  resolveCitationIds,
   selectSections,
+  sentenceId,
   verifyCitations,
   type GroundingSection,
 } from '../lib/ai/grounding'
@@ -185,4 +187,43 @@ test('repair never accepts a changed number or a fabricated quote', () => {
     REPAIR_SECTIONS,
   )
   assert.equal(verifyCitations(negated, REPAIR_SECTIONS).ok, false)
+})
+
+const ID_SECTION: GroundingSection = {
+  num: 10,
+  title: 'Weekend holding',
+  markdown: 'Positions must be closed before the trading day ends.\nSecond long source line that can be cited by its ID.',
+  kind: 'rule',
+}
+
+test('formatSectionsForPrompt prints a stable ID in front of each line', () => {
+  const prompt = formatSectionsForPrompt([ID_SECTION])
+  assert.ok(prompt.includes('[S10-1] Positions must be closed before the trading day ends.'))
+  assert.ok(prompt.includes('[S10-2] Second long source line that can be cited by its ID.'))
+  assert.equal(sentenceId(10, 0), 'S10-1')
+})
+
+test('an ID citation expands to the exact source line and passes the strict gate', () => {
+  const resolved = resolveCitationIds([{ section: 10, quote: 's10-2' }], [ID_SECTION])
+  assert.equal(resolved[0]!.section, 10)
+  assert.equal(resolved[0]!.quote, 'Second long source line that can be cited by its ID.')
+  assert.deepEqual(verifyCitations(resolved, [ID_SECTION]), { ok: true })
+})
+
+test('an ID citation with a wrong section number is re-pointed, not accepted blindly', () => {
+  const resolved = resolveCitationIds([{ section: 18, quote: 'S10-1' }], [ID_SECTION])
+  assert.equal(resolved[0]!.section, 10)
+  assert.deepEqual(verifyCitations(resolved, [ID_SECTION]), { ok: true })
+})
+
+test('an unknown ID is left intact and the gate still rejects it', () => {
+  const resolved = resolveCitationIds([{ section: 10, quote: 'S10-99' }], [ID_SECTION])
+  assert.equal(resolved[0]!.quote, 'S10-99')
+  assert.equal(verifyCitations(resolved, [ID_SECTION]).ok, false)
+})
+
+test('verbatim citations keep working after ID resolution is added', () => {
+  const citation = { section: 10, quote: 'Positions must be closed before the trading day ends.' }
+  assert.deepEqual(resolveCitationIds([citation], [ID_SECTION]), [citation])
+  assert.deepEqual(verifyCitations([citation], [ID_SECTION]), { ok: true })
 })

@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { addTraderMessage, createTicket } from '@/lib/support/service'
 import type { SupportBrief } from '@/lib/support/brief'
 import { SUPPORT_SYSTEM_INSTRUCTIONS, buildPftKnowledge, citableSections, RULES_SOURCE_VERSION } from './pft-knowledge'
-import { coerceSectionNumber, repairCitations, selectSections, verifyCitations } from './grounding'
+import { coerceSectionNumber, repairCitations, resolveCitationIds, selectSections, verifyCitations } from './grounding'
 import { findForbiddenClaims } from './claim-guard'
 import {
   calmReply,
@@ -526,7 +526,9 @@ async function handleSupportChatOnce(
     // verbatim in the facts but carries the wrong section number is a labelling
     // mistake, not a fabrication, so the label is repaired first.
     const evaluate = (result: AssistantResult) => {
-      const citations = repairCitations(result.citations, citable)
+      // An ID citation is expanded to its exact source line before repair and
+      // verification: the gate stays strict, the model writes a short token.
+      const citations = repairCitations(resolveCitationIds(result.citations, citable), citable)
       const verdict = verifyCitations(citations, citable)
       // The claim guard must read every part of the answer: a fabrication in a
       // step or a bullet is just as wrong as one in the lead sentence.

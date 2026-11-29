@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getSection } from '../lib/rules/rulebook'
-import { selectSections } from '../lib/ai/grounding'
+import { selectSections, sentenceId } from '../lib/ai/grounding'
 import { handleSupportChat, type SupportChatDependencies } from '../lib/ai/support-chat'
 import type { AssistantGenerator } from '../lib/ai/gemini'
 import { createMemoryIdempotencyStore } from './ai-support-test-store'
@@ -65,6 +65,19 @@ test('a resolved answer with valid citations passes the gate', async () => {
   assert.equal(result.answer, 'Frozen backup is a checkout add-on.')
   assert.equal(result.grounding, 'grounded')
   assert.equal(result.citations.length, 1)
+})
+
+test('a citation by sentence ID passes the gate with the exact source quote', async () => {
+  const lines = getSection(18)!.markdown.split('\n').map((line) => line.trim()).filter(Boolean)
+  const index = lines.findIndex((line) => line.replace(/^[ \t]*(?:\d{1,3}[.)]|[-*+])[ \t]+/, '').trim().length >= 40)
+  assert.ok(index >= 0)
+  const id = sentenceId(18, index)
+  const result = await call(okGenerator({ citations: [{ section: 18, quote: id }] }), 'Що таке frozen backup?')
+  assert.equal(result.answer, 'Frozen backup is a checkout add-on.')
+  assert.equal(result.grounding, 'grounded')
+  assert.equal(result.citations.length, 1)
+  assert.notEqual(result.citations[0]!.quote, id)
+  assert.ok(result.citations[0]!.quote.length >= 20)
 })
 
 test('a resolved answer with an invalid citation is downgraded to a handoff', async () => {
