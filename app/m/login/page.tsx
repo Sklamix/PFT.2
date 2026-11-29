@@ -51,6 +51,10 @@ export default function MobileLoginPage() {
         if (list.length === 0 || (server && !list.includes(server))) {
           setUseCustomServer(true)
           setCustomServer(server)
+        } else if (!server) {
+          // The select renders the first option, so the state must hold it too.
+          // Without this the button stays disabled while the field looks filled.
+          setServer(list[0])
         }
       } catch {
         setUseCustomServer(true)
@@ -58,9 +62,9 @@ export default function MobileLoginPage() {
       }
     })()
     return () => controller.abort()
-  }, [server])
+  }, [server, setServer])
 
-  const activeServer = useCustomServer ? customServer.trim() : server
+  const activeServer = useCustomServer ? customServer.trim() : server || servers[0] || ''
 
   async function submitLogin(event: React.FormEvent) {
     event.preventDefault()
