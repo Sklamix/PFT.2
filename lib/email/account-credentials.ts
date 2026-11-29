@@ -103,3 +103,49 @@ export function sendCredentialsEmail(details: CredentialsEmailDetails): Promise<
   const { subject, html, text } = buildCredentialsEmail(details)
   return sendEmail({ to: details.email, subject, html, text })
 }
+
+export interface TradingPasswordEmailDetails {
+  email: string
+  fullName: string
+  displayId: string
+  mt5Login: string
+  mt5Server: string
+  password: string
+}
+
+/** Sent on rotation and by the backfill script. The plaintext exists only in this email. */
+export function buildTradingPasswordEmail(details: TradingPasswordEmailDetails) {
+  const values = { plan: 'Trading password', displayId: details.displayId }
+  const subject = cardCopy('19-account-ready', { values }).subject
+  const rows: Row[] = [
+    ['Account ID', details.displayId],
+    ['Account login', details.mt5Login],
+    ['Server', details.mt5Server],
+    ['Trading password', details.password],
+  ]
+  const url = `${appUrl()}/m/login`
+  const text = [
+    `Hi ${details.fullName},`,
+    '',
+    'Your PFT Terminal trading password has been reset.',
+    '',
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    '',
+    TRADING_PASSWORD_NOTE,
+    '',
+    url,
+  ].join('\n')
+  const html = buildEmailCard('19-account-ready', {
+    values,
+    rowSections: [{ heading: 'Terminal access', rows }],
+    ctaUrl: url,
+    ctaLabel: 'Open terminal',
+    legal: `Hi ${details.fullName}, your PFT Terminal trading password has been reset.\n\n${TRADING_PASSWORD_NOTE}\n\nButton not working? Copy this link into your browser:\n${url}`,
+  })
+  return { subject, html, text }
+}
+
+export function sendTradingPasswordEmail(details: TradingPasswordEmailDetails): Promise<EmailResult> {
+  const { subject, html, text } = buildTradingPasswordEmail(details)
+  return sendEmail({ to: details.email, subject, html, text, idempotencyKey: `terminal-password:${details.displayId}` })
+}

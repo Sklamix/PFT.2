@@ -174,6 +174,12 @@ function Badge({
 }
 
 function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: () => void }) {
+  const [resetStep, setResetStep] = useState<'idle' | 'confirm'>('idle')
+  const [resetting, setResetting] = useState(false)
+  const [resetMessage, setResetMessage] = useState<string | null>(null)
+  const [resetError, setResetError] = useState<string | null>(null)
+  const [traderEmail, setTraderEmail] = useState('')
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -181,6 +187,38 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/auth/me', { cache: 'no-store', signal: controller.signal })
+      .then((response) => response.json())
+      .then((data: { trader?: { email?: string } }) => setTraderEmail(data.trader?.email ?? ''))
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [])
+
+  async function resetPassword() {
+    if (resetStep !== 'confirm' || resetting) return
+    setResetting(true)
+    setResetError(null)
+    setResetMessage(null)
+    try {
+      const response = await fetch(`/api/accounts/${encodeURIComponent(account.id)}/terminal-password`, {
+        method: 'POST',
+      })
+      const body = (await response.json().catch(() => null)) as { error?: string } | null
+      if (!response.ok) {
+        setResetError(body?.error ?? 'Unable to update the trading password.')
+        return
+      }
+      setResetMessage(`New password sent to ${traderEmail || 'your email'}`)
+      setResetStep('idle')
+    } catch {
+      setResetError('Network error. Try again.')
+    } finally {
+      setResetting(false)
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
@@ -220,9 +258,24 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
           ))}
         </dl>
         <p className="mt-4 text-[11px] leading-relaxed text-[#94A3B8]">
-          Sign in to the PFT Terminal app with this login and server. The password is the same one you use for your PFT
-          account — we never store or display it.
+          Sign in to the PFT Terminal app with this login, server and the trading password from your welcome email.
+          It is not your PFT account password — we never store or display it.
         </p>
+        <div className="mt-3 border-t border-slate-800/60 pt-3">
+          <button
+            type="button"
+            disabled={resetting}
+            onClick={() => {
+              if (resetStep === 'idle') setResetStep('confirm')
+              else void resetPassword()
+            }}
+            className="min-h-10 rounded-md border border-slate-700 px-3 text-xs text-[#94A3B8] hover:text-slate-200 disabled:opacity-50"
+          >
+            {resetStep === 'idle' ? 'Reset trading password' : 'Send new password?'}
+          </button>
+          {resetMessage && <p role="status" className="mt-2 text-xs text-emerald-400">{resetMessage}</p>}
+          {resetError && <p role="alert" className="mt-2 text-xs text-red-400">{resetError}</p>}
+        </div>
       </div>
     </div>
   )
