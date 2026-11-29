@@ -246,6 +246,7 @@ export function OffersManagement() {
                 <tr key={offer.id} className="border-b border-border/60 last:border-0">
                   <td className="px-3 py-2">
                     {offer.hasImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- thumbnail of API-served bytes
                       <img
                         src={`/api/offers/${offer.id}/image?v=${offer.imageUpdatedAt ?? ''}`}
                         alt=""

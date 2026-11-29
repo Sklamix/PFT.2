@@ -125,6 +125,7 @@ export function CertificatesPanel() {
       </form>
 
       {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element -- public SVG render endpoint
         <img src={preview} alt="Issued certificate preview" className="mt-4 w-full max-w-xl rounded-lg border border-border" />
       ) : null}
 

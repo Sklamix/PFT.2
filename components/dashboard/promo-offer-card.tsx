@@ -31,6 +31,7 @@ export function OfferCardView({ offer, imageSrc }: { offer: ActiveOffer; imageSr
       {offer.hasImage ? (
         <>
           <div className="aspect-[2/1] w-full overflow-hidden bg-background">
+            {/* eslint-disable-next-line @next/next/no-img-element -- banner bytes are served unoptimized by /api/offers */}
             <img
               src={imageSrc ?? `/api/offers/${offer.id}/image?v=${offer.imageUpdatedAt ?? ''}`}
               alt=""
