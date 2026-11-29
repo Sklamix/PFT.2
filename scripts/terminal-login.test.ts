@@ -21,6 +21,7 @@ let accountRows: Array<{
   user: { email: string; role: string; archivedAt: Date | null }
 }> = []
 let riskContext: { lastLoginIp: string | null; failedLoginCount: number } | null = null
+let credentialCheck: 'ok' | 'invalid' | 'locked' | 'missing' = 'missing'
 let resolveCalls = 0
 const limitCalls: number[] = []
 let resolveAccountByLogin: (login: string, server: string) => Promise<unknown>
@@ -53,7 +54,10 @@ before(async () => {
             return args?.where?.mt5Login === '5189546534' ? accountRows : []
           },
         },
-        user: { update: async () => ({}) },
+        user: {
+          update: async () => ({}),
+          findUnique: async () => ({ name: 'Trader', tokenVersion: 0 }),
+        },
       },
     },
   })
@@ -94,6 +98,9 @@ before(async () => {
   mockLocal('../lib/trader/email-codes', {
     exports: { issueStepUpEmailCode: async () => ({ ok: true }) },
   })
+  mockLocal('../lib/trader/terminal-password-repo', {
+    exports: { verifyTerminalCredential: async () => credentialCheck },
+  })
   mockLocal('../lib/admin/activity', {
     exports: { recordActivity: async () => undefined },
   })
@@ -112,6 +119,7 @@ beforeEach(() => {
     },
   ]
   riskContext = null
+  credentialCheck = 'missing'
   resolveCalls = 0
   limitCalls.length = 0
 })
@@ -195,6 +203,35 @@ test('successful login returns the account id and sets the trader cookie', async
   const body = (await response.json()) as { trader: { sub: string }; accountId: string }
   assert.equal(body.trader.sub, SESSION.sub)
   assert.equal(body.accountId, 'account-1')
+})
+
+test('trading password signs in without the PFT account password', async () => {
+  credentialCheck = 'ok'
+  const response = await postTerminalLogin(
+    request({ login: '5189546534', server: 'PFT-Live-Server', password: 'Kf7mQ2pXaB' }),
+  )
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('x-test-trader-cookie'), 'set')
+  const body = (await response.json()) as { accountId: string }
+  assert.equal(body.accountId, 'account-1')
+})
+
+test('PFT account password is refused when a trading credential exists', async () => {
+  credentialCheck = 'invalid'
+  const response = await postTerminalLogin(
+    request({ login: '5189546534', server: 'PFT-Live-Server', password: CORRECT_PASSWORD }),
+  )
+  assert.equal(response.status, 401)
+  assert.deepEqual(await response.json(), { error: 'Invalid login, server or password.' })
+})
+
+test('locked trading credential returns the shared rate-limit message', async () => {
+  credentialCheck = 'locked'
+  const response = await postTerminalLogin(
+    request({ login: '5189546534', server: 'PFT-Live-Server', password: 'Kf7mQ2pXaB' }),
+  )
+  assert.equal(response.status, 429)
+  assert.deepEqual(await response.json(), { error: 'Too many attempts. Try again in a few minutes.' })
 })
 
 test('risky login returns stepUp without a session', async () => {

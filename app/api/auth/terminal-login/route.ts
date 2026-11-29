@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { recordActivity } from '@/lib/admin/activity'
 import { clientIp } from '@/lib/security/client-ip'
 import { authenticateTrader } from '@/lib/trader/accounts'
-import { applyTraderCookie, issueTraderSession } from '@/lib/trader/auth'
+import { applyTraderCookie, issueTraderSession, type TraderSession } from '@/lib/trader/auth'
 import { issueStepUpEmailCode } from '@/lib/trader/email-codes'
 import { resolveAccountByLogin } from '@/lib/trader/login-by-account'
 import {
@@ -13,6 +13,7 @@ import {
   recordSuccessfulLogin,
 } from '@/lib/trader/login-risk'
 import { isRateLimited, resetRateLimit } from '@/lib/trader/rate-limit'
+import { verifyTerminalCredential } from '@/lib/trader/terminal-password-repo'
 import { prisma } from '@/lib/prisma'
 
 const INVALID = { error: 'Invalid login, server or password.' }
@@ -49,8 +50,31 @@ export async function POST(request: Request) {
       return NextResponse.json(INVALID, { status: 401 })
     }
 
-    const session = await authenticateTrader(account.email, password)
-    if (!session || session.sub !== account.userId) {
+    // The challenge trading password is the primary secret. The PFT account
+    // password is only accepted for legacy accounts that never got one.
+    const credentialCheck = await verifyTerminalCredential(account.accountId, password)
+    let session: TraderSession | null = null
+    if (credentialCheck === 'locked') {
+      return NextResponse.json(TOO_MANY, { status: 429 })
+    } else if (credentialCheck === 'ok') {
+      const owner = await prisma.user.findUnique({
+        where: { id: account.userId },
+        select: { name: true, tokenVersion: true },
+      })
+      if (owner) {
+        session = {
+          sub: account.userId,
+          email: account.email,
+          name: owner.name,
+          tokenVersion: owner.tokenVersion,
+        }
+      }
+    } else if (credentialCheck === 'missing') {
+      const legacy = await authenticateTrader(account.email, password)
+      if (legacy && legacy.sub === account.userId) session = legacy
+    }
+
+    if (!session) {
       if (process.env.DATABASE_URL) await recordFailedLogin(login)
       return NextResponse.json(INVALID, { status: 401 })
     }
