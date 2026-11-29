@@ -3,15 +3,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowUpRight, Check, ChevronDown, Copy, KeyRound, LineChart, Pencil, Plus, RotateCcw, X } from 'lucide-react'
+import {
+  BarChart3, CalendarClock, Check, ChevronDown, Copy, Crosshair, KeyRound,
+  Pencil, Plus, RotateCcw, Terminal, Target, X, type LucideIcon,
+} from 'lucide-react'
 import { useAccounts, type AccountRow, type AccountTrade } from '@/lib/stores/useAccounts'
 import { ResetAccountDialog } from '@/components/terminal/ResetAccountDialog'
 import { SpaceBackground } from './space-background'
+import { densityFor, type AccountCardDensity } from '@/lib/dashboard/account-card-view'
 import { cn } from '@/lib/utils'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept as canvas background reference
-const BG = '#080C14'
-const CARD = '#0C1220'
 const LABEL = '#94A3B8'
 const GREEN = '#22C55E'
 const RED = '#EF4444'
@@ -31,22 +32,83 @@ const signedPct = (n: number) => `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(2)}
 
 const pnlColor = (n: number) => (n >= 0 ? GREEN : RED)
 
-function Card({
-  title,
-  children,
-  className = '',
-}: {
-  title?: string
-  children: ReactNode
-  className?: string
-}) {
+type DensityStyle = {
+  padding: string
+  id: string
+  value: string
+  spark: { width: number; height: number } | null
+  barsCompact: boolean
+  fullActionLabels: boolean
+  clampBreach: boolean
+}
+
+const DENSITY: Record<AccountCardDensity, DensityStyle> = {
+  hero: {
+    padding: 'p-6', id: 'text-xl font-semibold font-mono', value: 'text-[26px]',
+    spark: { width: 240, height: 64 }, barsCompact: false, fullActionLabels: true, clampBreach: false,
+  },
+  standard: {
+    padding: 'p-5', id: 'text-base', value: 'text-[18px]',
+    spark: { width: 120, height: 36 }, barsCompact: false, fullActionLabels: true, clampBreach: false,
+  },
+  compact: {
+    padding: 'p-4', id: 'text-sm', value: 'text-[15px]',
+    spark: null, barsCompact: true, fullActionLabels: false, clampBreach: true,
+  },
+}
+
+function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-xl border border-slate-800/80 bg-[#0B0F19]/80 p-5 backdrop-blur-md', className)}>
-      {title ? (
-        <h2 className="mb-4 text-[11px] font-medium uppercase tracking-[0.18em] text-[#94A3B8]">{title}</h2>
-      ) : null}
+    <section
+      className={cn(
+        'relative overflow-hidden rounded-xl border border-border/70 bg-[#0C1220]/85 backdrop-blur-md',
+        className,
+      )}
+    >
       {children}
     </section>
+  )
+}
+
+function Sparkline({
+  accountId,
+  trades,
+  startingBalance,
+  width,
+  height,
+}: {
+  accountId: string
+  trades: AccountTrade[]
+  startingBalance: number
+  width: number
+  height: number
+}) {
+  const values = trades.length > 0
+    ? [startingBalance, ...trades.reduce<number[]>((list, trade) => [...list, (list[list.length - 1] ?? startingBalance) + trade.pnl], [])]
+    : [startingBalance, startingBalance]
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const scale = max - min || 1
+  const points = values.map((value, index) => {
+    const x = (index / Math.max(1, values.length - 1)) * width
+    const y = height - 4 - ((value - min) / scale) * (height - 8)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  })
+  const last = points[points.length - 1].split(',').map(Number)
+  const gradient = `spark-${accountId.replace(/[^a-zA-Z0-9]/g, '')}`
+
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true" className="max-w-full">
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#4388ff" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#4388ff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,${height} ${points.join(' ')} ${width},${height}`} fill={`url(#${gradient})`} />
+      <polyline points={points.join(' ')} fill="none" stroke="#4388ff" strokeWidth="2" strokeLinejoin="round" />
+      {trades.length > 0 ? <circle cx={last[0]} cy={last[1]} r="3" fill="#55d6e8" /> : null}
+    </svg>
   )
 }
 
@@ -56,41 +118,56 @@ function Bar({
   detail,
   danger = false,
   inverse = false,
+  compact = false,
+  icon: Icon,
 }: {
   value: number
   label: string
   detail: string
   danger?: boolean
   inverse?: boolean
+  compact?: boolean
+  icon?: LucideIcon
 }) {
   const pct = Math.max(0, Math.min(100, Math.round(value * 100)))
   const color = inverse ? (pct < 25 ? RED : LABEL) : danger ? RED : LABEL
   return (
-    <div>
-      <div className="mb-1 flex justify-between text-[11px] text-[#94A3B8]">
-        <span>{label}</span>
-        <span className="font-mono tabular-nums" style={{ color: inverse && pct < 25 ? RED : LABEL }}>
-          {inverse ? `${pct}% remaining` : `${pct}%`}
-        </span>
+    <div title={compact ? `${label}: ${detail}` : undefined}>
+      {compact ? null : (
+        <div className="mb-1 flex justify-between text-[11px] text-[#94A3B8]">
+          <span className="inline-flex items-center gap-1.5">
+            {Icon ? <Icon className="size-3.5 text-[#94A3B8]" aria-hidden="true" /> : null}
+            {label}
+          </span>
+          <span className="font-mono tabular-nums" style={{ color: inverse && pct < 25 ? RED : LABEL }}>
+            {inverse ? `${pct}% remaining` : `${pct}%`}
+          </span>
+        </div>
+      )}
+      <div className={cn('w-full overflow-hidden rounded-full bg-slate-800', compact ? 'h-0.5' : 'h-1')}>
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
       </div>
-      <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800">
-        <div
-          className="h-full rounded-full transition-[width] duration-500"
-          style={{ width: `${pct}%`, backgroundColor: color }}
-        />
-      </div>
-      <p className="mt-1 text-[10px] text-slate-600">{detail}</p>
+      {compact ? null : <p className="mt-1 text-[10px] text-slate-600">{detail}</p>}
     </div>
   )
 }
 
-function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'live' | 'breach' }) {
+function Badge({
+  children,
+  tone = 'neutral',
+  dot = false,
+}: {
+  children: ReactNode
+  tone?: 'neutral' | 'live' | 'breach'
+  dot?: boolean
+}) {
   const color = tone === 'breach' ? RED : tone === 'live' ? GREEN : LABEL
   return (
     <span
-      className="rounded border border-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide"
+      className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide"
       style={{ color }}
     >
+      {dot ? <span className={cn('size-1.5 rounded-full', tone === 'live' && 'animate-pulse motion-reduce:animate-none')} style={{ backgroundColor: color }} aria-hidden="true" /> : null}
       {children}
     </span>
   )
@@ -109,7 +186,7 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
         className="w-full max-w-md rounded-xl border border-slate-800/60 p-6"
-        style={{ backgroundColor: CARD }}
+        style={{ backgroundColor: '#0C1220' }}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -151,14 +228,14 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
   )
 }
 
-function AccountName({ account }: { account: AccountRow }) {
+function AccountName({ account, density }: { account: AccountRow; density: AccountCardDensity }) {
   if (!account.customName?.trim()) {
-    return <span className="font-mono text-sm text-slate-100">#{account.displayId}</span>
+    return <span className={cn('font-mono text-slate-100', DENSITY[density].id)}>#{account.displayId}</span>
   }
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate text-sm font-semibold text-slate-100">{account.customName}</span>
-      <span className="shrink-0 rounded border border-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-[#94A3B8]">
+      <span className={cn('truncate font-semibold text-slate-100', DENSITY[density].id)}>{account.customName}</span>
+      <span className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-[#94A3B8]">
         #{account.displayId}
       </span>
     </span>
@@ -167,9 +244,11 @@ function AccountName({ account }: { account: AccountRow }) {
 
 function RenameControl({
   account,
+  density,
   onRenamed,
 }: {
   account: AccountRow
+  density: AccountCardDensity
   onRenamed: (customName: string | null) => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -245,7 +324,7 @@ function RenameControl({
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <AccountName account={account} />
+      <AccountName account={account} density={density} />
       <button
         type="button"
         onClick={start}
@@ -261,6 +340,7 @@ function RenameControl({
 function AccountCard({
   account,
   trades,
+  density,
   expanded,
   onToggleExpand,
   onShowCredentials,
@@ -268,20 +348,40 @@ function AccountCard({
 }: {
   account: AccountRow
   trades: AccountTrade[]
+  density: AccountCardDensity
   expanded: boolean
   onToggleExpand: () => void
   onShowCredentials: () => void
   onReset: () => void
 }) {
+  const style = DENSITY[density]
+  const labels = style.fullActionLabels
+  const money: [string, ReactNode][] = [
+    ['INITIAL CAPITAL', usd(account.startingBalance)],
+    ['BALANCE', usd(account.balance)],
+    ['EQUITY', usd(account.equity)],
+    [
+      'NET PNL',
+      <span key="pnl" style={{ color: pnlColor(account.netPnl) }}>
+        {signedUsd(account.netPnl)} <span className="text-[11px] opacity-75">({signedPct(account.netPnlPct)})</span>
+      </span>,
+    ],
+  ]
+
   return (
-    <Card>
-      {/* Account header */}
+    <Card
+      className={cn(
+        style.padding,
+        expanded && density !== 'hero' && 'sm:col-span-2 xl:col-span-3',
+      )}
+    >
+      {/* Row 1 — identity */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <RenameControl
             account={account}
+            density={density}
             onRenamed={(customName) => {
-              // Update the Zustand store in place, then refresh server figures.
               useAccounts.setState((state) => ({
                 data: state.data
                   ? {
@@ -297,101 +397,128 @@ function AccountCard({
               void useAccounts.getState().load()
             }}
           />
-          <Badge>{account.platform}</Badge>
-          <Badge tone={account.isBreached ? 'breach' : account.phase === 'FUNDED' ? 'live' : 'neutral'}>
+          <Badge tone="live" dot>{account.platform}</Badge>
+          <Badge tone={account.isBreached ? 'breach' : account.phase === 'FUNDED' ? 'live' : 'neutral'} dot>
             {account.phaseLabel}
           </Badge>
         </div>
-        <span className="font-mono text-[11px] text-[#94A3B8]">${(account.planSize / 1000).toFixed(0)}k account</span>
+        {account.profitProgress != null ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] text-foreground">
+            <Target className="size-3.5 text-primary" aria-hidden="true" />
+            {Math.round(account.profitProgress * 100)}% to target
+          </span>
+        ) : null}
       </div>
 
-      {/* Core financials */}
-      <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-        {(
-          [
-            ['Initial capital', <span key="i" className="font-mono">{usd(account.startingBalance)}</span>],
-            ['Balance', <span key="b" className="font-mono">{usd(account.balance)}</span>],
-            ['Equity', <span key="e" className="font-mono">{usd(account.equity)}</span>],
-            [
-              'Net PnL',
-              <span key="p" className="font-mono" style={{ color: pnlColor(account.netPnl) }}>
-                {signedUsd(account.netPnl)}{' '}
-                <span className="text-[11px] opacity-75">({signedPct(account.netPnlPct)})</span>
-              </span>,
-            ],
-          ] as [string, ReactNode][]
-        ).map(([label, value]) => (
+      {/* Row 2 — money */}
+      <div className={cn(
+        'mt-4 grid items-center gap-x-6 gap-y-3 border-t border-border/60 pt-4',
+        density === 'hero'
+          ? 'grid-cols-2 sm:grid-cols-[repeat(4,minmax(0,1fr))_240px]'
+          : density === 'standard'
+            ? 'grid-cols-2 sm:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_120px]'
+            : 'grid-cols-2 sm:grid-cols-4',
+      )}>
+        {money.map(([label, value]) => (
           <div key={label}>
             <p className="text-[10px] uppercase tracking-[0.16em] text-[#94A3B8]">{label}</p>
-            <p className="mt-1 text-sm tabular-nums text-slate-100">{value}</p>
+            <p className={cn('mt-1 font-mono tabular-nums text-slate-100', style.value)}>{value}</p>
           </div>
         ))}
+        {style.spark ? (
+          <div className={cn('justify-self-end', density === 'standard' && 'hidden xl:block')}>
+            <Sparkline
+              accountId={account.id}
+              trades={trades}
+              startingBalance={account.startingBalance}
+              width={style.spark.width}
+              height={style.spark.height}
+            />
+          </div>
+        ) : null}
       </div>
 
-      {/* Compact progress bars */}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Row 3 — limits */}
+      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border/60 pt-4 sm:grid-cols-4">
         <Bar
           label="Profit Target"
           value={account.profitProgress ?? 0}
           detail={`Target +${(account.profitTargetPct * 100).toFixed(0)}% · ${usd(account.startingBalance * account.profitTargetPct)}`}
+          compact={style.barsCompact}
+          icon={Crosshair}
         />
         <Bar
-          label="Daily Drawdown"
+          label="Daily Drawdown Limit"
           value={account.dailyRemaining}
           inverse
           detail={`Limit −${account.dailyLossLimitPct.toFixed(0)}% · used ${account.dailyDrawdownPct.toFixed(2)}%`}
+          compact={style.barsCompact}
+          icon={CalendarClock}
         />
         <Bar
-          label="Max Trailing Drawdown"
+          label="Max Trailing Loss"
           value={account.maxDdRemaining}
           inverse
           detail={`Limit −${account.maxDdLimitPct.toFixed(0)}% · used ${account.maxDrawdownPct.toFixed(2)}%`}
+          compact={style.barsCompact}
+          icon={BarChart3}
         />
+        <div className="flex items-start gap-2">
+          <BarChart3 className="mt-0.5 size-4 shrink-0 text-[#94A3B8]" aria-hidden="true" />
+          <div>
+            <p className="text-[11px] text-[#94A3B8]">Status</p>
+            <Badge tone={account.isBreached ? 'breach' : 'neutral'}>{account.statusLabel}</Badge>
+          </div>
+        </div>
       </div>
 
       {account.isBreached && account.breachReason ? (
-        <p className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-[#EF4444]">
+        <p className={cn('mt-3 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger', style.clampBreach && 'line-clamp-2')}>
           {account.breachReason}
         </p>
       ) : null}
 
       {account.riskReview || account.unresolvedFx > 0 || account.openValuationRisk ? (
         <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
-          {account.unresolvedFx > 0
-            ? `${account.unresolvedFx} unresolved FX close(s). `
-            : ''}
+          {account.unresolvedFx > 0 ? `${account.unresolvedFx} unresolved FX close(s). ` : ''}
           {account.riskReviewReason ?? 'Valuation is under conservative review; new exposure is disabled.'}
         </p>
       ) : null}
 
-      {/* Actions */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      {/* Row 4 — actions */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
         {account.status === 'ARCHIVED' ? (
-          <span className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-800 px-3 text-xs text-slate-500">
+          <span className="inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-xs text-muted-foreground">
             Archived — trading disabled
           </span>
         ) : (
           <Link
             href={`/dashboard/terminal?account=${encodeURIComponent(account.id)}`}
-            className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-800 px-3 text-xs text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 text-xs text-foreground transition-colors hover:bg-primary/20"
+            aria-label="Open in Terminal"
+            title="Open in Terminal"
           >
-            Open in Terminal <ArrowUpRight className="size-3.5" />
+            <Terminal className="size-3.5 text-primary" /> {labels ? 'Open in Terminal' : null}
           </Link>
         )}
         <button
           type="button"
           onClick={onShowCredentials}
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-800 px-3 text-xs text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
+          className="inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-xs text-foreground transition-colors hover:border-muted-foreground"
+          aria-label="Credentials"
+          title="Credentials"
         >
-          <KeyRound className="size-3.5" /> Credentials
+          <KeyRound className="size-3.5" /> {labels ? 'Credentials' : null}
         </button>
         <button
           type="button"
           onClick={onToggleExpand}
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-800 px-3 text-xs text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
+          className="inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-xs text-foreground transition-colors hover:border-muted-foreground"
+          aria-label="View Analytics"
+          title="View Analytics"
           aria-expanded={expanded}
         >
-          <LineChart className="size-3.5" /> View Analytics
+          <BarChart3 className="size-3.5" /> {labels ? 'View Analytics' : null}
           <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} />
         </button>
         {account.isBreached ? (
@@ -406,21 +533,21 @@ function AccountCard({
                   ? `${account.reset.discountPct}% breach discount ends ${new Date(account.reset.discountValidUntil).toLocaleDateString()}`
                   : 'Standard price — no breach discount applies'
             }
-            className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ color: GREEN, border: '1px solid rgba(34,197,94,0.35)', backgroundColor: 'rgba(34,197,94,0.08)' }}
+            aria-label={`Reset${account.reset.discountPct > 0 ? ` minus ${account.reset.discountPct} percent` : ''}`}
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-green-500/35 bg-green-500/10 px-3 text-xs font-medium text-green-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RotateCcw className="size-3.5" /> {account.reset.discountPct > 0 ? `Reset −${account.reset.discountPct}%` : 'Reset'}
+            <RotateCcw className="size-3.5" /> {labels ? (account.reset.discountPct > 0 ? `Reset −${account.reset.discountPct}%` : 'Reset') : null}
           </button>
         ) : null}
       </div>
 
       {/* Expanded trade history */}
       {expanded ? (
-        <div className="mt-4 border-t border-slate-800/60 pt-4">
+        <div className="mt-4 border-t border-border/60 pt-4">
           {trades.length === 0 ? (
             <p className="text-xs text-[#94A3B8]">No closed trades yet on this account.</p>
           ) : (
-            <ul className="divide-y divide-slate-800/60 text-xs">
+            <ul className="divide-y divide-border/60 text-xs">
               {trades.map((trade) => (
                 <li key={trade.id} className="flex items-center justify-between gap-3 py-2">
                   <span className="font-mono text-slate-200">{trade.symbol}</span>
@@ -435,26 +562,15 @@ function AccountCard({
                       </span>
                     ) : null}
                     {trade.valuationStatus && trade.valuationStatus !== 'RESOLVED_CURRENT' ? (
-                      <span className="ml-1 text-[9px] uppercase text-amber-500">
-                        {trade.valuationStatus.toLowerCase()}
-                      </span>
+                      <span className="ml-1 text-[9px] uppercase text-amber-500">{trade.valuationStatus.toLowerCase()}</span>
                     ) : null}
-                    {trade.fxStale ? (
-                      <span className="ml-1 text-[9px] uppercase text-amber-500">fx stale</span>
-                    ) : null}
-                    {trade.fxUnresolved ? (
-                      <span className="ml-1 text-[9px] uppercase text-amber-500">fx unresolved</span>
-                    ) : null}
-                    {trade.priceStale ? (
-                      <span className="ml-1 text-[9px] uppercase text-amber-500">stale price</span>
-                    ) : null}
+                    {trade.fxStale ? <span className="ml-1 text-[9px] uppercase text-amber-500">fx stale</span> : null}
+                    {trade.fxUnresolved ? <span className="ml-1 text-[9px] uppercase text-amber-500">fx unresolved</span> : null}
+                    {trade.priceStale ? <span className="ml-1 text-[9px] uppercase text-amber-500">stale price</span> : null}
                   </span>
                   <span className="font-mono text-[10px] text-slate-600">
                     {new Date(trade.closedAt).toLocaleString('en-GB', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
+                      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
                     })}
                   </span>
                 </li>
@@ -495,7 +611,6 @@ export function AccountsView() {
   const accounts = data?.accounts ?? []
   const trades = data?.trades ?? {}
   // Archived accounts are history, not part of the trader's current working set.
-  // They remain reachable only through the explicit "Archived / Breached" tab.
   const current = accounts.filter((account) => account.category !== 'archived')
   const visible = filter === 'all' ? current : accounts.filter((account) => account.category === filter)
   const counts = {
@@ -505,14 +620,20 @@ export function AccountsView() {
     archived: accounts.filter((account) => account.category === 'archived').length,
   }
   const credentialsAccount = accounts.find((account) => account.id === credentialsId) ?? null
+  const density = densityFor(visible.length)
+  const gridClass = density === 'hero'
+    ? 'grid-cols-1'
+    : density === 'standard'
+      ? 'sm:grid-cols-1 lg:grid-cols-2'
+      : 'sm:grid-cols-2 xl:grid-cols-3'
 
   return (
     <div className="min-h-dvh">
-      <SpaceBackground />
+      <SpaceBackground variant="planet" />
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Header bar */}
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-lg font-semibold tracking-tight text-slate-100">Trading Accounts</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-slate-100">Trading Accounts</h1>
           <div className="flex items-center gap-4">
             <nav className="flex items-center gap-1" aria-label="Filter accounts">
               {FILTERS.map((tab) => (
@@ -534,7 +655,7 @@ export function AccountsView() {
             </nav>
             <Link
               href="/dashboard/terminal"
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-800 px-3 text-sm text-slate-200 transition-colors hover:border-slate-600 hover:text-slate-100"
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-slate-200 transition-colors hover:border-muted-foreground"
             >
               <Plus className="size-4" /> Buy New Challenge
             </Link>
@@ -542,15 +663,13 @@ export function AccountsView() {
         </header>
 
         {/* Account grid */}
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className={cn('mt-6 grid gap-4', gridClass)}>
           {loadState === 'error' ? (
-            <div className="lg:col-span-2">
-              <p className="text-sm text-[#94A3B8]">{error ?? 'Unable to load trading accounts.'}</p>
-            </div>
+            <p className="text-sm text-[#94A3B8]">{error ?? 'Unable to load trading accounts.'}</p>
           ) : loadState !== 'ready' ? (
             <p className="text-sm text-[#94A3B8]">Loading accounts…</p>
           ) : visible.length === 0 ? (
-            <div className="rounded-xl border border-slate-800/80 bg-[#0B0F19]/80 p-10 text-center backdrop-blur-md">
+            <div className="rounded-xl border border-border/70 bg-[#0C1220]/85 p-10 text-center backdrop-blur-md">
               <p className="text-sm text-[#94A3B8]">
                 {filter === 'all'
                   ? 'No trading accounts yet — buy a challenge to get started.'
@@ -558,7 +677,7 @@ export function AccountsView() {
               </p>
               <Link
                 href="/dashboard/terminal"
-                className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-slate-800 px-4 text-sm text-slate-200 hover:border-slate-600"
+                className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-border px-4 text-sm text-slate-200 hover:border-muted-foreground"
               >
                 <Plus className="size-4" /> Buy New Challenge
               </Link>
@@ -569,6 +688,7 @@ export function AccountsView() {
                 key={account.id}
                 account={account}
                 trades={trades[account.id] ?? []}
+                density={density}
                 expanded={expandedId === account.id}
                 onToggleExpand={() => toggleExpanded(account.id)}
                 onShowCredentials={() => setCredentialsId(account.id)}
