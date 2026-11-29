@@ -366,6 +366,15 @@ function quotableLine(line: string): string {
 }
 
 /**
+ * Only lines long enough to pass the citation gate get an ID. Numbering skips
+ * the short ones in both the renderer and the resolver, so a printed ID always
+ * expands to a quote the gate can accept.
+ */
+function hasCitationId(line: string): boolean {
+  return normalizeForMatch(quotableLine(line)).length >= MIN_QUOTE_CHARS
+}
+
+/**
  * Renders sections with a short ID in front of every quotable line. The line
  * itself stays unchanged after the ID, so the facts in the prompt remain
  * verbatim and the citation can be a short token instead of a retyped sentence.
@@ -377,7 +386,7 @@ export function formatSectionsForPrompt(sections: GroundingSection[]): string {
       const lines = String(section.markdown)
         .split('\n')
         .map((line) => {
-          if (!quotableLine(line)) return line
+          if (!hasCitationId(line)) return line
           const id = sentenceId(section.num, lineIndex)
           lineIndex += 1
           return `[${id}] ${line}`
@@ -397,9 +406,8 @@ export function resolveCitationIds(citations: Citation[], sections: GroundingSec
   for (const section of sections) {
     let lineIndex = 0
     for (const line of String(section.markdown).split('\n')) {
-      const quote = quotableLine(line)
-      if (!quote) continue
-      byId.set(sentenceId(section.num, lineIndex).toLowerCase(), { section: section.num, quote })
+      if (!hasCitationId(line)) continue
+      byId.set(sentenceId(section.num, lineIndex).toLowerCase(), { section: section.num, quote: quotableLine(line) })
       lineIndex += 1
     }
   }

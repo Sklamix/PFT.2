@@ -203,6 +203,21 @@ test('formatSectionsForPrompt prints a stable ID in front of each line', () => {
   assert.equal(sentenceId(10, 0), 'S10-1')
 })
 
+test('short lines get no ID, so a cited ID can never expand to a too-short quote', () => {
+  const section: GroundingSection = {
+    num: 11,
+    title: 'Short lines',
+    markdown: 'VIP\nThis is a long enough source line to be cited by its ID in the answer.',
+    kind: 'rule',
+  }
+  const prompt = formatSectionsForPrompt([section])
+  assert.ok(!prompt.includes('[S11-1] VIP'))
+  assert.ok(prompt.includes('[S11-1] This is a long enough source line'))
+  const resolved = resolveCitationIds([{ section: 11, quote: 'S11-1' }], [section])
+  assert.equal(resolved[0]!.quote, 'This is a long enough source line to be cited by its ID in the answer.')
+  assert.deepEqual(verifyCitations(resolved, [section]), { ok: true })
+})
+
 test('an ID citation expands to the exact source line and passes the strict gate', () => {
   const resolved = resolveCitationIds([{ section: 10, quote: 's10-2' }], [ID_SECTION])
   assert.equal(resolved[0]!.section, 10)
