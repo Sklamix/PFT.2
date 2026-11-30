@@ -131,8 +131,8 @@ export function WorkspaceSection() {
             <aside aria-label="Order ticket preview" className="hidden shrink-0 flex-col gap-3 border-l border-white/[0.07] bg-black/20 p-4 lg:flex">
               <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Order ticket</p>
               <div className="grid grid-cols-2 gap-2">
-                <span className="rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-center font-mono text-[10px] text-rose-300">SELL {DEMO.bid}</span>
-                <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-center font-mono text-[10px] text-emerald-300">BUY {DEMO.ask}</span>
+                <span className="rounded-lg border border-danger/30 bg-danger/10 py-2 text-center font-mono text-[10px] text-danger">SELL {DEMO.bid}</span>
+                <span className="rounded-lg border border-primary/30 bg-primary/10 py-2 text-center font-mono text-[10px] text-primary">BUY {DEMO.ask}</span>
               </div>
               {[
                 ['Volume', `${DEMO.volume} lots`],

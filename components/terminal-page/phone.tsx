@@ -70,10 +70,10 @@ export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; c
               ))}
             </dl>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <span className="rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-center font-mono text-[10px] font-semibold text-rose-300">
+              <span className="rounded-lg border border-danger/30 bg-danger/10 py-2 text-center font-mono text-[10px] font-semibold text-danger">
                 SELL {DEMO.bid}
               </span>
-              <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-center font-mono text-[10px] font-semibold text-emerald-300">
+              <span className="rounded-lg border border-primary/30 bg-primary/10 py-2 text-center font-mono text-[10px] font-semibold text-primary">
                 BUY {DEMO.ask}
               </span>
             </div>
