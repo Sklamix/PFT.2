@@ -648,6 +648,16 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     ],
   },
   {
+    // Registered late on purpose: the table shipped in bootstrap-production.cjs
+    // but was never added to this manifest, so production never got it and the
+    // credentials email failed with "relation TerminalCredential does not exist".
+    file: 'terminal-credentials.sql',
+    postconditions: [
+      tableExists('TerminalCredential'),
+      indexExists('TerminalCredential_accountId_key', true),
+    ],
+  },
+  {
     file: 'terminal-password-cipher.sql',
     postconditions: [
       columnExists('TerminalCredential', 'passwordCipher'),
