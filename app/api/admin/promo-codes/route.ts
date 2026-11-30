@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
+import { PAID_ORDER_STATUS } from '@/lib/promo/stats'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,7 +71,7 @@ export async function GET() {
     include: { redemptions: { select: { amountOff: true } } },
   })
   const revenue = await prisma.order.findMany({
-    where: { promoCodeId: { in: codes.map((code) => code.id) } },
+    where: { promoCodeId: { in: codes.map((code) => code.id) }, status: PAID_ORDER_STATUS },
     select: { promoCodeId: true, amount: true },
   })
   const revenueByCode = new Map<string, number>()

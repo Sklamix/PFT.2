@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { evaluatePromo, resolveBuyerId, type PromoRecord } from '@/lib/promo/validate'
+import { isPaidOrderStatus } from '@/lib/promo/stats'
 
 const promo: PromoRecord = {
   id: 'p1',
@@ -34,4 +35,11 @@ test('a signed-in buyer keeps their session id (7.1)', async () => {
     throw new Error('should not be called')
   })
   assert.equal(buyerId, 'session-user')
+})
+
+test('stats count only paid orders (7.2)', () => {
+  assert.equal(isPaidOrderStatus('PAID'), true)
+  for (const status of ['PENDING', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUNDED']) {
+    assert.equal(isPaidOrderStatus(status), false)
+  }
 })
