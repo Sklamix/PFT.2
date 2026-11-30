@@ -33,7 +33,7 @@ export type PromoReason =
   | 'MIN_TOTAL'
 
 export type PromoResult =
-  | { ok: true; promoId: string; code: string; amountOff: number; totalAfter: number }
+  | { ok: true; promoId: string; code: string; amountOff: number; totalAfter: number; appliesToBackup: boolean }
   | {
       ok: false
       reason: PromoReason
@@ -103,7 +103,7 @@ export function evaluatePromo(
   // Never allow a free order: providers reject $0 and we never invent a subsidised one.
   if (totalAfter < 1) return { ok: false, reason: 'MIN_TOTAL' }
 
-  return { ok: true, promoId: promo.id, code: promo.code, amountOff, totalAfter }
+  return { ok: true, promoId: promo.id, code: promo.code, amountOff, totalAfter, appliesToBackup: promo.appliesToBackup }
 }
 
 /** Database-backed lookup used by checkout and the preview route. Writes nothing. */

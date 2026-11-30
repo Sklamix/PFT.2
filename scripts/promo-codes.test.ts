@@ -23,7 +23,21 @@ const base: PromoRecord = {
 
 test('valid code discounts the full amount', () => {
   const result = evaluatePromo(base, ctx, 43)
-  assert.deepEqual(result, { ok: true, promoId: 'p1', code: 'PFT-LAUNCH', amountOff: 4.3, totalAfter: 38.7 })
+  assert.deepEqual(result, { ok: true, promoId: 'p1', code: 'PFT-LAUNCH', amountOff: 4.3, totalAfter: 38.7, appliesToBackup: true })
+})
+
+test('a code that excludes the backup discounts only the challenge fee', () => {
+  const result = evaluatePromo(
+    { ...base, appliesToBackup: false },
+    { ...ctx, backupAmount: 54.5 },
+    163.5,
+  )
+  assert.equal(result.ok, true)
+  if (result.ok) {
+    assert.equal(result.amountOff, 10.9)
+    assert.equal(result.totalAfter, 152.6)
+    assert.equal(result.appliesToBackup, false)
+  }
 })
 
 test('fixed discount subtracts its exact USD value', () => {

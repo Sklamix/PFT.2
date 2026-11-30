@@ -59,5 +59,9 @@ export async function POST(request: Request) {
       { status: 400 },
     )
   }
-  return NextResponse.json({ amountOff: result.amountOff, totalAfter: result.totalAfter })
+  return NextResponse.json({
+    amountOff: result.amountOff,
+    totalAfter: result.totalAfter,
+    appliesToBackup: result.appliesToBackup,
+  })
 }
