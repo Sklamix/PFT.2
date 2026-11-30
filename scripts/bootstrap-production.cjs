@@ -90,6 +90,7 @@ const ALLOWED_SQL_FILES = [
   'ai-support-idempotency.sql',
   'observability-schema.sql',
   'promo-codes.sql',
+  'terminal-password-cipher.sql',
 ]
 
 /**

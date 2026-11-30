@@ -180,6 +180,13 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
   const [resetMessage, setResetMessage] = useState<string | null>(null)
   const [resetError, setResetError] = useState<string | null>(null)
   const [traderEmail, setTraderEmail] = useState('')
+  const [reveal, setReveal] = useState<
+    | { phase: 'idle' }
+    | { phase: 'shown'; password: string }
+    | { phase: 'unavailable'; reason: 'legacy' | 'not_configured' | 'unreadable' }
+  >({ phase: 'idle' })
+  const [revealing, setRevealing] = useState(false)
+  const [revealError, setRevealError] = useState<string | null>(null)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -198,8 +205,39 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
     return () => controller.abort()
   }, [])
 
-  async function resetPassword() {
-    if (resetStep !== 'confirm' || resetting) return
+  async function showPassword() {
+    if (revealing) return
+    setRevealing(true)
+    setRevealError(null)
+    try {
+      const response = await fetch(`/api/accounts/${encodeURIComponent(account.id)}/terminal-password`, {
+        cache: 'no-store',
+      })
+      const body = (await response.json().catch(() => null)) as {
+        available?: boolean
+        password?: string
+        reason?: 'legacy' | 'not_configured' | 'unreadable'
+        error?: string
+      } | null
+      if (!response.ok) {
+        setRevealError(body?.error ?? 'Unable to load the trading password.')
+        return
+      }
+      if (body?.available && typeof body.password === 'string') {
+        setReveal({ phase: 'shown', password: body.password })
+      } else {
+        setReveal({ phase: 'unavailable', reason: body?.reason ?? 'legacy' })
+      }
+    } catch {
+      setRevealError('Network error. Try again.')
+    } finally {
+      setRevealing(false)
+    }
+  }
+
+  async function resetPassword(force = false) {
+    if (!force && resetStep !== 'confirm') return
+    if (resetting) return
     setResetting(true)
     setResetError(null)
     setResetMessage(null)
@@ -214,6 +252,7 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
       }
       setResetMessage(`New password sent to ${traderEmail || 'your email'}`)
       setResetStep('idle')
+      setReveal({ phase: 'idle' })
     } catch {
       setResetError('Network error. Try again.')
     } finally {
@@ -249,10 +288,45 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
               </dd>
             </div>
           ))}
+          <div className="flex items-center justify-between gap-3 border-b border-slate-800/60 pb-2">
+            <dt className="text-[#94A3B8]">Terminal password</dt>
+            <dd>
+              {reveal.phase === 'shown' ? (
+                <CopyValue value={reveal.password} label="Terminal password" />
+              ) : reveal.phase === 'unavailable' ? (
+                <span className="font-mono text-xs text-muted-foreground">Not stored</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void showPassword()}
+                  disabled={revealing}
+                  className="rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-200 hover:border-primary/50 disabled:opacity-50"
+                >
+                  {revealing ? 'Loading…' : 'Show'}
+                </button>
+              )}
+            </dd>
+          </div>
         </dl>
+        {reveal.phase === 'unavailable' ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-[11px] leading-relaxed text-[#94A3B8]">
+              This account was created before password storage. Rotate it to get a new one by email.
+            </p>
+            <button
+              type="button"
+              disabled={resetting}
+              onClick={() => void resetPassword(true)}
+              className="rounded-md border border-primary/50 px-2 py-1 text-xs text-primary hover:bg-primary/10 disabled:opacity-50"
+            >
+              Rotate &amp; email
+            </button>
+          </div>
+        ) : null}
+        {revealError ? <p role="alert" className="mt-2 text-xs text-red-400">{revealError}</p> : null}
         <p className="mt-4 text-[11px] leading-relaxed text-[#94A3B8]">
-          Sign in to the PFT Terminal app with this login, server and the trading password from your welcome email.
-          It is not your PFT account password — we never store or display it.
+          Sign in to the PFT Terminal app with this login, server and the trading password shown above or sent by email.
+          It is not your PFT account password.
         </p>
         <div className="mt-3 border-t border-slate-800/60 pt-3">
           <button

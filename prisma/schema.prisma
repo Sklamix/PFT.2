@@ -1641,6 +1641,9 @@ model TerminalCredential {
   accountId       String          @unique
   account         TradingAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   passwordHash    String
+  /** Reversible copy for "show password" — sealed with TERMINAL_SECRET_KEY (AES-256-GCM). */
+  passwordCipher     String?
+  passwordKeyVersion Int             @default(1)
   passwordVersion Int             @default(1)
   issuedAt        DateTime        @default(now())
   issuedById      String?

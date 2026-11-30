@@ -4,11 +4,26 @@ import { sendTradingPasswordEmail } from '@/lib/email/account-credentials'
 import { prisma } from '@/lib/prisma'
 import { authorizeAccount } from '@/lib/trader/guard'
 import { isRateLimited } from '@/lib/trader/rate-limit'
-import { rotateTerminalCredential } from '@/lib/trader/terminal-password-repo'
+import { revealTerminalPassword, rotateTerminalCredential } from '@/lib/trader/terminal-password-repo'
 
 export const dynamic = 'force-dynamic'
 
 const MINUTE = 60_000
+
+/** Reveals the sealed password once, on explicit user action only. */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const { session, error } = await authorizeAccount(id)
+  if (error) return error
+  if (!session) return NextResponse.json({ error: 'Sign in to continue' }, { status: 401 })
+
+  if (await isRateLimited(`tpwd-read:${id}`, 20, MINUTE)) {
+    return NextResponse.json({ error: 'Too many attempts. Try again in a minute.' }, { status: 429 })
+  }
+
+  const reveal = await revealTerminalPassword(id)
+  return NextResponse.json(reveal, { headers: { 'Cache-Control': 'no-store' } })
+}
 
 /** Reissues the trading password for the trader's own account and emails it once. */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {

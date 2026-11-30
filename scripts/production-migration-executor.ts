@@ -634,6 +634,13 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       columnExists('Order', 'discountAmount'),
     ],
   },
+  {
+    file: 'terminal-password-cipher.sql',
+    postconditions: [
+      columnExists('TerminalCredential', 'passwordCipher'),
+      columnExists('TerminalCredential', 'passwordKeyVersion'),
+    ],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

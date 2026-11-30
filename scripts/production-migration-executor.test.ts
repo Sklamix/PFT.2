@@ -57,6 +57,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['promo-offers.sql', 'PromoOffer'],
   ['promo-offer-image.sql', 'ADD COLUMN IF NOT EXISTS "imageBytes"'],
   ['promo-codes.sql', 'CREATE TABLE IF NOT EXISTS "PromoCode"'],
+  ['terminal-password-cipher.sql', 'ADD COLUMN IF NOT EXISTS "passwordCipher"'],
   ['commission-backfill.sql', 'SET "commissionConfigured" = true'],
   ['btcusd-instrument.sql', "'inst-btcusd'"],
 ]
@@ -95,6 +96,7 @@ function conditionOwner(sql: string): string | null {
     sql.includes('discountAmount')
   )
     return 'promo-codes.sql'
+  if (sql.includes('passwordCipher') || sql.includes('passwordKeyVersion')) return 'terminal-password-cipher.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // Data-only migrations: their conditions read rows, so they can only hold
   // after that migration's own body has run. Both must be matched before the
@@ -295,6 +297,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'promo-offers.sql',
       'promo-offer-image.sql',
       'promo-codes.sql',
+      'terminal-password-cipher.sql',
     ],
   )
   for (const migration of PRODUCTION_MIGRATIONS) {
