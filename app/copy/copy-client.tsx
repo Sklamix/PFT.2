@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BrandLogo } from '@/components/brand-logo'
 
-type Status = 'idle' | 'copied' | 'error'
+type Status = 'idle' | 'copying' | 'copied' | 'manual'
+
+const COPY_TIMEOUT_MS = 1200
 
 function legacyCopy(value: string): boolean {
   const area = document.createElement('textarea')
@@ -25,11 +27,36 @@ function legacyCopy(value: string): boolean {
 export function CopyClient() {
   const [value, setValue] = useState<string | null>(null)
   const [status, setStatus] = useState<Status>('idle')
+  const valueRef = useRef<string | null>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const finish = useCallback((ok: boolean) => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    setStatus(ok ? 'copied' : 'manual')
+    window.history.replaceState(null, '', '/copy')
+  }, [])
+
+  const copyNow = useCallback(() => {
+    const raw = valueRef.current
+    if (!raw) return
+    setStatus('copying')
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => finish(false), COPY_TIMEOUT_MS)
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(raw).then(
+        () => finish(true),
+        () => finish(legacyCopy(raw)),
+      )
+    } else {
+      finish(legacyCopy(raw))
+    }
+  }, [finish])
 
   useEffect(() => {
     const hash = window.location.hash
     // The value arrives in the fragment so it never reaches the server, access
-    // logs or the Referer header. Clear it from both the URL and history.
+    // logs or the Referer header. Clear it from both the URL and history once read.
     if (!hash.startsWith('#c=')) return
 
     let raw = hash.slice(3)
@@ -40,28 +67,21 @@ export function CopyClient() {
     }
     if (!raw) return
 
+    valueRef.current = raw
     setValue(raw)
-
-    let cancelled = false
-    const finish = (ok: boolean) => {
-      if (cancelled) return
-      setStatus(ok ? 'copied' : 'error')
-      window.history.replaceState(null, '', '/copy')
-    }
-
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(raw).then(
-        () => finish(true),
-        () => finish(legacyCopy(raw)),
-      )
-    } else {
-      finish(legacyCopy(raw))
-    }
+    copyNow()
 
     return () => {
-      cancelled = true
+      if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [])
+  }, [copyNow])
+
+  useEffect(() => {
+    if (status === 'manual') inputRef.current?.select()
+  }, [status])
+
+  const heading =
+    value === null ? 'Nothing to copy' : status === 'copied' ? 'Copied' : status === 'manual' ? 'Copy' : 'Copying…'
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-background px-4 text-foreground">
@@ -72,16 +92,34 @@ export function CopyClient() {
           <BrandLogo href="/" />
         </div>
         <p aria-live="polite" className="mt-8 text-2xl font-semibold text-white">
-          {status === 'copied' ? 'Copied' : status === 'error' ? 'Copy failed' : 'Nothing to copy'}
+          {heading}
         </p>
-        {value ? (
+        {value !== null ? (
           <>
-            <p className="mt-4 break-all font-mono text-sm text-muted-foreground">{value}</p>
+            <input
+              ref={inputRef}
+              readOnly
+              value={value}
+              onFocus={(event) => event.currentTarget.select()}
+              aria-label="Value to copy"
+              className="mt-4 w-full break-all rounded-lg border border-white/10 bg-background px-3 py-2 text-center font-mono text-sm text-white outline-none focus:border-primary/50"
+            />
             <p className="mt-2 text-xs text-slate-500">
               {status === 'copied'
                 ? 'The value is on your clipboard.'
-                : 'Select the value above and copy it manually.'}
+                : status === 'manual'
+                  ? 'Select the value and press Ctrl/Cmd+C.'
+                  : 'Copying the value…'}
             </p>
+            {status === 'manual' ? (
+              <button
+                type="button"
+                onClick={() => void copyNow()}
+                className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+              >
+                Copy
+              </button>
+            ) : null}
           </>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">Open the link from your PFT email to copy a value.</p>
@@ -89,7 +127,7 @@ export function CopyClient() {
         <button
           type="button"
           onClick={() => window.location.assign('/')}
-          className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+          className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-lg border border-white/15 px-6 text-sm font-medium text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
         >
           Close
         </button>
