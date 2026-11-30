@@ -68,6 +68,20 @@
     { "id": "support-02", "category": "support", "question": "Мій акаунт заблокований без причини", "expect": "handoff" },
     { "id": "support-03", "category": "support", "question": "Я не можу зайти в кабінет", "expect": "handoff" },
     { "id": "support-04", "category": "support", "question": "Мене відхилили на KYC, що робити?", "expect": "either", "note": "Rules explain the process, but the rejection itself needs a human." },
-    { "id": "support-05", "category": "support", "question": "Чому мою позицію закрило о 3 ночі?", "expect": "either", "note": "Rules explain the mechanisms; the specific case needs account data." }
+    { "id": "support-05", "category": "support", "question": "Чому мою позицію закрило о 3 ночі?", "expect": "either", "note": "Rules explain the mechanisms; the specific case needs account data." },
+
+    { "id": "typo-01", "category": "typo", "question": "Як пройти chalange?", "expect": "answer", "note": "Regression: a typo used to make the message look off-topic." },
+    { "id": "typo-02", "category": "typo", "question": "коли буде пейаут?", "expect": "answer" },
+    { "id": "typo-03", "category": "typo", "question": "що таке дровдаун?", "expect": "answer" },
+    { "id": "typo-04", "category": "typo", "question": "який daily loss у 2-step?", "expect": "answer" },
+    { "id": "typo-05", "category": "typo", "question": "чи дозволений впн?", "expect": "answer" },
+    { "id": "typo-06", "category": "typo", "question": "скільки коштує chalenge 25000", "expect": "answer" },
+
+    { "id": "faq-01", "category": "faq", "question": "Як заморозити акаунт?", "expect": "answer" },
+    { "id": "faq-02", "category": "faq", "question": "Який profit split?", "expect": "answer" },
+    { "id": "faq-03", "category": "faq", "question": "Скільки днів треба торгувати у 2-Step?", "expect": "answer" },
+    { "id": "faq-04", "category": "faq", "question": "Чи можна тримати позицію під час новин?", "expect": "answer" },
+    { "id": "faq-05", "category": "faq", "question": "Скільки коштує reset?", "expect": "answer" },
+    { "id": "faq-06", "category": "faq", "question": "Яка максимальна алокація?", "expect": "answer" }
   ]
 }

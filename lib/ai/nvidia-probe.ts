@@ -133,7 +133,11 @@ export async function probeNvidia(deps: NvidiaProbeDeps = {}): Promise<NvidiaPro
         category: null,
         resolved: null,
         error: {
-          category: malformed ? 'malformed_response' : error.reason,
+          // Newer provider errors include invalid_json_object, which is a
+          // malformed response for the probe's public category vocabulary.
+          category: malformed || error.reason === 'invalid_json_object'
+            ? 'malformed_response'
+            : (error.reason as ProbeErrorCategory),
           status: error.status ?? httpStatus,
         },
       })

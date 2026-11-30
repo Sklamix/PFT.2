@@ -10,6 +10,7 @@
  * Cyrillic", so a Russian "Привет" got a Ukrainian answer and a Spanish "hola"
  * got an English one.
  */
+import { correctToken } from './vocabulary'
 
 export type ReplyLanguage = 'uk' | 'ru' | 'en' | 'es'
 
@@ -53,9 +54,13 @@ const SMALL_TALK_VOCAB = new Set([
   // greetings
   'привіт', 'привет', 'вітаю', 'здравствуйте', 'хай', 'добрий', 'доброго', 'добрый', 'день', 'вечір', 'вечер',
   'ранок', 'hello', 'hi', 'hey', 'hola', 'buenas', 'доброе', 'утро',
+  // greetings as traders actually type them: a typo must not turn a hello into
+  // "this is outside my scope" (the message would otherwise look off-topic)
+  'привт', 'привєт', 'прив', 'превет', 'здраствуйте',
   // thanks and acknowledgements
   'дякую', 'спасибі', 'спасибо', 'thanks', 'thank', 'you', 'gracias', 'ок', 'ok', 'окей', 'okay', 'добре',
   'зрозуміло', 'понятно', 'хорошо', 'vale', 'perfecto', 'entendido', 'got', 'it',
+  'дякі', 'дякс', 'спс',
   // small talk about the assistant
   'як', 'ти', 'ви', 'твої', 'твоє', 'твоя', 'справи', 'дела', 'життя', 'нового', 'там', 'у', 'тебе', 'вас',
   'how', 'are', 'is', 'going', 'qué', 'tal', 'cómo', 'estás', 'як справи',
@@ -70,12 +75,24 @@ const SMALL_TALK_MAX_TOKENS = 6
 const IDENTITY_TOKENS = new Set(['хто', 'who', 'бот', 'bot', 'людина', 'human'])
 const CAPABILITY_TOKENS = new Set(['вмієш', 'можеш', 'можешь', 'умеешь', 'робиш', 'can', 'do', 'make', 'what', 'що'])
 
+/**
+ * Lowercase, punctuation-free tokens of a message, with product terms spelled
+ * canonically.
+ *
+ * The correction is what makes every router below typo-tolerant: a message with
+ * "chalange" or "дровдаун" used to contain no recognizable product term, so
+ * `hasPftDomainTerms` said "not a PFT question" and the trader got the canned
+ * "це поза моєю компетенцією" reply instead of an answer. See vocabulary.ts.
+ */
 function normalizeMessage(text: string): string {
   return text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+    .split(' ')
+    .map((token) => (token.length > 0 ? correctToken(token) ?? token : token))
+    .join(' ')
 }
 
 /** True only when the whole message is conversational and carries no request. */

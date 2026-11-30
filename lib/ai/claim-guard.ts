@@ -79,6 +79,13 @@ const NEGATION: RegExp[] = [
   /неможлив/i,
   /недоступн/i,
   /жодн/i,
+  // Russian is a supported answer language, and its negation words share no stem
+  // with the Ukrainian ones: a correct Russian denial ("On-demand payout
+  // отсутствует", "нет ускорения") was read as an affirmative claim.
+  /отсутств/iu,
+  /(?<!\p{L})нет(?!\p{L})/iu,
+  /невозможн/iu,
+  /(?<!\p{L})нельзя(?!\p{L})/iu,
   // "не" + up to three letters + a verb stem: "не надає", "не передбачено", "не вийде".
   /(?<!\p{L})не\s+\p{L}{0,3}(мож|вий|прац|підтрим|передбач|доступ|існу|має|мають|дав|дає|дають|буде|будуть|став|роб|нада|пропон)/iu,
   /(?<![a-z])not(?![a-z])/i,

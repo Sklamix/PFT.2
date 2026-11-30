@@ -12,6 +12,7 @@
  *    cannot survive this check because it must appear verbatim in the rulebook.
  */
 import { getRulebook } from '../rules/rulebook'
+import { normalizeTraderQuery } from './vocabulary'
 
 export type GroundingSection = {
   num: number
@@ -99,8 +100,35 @@ export function normalizeSectionForQuote(markdown: string): string {
 
 const TOKENS_OF_A_QUESTION = /[^\p{L}\p{N}]+/u
 
+/**
+ * Function words. Every one of them appears in nearly every section, so a match
+ * on them adds noise instead of signal: "що таке drawdown?" scored §1, §9, §4,
+ * §5 and §6 equally on "що"/"таке" and pushed the section that actually defines
+ * drawdown out of the five that fit. Dropping them makes the ranking depend on
+ * the words that carry the question.
+ */
+const QUESTION_STOPWORDS = new Set([
+  'а', 'але', 'без', 'був', 'буде', 'було', 'бути', 'в', 'вам', 'вас', 'ви', 'від', 'він', 'вона', 'вони', 'все', 'це', 'цей',
+  'ця', 'ці', 'чи', 'чого', 'чому', 'що', 'щоб', 'як', 'яка', 'яке', 'який', 'які', 'якщо', 'якшо', 'до', 'для', 'де', 'є',
+  'з', 'за', 'і', 'й', 'їх', 'її', 'їм', 'його', 'коли', 'кого', 'крім', 'крізь', 'мене', 'мені', 'мій', 'моя', 'моє', 'мої',
+  'ми', 'на', 'над', 'нам', 'нас', 'не', 'ні', 'ніж', 'о', 'об', 'от', 'по', 'під', 'після', 'по', 'при', 'про', 'та', 'так',
+  'таке', 'такий', 'там', 'те', 'теж', 'то', 'той', 'тому', 'тут', 'у', 'усе', 'хто', 'це', 'через', 'я', 'мене',
+  'можна', 'можу', 'може', 'треба', 'потрібно', 'хочу', 'маю', 'скажіть', 'підкажіть', 'розкажіть', 'будь', 'ласка',
+  'скільки', 'яким', 'якою', 'яких',
+  // Russian
+  'что', 'это', 'как', 'какой', 'какая', 'какие', 'если', 'или', 'для', 'при', 'про', 'без', 'мне', 'меня', 'мой',
+  'моя', 'мои', 'мы', 'вы', 'они', 'он', 'она', 'там', 'тут', 'тоже', 'тогда', 'можно', 'нужно', 'хочу', 'есть', 'нет',
+  // English
+  'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did', 'can', 'could', 'should',
+  'would', 'will', 'i', 'my', 'me', 'we', 'you', 'your', 'it', 'its', 'this', 'that', 'these', 'those', 'how', 'what',
+  'when', 'why', 'where', 'who', 'which', 'if', 'or', 'and', 'to', 'of', 'in', 'on', 'for', 'with', 'about', 'from',
+  'at', 'by', 'there', 'much', 'many', 'any', 'some', 'please', 'tell', 'explain',
+])
+
 function tokenize(text: string): string[] {
-  const tokens = text.split(TOKENS_OF_A_QUESTION).filter((token) => token.length > 0)
+  const tokens = text
+    .split(TOKENS_OF_A_QUESTION)
+    .filter((token) => token.length > 0 && !QUESTION_STOPWORDS.has(token))
   const unique: string[] = []
   for (const token of tokens) {
     if (!unique.includes(token)) unique.push(token)
@@ -136,7 +164,9 @@ const ALIASES: { sections: number[]; terms: string[] }[] = [
   { sections: [14], terms: ['заборонено', 'hedging', 'cross-account', 'overlap', 'відкривати'] },
   { sections: [15], terms: ['vpn', 'vps', 'країни', 'device'] },
   { sections: [16], terms: ['акаунтів', 'allocation', 'alokatsia', 'ліміту алокації'] },
-  { sections: [17], terms: ['payout', 'виплат', 'виведення', 'withdraw', 'split', 'pending payout'] },
+  // "вивести на криптогаманець" named the topic but matched no alias, so the
+  // question died with `no_matching_rules` before the model was called.
+  { sections: [17], terms: ['payout', 'виплат', 'виведення', 'вивест', 'withdraw', 'split', 'pending payout', 'гаманець', 'криптогаман', 'usdt', 'bank wire'] },
   { sections: [18], terms: ['reset', 'ресет', 'add-on', 'frozen', 'фріз', 'static drawdown', 'fee', 'refund', 'повернен', 'скасуван'] },
   { sections: [19], terms: ['hard breach', 'soft breach', 'cross-account', 'cross account', 'cross-account hedging'] },
   { sections: [20], terms: ['payout review', 'review', 'перевірка', 'попередження'] },
@@ -163,11 +193,24 @@ function aliasTermMatches(term: string, questionTokens: string[], normalizedQues
  * Strict scoring: +3 title-token prefix match, +3 alias match, +1 token in the
  * section markdown. Returns [] when nothing matches (a valid "no facts" answer).
  */
-export function selectSections(question: string, options: { maxSections?: number; maxChars?: number } = {}): GroundingSection[] {
+export function selectSections(
+  question: string,
+  options: { maxSections?: number; maxChars?: number; preferSections?: number[] } = {},
+): GroundingSection[] {
   const maxSections = options.maxSections ?? MAX_SECTIONS
   const maxChars = options.maxChars ?? MAX_SECTION_CHARS
+  /**
+   * The FAQ index knows which section answers a recognised question even when
+   * the wording is vague ("скільки коштує" carries no rulebook keyword). Such
+   * sections are boosted, not substituted: every other match still competes for
+   * the remaining slots, so the boost cannot hide a relevant rule.
+   */
+  const preferred = new Set(options.preferSections ?? [])
 
-  const normalized = normalizeForMatch(question)
+  // The query is spell-corrected first: "chalange" and "дровдаун" must reach the
+  // same section as "challenge" and "drawdown", otherwise a typo silently turns
+  // an answerable question into "nothing matches".
+  const normalized = normalizeForMatch(normalizeTraderQuery(question))
   const tokens = tokenize(normalized)
 
   const sections = getRulebook().sections.map((section) => ({
@@ -180,7 +223,7 @@ export function selectSections(question: string, options: { maxSections?: number
   const scored = sections.map((section) => {
     const titlePrefixes = new Set(sectionTokens(section).map((token) => token.slice(0, 4)))
     const normalizedMarkdown = normalizeForMatch(section.markdown)
-    let score = 0
+    let score = preferred.has(section.num) ? 100 : 0
     for (const token of tokens) {
       if (titlePrefixes.has(token.slice(0, 4))) score += 3
       if (ALIASES.some((alias) => alias.sections.includes(section.num) && alias.terms.some((term) => aliasTermMatches(term, tokens, normalized)))) score += 3
@@ -222,6 +265,27 @@ export function selectSections(question: string, options: { maxSections?: number
 
 function verdictWith(failures: CitationFailure[]): CitationVerdict {
   return failures.length === 0 ? { ok: true } : { ok: false, failures }
+}
+
+/**
+ * Adds rulebook sections by number to a retrieval result.
+ *
+ * The FAQ index knows which section answers a recognised question, but a
+ * boosted section can still lose a slot to a higher-scoring one. If the
+ * fallback then cites a section the request never contained, the citation gate
+ * rejects a correct answer with `unknown_section` and the trader gets a handoff
+ * for a question the rules do answer.
+ */
+export function includeSections(base: GroundingSection[], extra: number[]): GroundingSection[] {
+  if (extra.length === 0) return base
+  const wanted = new Set(extra)
+  const result = [...base]
+  for (const section of getRulebook().sections) {
+    if (!wanted.has(section.num)) continue
+    if (result.some((existing) => existing.num === section.num)) continue
+    result.push({ num: section.num, title: section.title, markdown: section.markdown, kind: 'rule' })
+  }
+  return result
 }
 
 /**

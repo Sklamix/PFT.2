@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { addTraderMessage, createTicket } from '@/lib/support/service'
 import type { SupportBrief } from '@/lib/support/brief'
 import { SUPPORT_SYSTEM_INSTRUCTIONS, buildPftKnowledge, citableSections, RULES_SOURCE_VERSION } from './pft-knowledge'
-import { coerceSectionNumber, repairCitations, resolveCitationIds, selectSections, verifyCitations } from './grounding'
+import { coerceSectionNumber, includeSections, repairCitations, resolveCitationIds, selectSections, verifyCitations } from './grounding'
 import { findForbiddenClaims } from './claim-guard'
 import {
   calmReply,
@@ -18,7 +18,8 @@ import {
   socialReply,
 } from './language'
 import { AiUnavailableError, type AssistantGenerator, type AssistantResult, type ChatTurn } from './gemini'
-import { generateAssistant } from './provider'
+import { generateAssistant, resolveProvider } from './provider'
+import { MAX_SECTION_CHARS } from './grounding'
 import {
   prismaAiSupportIdempotencyStore,
   runIdempotentRequest,
@@ -26,6 +27,8 @@ import {
   type IdempotencyStore,
 } from './request-idempotency'
 import { loadSupportPricing } from './support-pricing'
+import { normalizeTraderQuery } from './vocabulary'
+import { faqAnswer, matchFaq, pricingAnswer } from './faq'
 
 export type Handoff = { publicId: string; subject: string; reused: boolean }
 
@@ -45,6 +48,8 @@ export type SupportChatResult = {
   citations: { section: number; quote: string }[]
   /** Why the answer was not grounded: grounded | ungrounded | forbidden | no_matching_rules */
   grounding: 'grounded' | 'ungrounded' | 'forbidden' | 'no_matching_rules'
+  /** Provider that actually produced the answer, when an AI call was made. */
+  provider?: string | null
   /**
    * The rejected answer, kept for the admin audit only. It is stripped from the
    * trader response (app/api/support/ai/chat/route.ts) and is never shown to the
@@ -72,6 +77,16 @@ function readStringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === 'string' && item.length > 0).slice(0, 8)
 }
 
+/**
+ * The provider is optional metadata. Omitting the key entirely for old cache
+ * entries keeps a replayed result deep-equal to the original one.
+ */
+function readProvider(record: Record<string, unknown>): { provider?: string | null } {
+  if (typeof record.provider === 'string') return { provider: record.provider }
+  if (record.provider === null) return { provider: null }
+  return {}
+}
+
 export function readSupportChatResult(value: unknown): SupportChatResult | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const record = value as Record<string, unknown>
@@ -97,6 +112,7 @@ export function readSupportChatResult(value: unknown): SupportChatResult | null 
       citations: readCitations(record.citations),
       grounding: readGrounding(record.grounding) ?? 'grounded',
       reviewAnswer: readReviewAnswer(record),
+      ...readProvider(record),
     }
   }
   if (record.answer !== null || typeof record.handoffReason !== 'string') return null
@@ -113,6 +129,7 @@ export function readSupportChatResult(value: unknown): SupportChatResult | null 
       citations: [],
       grounding: readGrounding(record.grounding) ?? 'ungrounded',
       reviewAnswer: readReviewAnswer(record),
+      ...readProvider(record),
     }
   }
 
@@ -138,6 +155,7 @@ export function readSupportChatResult(value: unknown): SupportChatResult | null 
     citations: [],
     grounding: readGrounding(record.grounding) ?? 'ungrounded',
     reviewAnswer: readReviewAnswer(record),
+    ...readProvider(record),
   }
 }
 
@@ -405,15 +423,66 @@ async function handleSupportChatOnce(
   const pricing = await dependencies.loadPricing()
   // Follow-ups ("and what about yesterday?") carry no topic of their own, so the
   // previous user turn joins the retrieval query (spec: 3.3).
-  const previousUserTurn = [...input.history].reverse().find((turn) => turn.role === 'user')?.content ?? ''
-  const sections = selectSections(`${previousUserTurn}\n${input.message}`)
+  // Spelling is normalised before any router sees the message. Without this a
+  // single typo ("chalange", "дровдаун", "пейаут") removed every product term,
+  // the message was dismissed as off-topic, and the model never saw it.
+  const query = normalizeTraderQuery(input.message)
+  const previousUserTurn = normalizeTraderQuery(
+    [...input.history].reverse().find((turn) => turn.role === 'user')?.content ?? '',
+  )
+  // A confirmed handoff must not be second-guessed by the FAQ index.
+  const faq = input.forceHandoff ? null : matchFaq(query)
+  const sections = includeSections(
+    selectSections(`${previousUserTurn}\n${query}`, { preferSections: faq?.entry.sections, maxChars: resolveProvider() === 'groq' ? 6_000 : MAX_SECTION_CHARS }),
+    // The sections the FAQ answers from must be present, otherwise its own
+    // fallback would cite a section this request never carried.
+    faq?.entry.sections ?? [],
+  )
   // The model must be able to cite everything it is shown: the rulebook hits, the
   // §0 surface block (the only place that says "there is no Freeze button") and the
   // §-1 pricing block. Verifying against the rulebook hits alone rejects the two
   // blocks that answer interface and price questions.
   const citable = citableSections(sections, pricing)
-  const knowledge = buildPftKnowledge({ pricing, sections })
+  const knowledge = buildPftKnowledge({
+    pricing,
+    sections,
+    faqHint: faq
+      ? `The trader is asking "${faq.entry.asks[0] ?? faq.entry.intent}". Intent: ${faq.entry.intent}. This is one of the most common PFT questions. Answer it directly from the sections above.`
+      : undefined,
+  })
   const generate = input.generate ?? generateAssistant
+
+  /**
+   * A recognised question still gets a checked answer when the model cannot
+   * produce one. The text is the FAQ fallback, but it only ships after the same
+   * citation gate and claim guard a model draft has to pass.
+   */
+  const faqFallback = (): SupportChatResult | null => {
+    if (!faq) return null
+    const lang = detectLanguage(input.message)
+    // A price question is answered from the live rows, never from prose.
+    const priced = faq.entry.pricing ? pricingAnswer(pricing, input.message, lang) : null
+    const resolved = priced ?? faqAnswer(faq.entry, lang, citable)
+    if (!resolved) return null
+    console.info('[pft ai]', JSON.stringify({
+      event: 'ai_faq_fallback',
+      id: faq.entry.id,
+      score: Number(faq.score.toFixed(2)),
+      requestId: requestCorrelationId(input.request),
+    }))
+    return {
+      answer: resolved.answer,
+      steps: [],
+      details: 'details' in resolved && Array.isArray(resolved.details) ? resolved.details : [],
+      handoff: null,
+      handoffReason: null,
+      suggestedHandoff: false,
+      suggestedCategory: null,
+      citations: resolved.citations,
+      grounding: 'grounded',
+      reviewAnswer: null,
+    }
+  }
 
   // Conversational messages are answered here, before retrieval and before the
   // model. The check must not depend on `sections.length === 0`: retrieval matches
@@ -421,7 +490,7 @@ async function handleSupportChatOnce(
   // and §6 attached, the model had no rule to apply, and the trader got an
   // "assistant unavailable" handoff for a friendly hello.
   if (!input.forceHandoff) {
-    const smallTalk = socialReply(input.message)
+    const smallTalk = socialReply(query)
     if (smallTalk) {
       return {
         answer: smallTalk,
@@ -455,7 +524,7 @@ async function handleSupportChatOnce(
     // case, not a rules question: no rule can say what happened to this account.
     // The prompt asks the model to hand these off and it kept answering with the
     // general rule, which is the worst reply for someone waiting for money.
-    if (isPersonalCase(input.message)) {
+    if (isPersonalCase(query)) {
       return {
         answer: null,
         handoff: null,
@@ -471,7 +540,7 @@ async function handleSupportChatOnce(
     // Checked before retrieval on purpose — retrieval matches stopwords like
     // "як" and would attach rule sections to a question that has nothing to do
     // with the platform, which is what pushed the model into a handoff.
-    if (isOffTopic(input.message) && !isAbusive(input.message)) {
+    if (isOffTopic(query) && !isAbusive(input.message)) {
       return {
         answer: offTopicReply(detectLanguage(input.message)),
         handoff: null,
@@ -485,13 +554,13 @@ async function handleSupportChatOnce(
     }
   }
 
-  if (!input.forceHandoff && sections.length === 0) {
+  if (!input.forceHandoff && sections.length === 0 && !faq) {
     // Nothing in the rulebook matches and it is not small talk. An off-topic
     // question ("what's the weather?") gets a polite scope answer: a human agent
     // cannot answer it either, so escalating only burns the trader's time. Only a
     // message that talks about the product — but in a way the rules do not cover
     // — is a real case for a human.
-    if (!hasPftDomainTerms(input.message) && !isAbusive(input.message)) {
+    if (!hasPftDomainTerms(query) && !isAbusive(input.message)) {
       return {
         answer: offTopicReply(detectLanguage(input.message)),
         handoff: null,
@@ -538,13 +607,16 @@ async function handleSupportChatOnce(
     }
 
     const startedAt = Date.now()
+    let usedProvider: string | null = null
     try {
-      let evaluation = evaluate(await generate({
+      const generated = await generate({
         systemInstruction: SUPPORT_SYSTEM_INSTRUCTIONS,
         knowledge,
         history: input.history,
         message: input.message,
-      }))
+      })
+      usedProvider = generated.provider ?? resolveProvider()
+      let evaluation = evaluate(generated)
 
       // Redrafts when the only problem is how the model retyped a quotation: a
       // correct answer with a paraphrased quote used to become a handoff. The
@@ -587,6 +659,11 @@ async function handleSupportChatOnce(
           claimHits: claims.map((claim) => claim.id),
         })
         if (!verdict.ok || claims.length > 0) {
+          // A draft can be rejected for the wording of one quote while the FAQ
+          // entry answers the same question from verified source lines. Use it
+          // before offering a human; a checked answer beats a handoff.
+          const fallback = faqFallback()
+          if (fallback) return fallback
           return {
             answer: null,
             handoff: null,
@@ -596,6 +673,7 @@ async function handleSupportChatOnce(
             citations: [],
             grounding,
             reviewAnswer: result.answer,
+            provider: usedProvider,
           }
         }
         return {
@@ -609,6 +687,7 @@ async function handleSupportChatOnce(
           citations,
           grounding,
           reviewAnswer: null,
+          provider: usedProvider,
         }
       }
       category = result.category
@@ -616,10 +695,13 @@ async function handleSupportChatOnce(
     } catch (error) {
       logAiFailure(error, input.request)
       reason = error instanceof AiUnavailableError ? error.reason : 'ai_unavailable'
+      if (error instanceof AiUnavailableError && error.provider) usedProvider = error.provider
     }
     // Offer the transfer; the ticket is created only when the trader confirms.
     // The model's category rides along so the confirmation does not lose it.
-    return { answer: null, handoff: null, handoffReason: reason, suggestedHandoff: true, suggestedCategory: category, citations: [], grounding: 'ungrounded', reviewAnswer: null }
+    const fallback = faqFallback()
+    if (fallback) return fallback
+    return { answer: null, handoff: null, handoffReason: reason, suggestedHandoff: true, suggestedCategory: category, citations: [], grounding: 'ungrounded', reviewAnswer: null, provider: usedProvider }
   }
 
   const finalReason = reason ?? 'not_covered_by_rules'

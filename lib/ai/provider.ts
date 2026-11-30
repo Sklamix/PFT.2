@@ -1,7 +1,9 @@
 import { generateWithGemini, type AssistantGenerator, type AssistantResult } from './gemini'
+import { generateWithGroq } from './groq'
 import { generateWithNvidia } from './nvidia'
 import type { AiProvider } from './errors'
-import { createAssistantProvider } from './provider-reliability'
+import { AiUnavailableError } from './errors'
+import { createAssistantProvider, isFailoverReason } from './provider-reliability'
 import { parseAgentReply, STAFF_JSON_CONTRACT } from './agent-reply'
 
 export type { AiProvider }
@@ -9,46 +11,75 @@ export type { AiProvider }
 /**
  * Provider selection.
  *
- * 1. `AI_PROVIDER=gemini|nvidia` is explicit and always wins.
- * 2. Otherwise NVIDIA is used when its key is configured (staging/preview),
- *    and Gemini is the fallback.
+ * 1. `AI_PROVIDER=gemini|groq|nvidia` is explicit and always wins.
+ * 2. Otherwise Groq is used when its key is configured, then NVIDIA, then Gemini.
  *
- * Step 2 matters for production: `NVIDIA_API_KEY` exists only in Preview, so
- * production keeps using Gemini until the variable is added there on purpose.
- * Rolling back is therefore an environment change, never a code change.
+ * Groq takes priority over NVIDIA when both keys are present so the free
+ * provider can be exercised in staging/preview; production keeps using Gemini
+ * until a key is added there on purpose. Rolling back is therefore an
+ * environment change, never a code change.
  */
 export type AiEnv = Record<string, string | undefined>
 
 export function resolveProvider(env: AiEnv = process.env): AiProvider {
   const explicit = env.AI_PROVIDER?.trim().toLowerCase()
-  if (explicit === 'gemini' || explicit === 'nvidia') return explicit
-  return env.NVIDIA_API_KEY?.trim() ? 'nvidia' : 'gemini'
+  if (explicit === 'gemini' || explicit === 'groq' || explicit === 'nvidia') return explicit as AiProvider
+  if (env.GROQ_API_KEY?.trim()) return 'groq'
+  if (env.NVIDIA_API_KEY?.trim()) return 'nvidia'
+  return 'gemini'
 }
 
-const assistantProvider = createAssistantProvider((input) =>
-  resolveProvider() === 'nvidia' ? generateWithNvidia(input) : generateWithGemini(input),
-)
+export function fallbackProviderFor(provider: AiProvider): AiProvider {
+  if (provider === 'gemini') return 'groq'
+  if (provider === 'groq') return 'gemini'
+  return 'gemini'
+}
 
-export const generateAssistant: AssistantGenerator = assistantProvider.generate
-export const getAssistantCircuitState = assistantProvider.getCircuitState
-
-/**
- * Staff-side generator. The desk asks for `{"reply": ...}` and works with a
- * draft, so its parser keeps the model's own words when the reply is not JSON.
- * The trader path is untouched and stays strict.
- */
-const staffProvider = createAssistantProvider((input) => {
-  const parse = (text: string): AssistantResult => ({
-    answer: parseAgentReply(text).reply,
-    resolved: false,
-    category: 'GENERAL',
-    handoffReason: null,
-    citations: [],
-  })
-  return resolveProvider() === 'nvidia'
-    ? generateWithNvidia(input, { parse, contractPrompt: STAFF_JSON_CONTRACT })
-    : generateWithGemini(input, { parse })
+const staffParse = (text: string): AssistantResult => ({
+  answer: parseAgentReply(text).reply,
+  resolved: false,
+  category: 'GENERAL',
+  handoffReason: null,
+  citations: [],
 })
 
-export const generateStaffReply: AssistantGenerator = staffProvider.generate
-export const getStaffCircuitState = staffProvider.getCircuitState
+const assistantWrappers = {
+  gemini: createAssistantProvider((input) => generateWithGemini(input), { provider: 'gemini' }),
+  groq: createAssistantProvider((input) => generateWithGroq(input), { provider: 'groq' }),
+  nvidia: createAssistantProvider((input) => generateWithNvidia(input), { provider: 'nvidia' }),
+}
+
+const staffWrappers = {
+  gemini: createAssistantProvider((input) => generateWithGemini(input, { parse: staffParse }), { provider: 'gemini' }),
+  groq: createAssistantProvider((input) => generateWithGroq(input, { parse: staffParse }), { provider: 'groq' }),
+  nvidia: createAssistantProvider(
+    (input) => generateWithNvidia(input, { parse: staffParse, contractPrompt: STAFF_JSON_CONTRACT }),
+    { provider: 'nvidia' },
+  ),
+}
+
+async function runWithFailover(
+  wrappers: Record<AiProvider, { generate: AssistantGenerator; getCircuitState: () => unknown }>,
+  input: Parameters<AssistantGenerator>[0],
+): Promise<AssistantResult> {
+  const primary = resolveProvider()
+  const fallback = fallbackProviderFor(primary)
+  try {
+    const result = await wrappers[primary].generate(input)
+    if (!result.provider) result.provider = primary
+    return result
+  } catch (error) {
+    if (!(error instanceof AiUnavailableError) || !isFailoverReason(error)) throw error
+    const result = await wrappers[fallback].generate(input)
+    if (!result.provider) result.provider = fallback
+    return result
+  }
+}
+
+export const generateAssistant: AssistantGenerator = (input) => runWithFailover(assistantWrappers, input)
+
+export const getAssistantCircuitState = () => assistantWrappers[resolveProvider()].getCircuitState()
+
+export const generateStaffReply: AssistantGenerator = (input) => runWithFailover(staffWrappers, input)
+
+export const getStaffCircuitState = () => staffWrappers[resolveProvider()].getCircuitState()

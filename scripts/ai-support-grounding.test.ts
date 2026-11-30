@@ -72,7 +72,7 @@ test('a citation by sentence ID passes the gate with the exact source quote', as
   const index = lines.findIndex((line) => line.replace(/^[ \t]*(?:\d{1,3}[.)]|[-*+])[ \t]+/, '').trim().length >= 40)
   assert.ok(index >= 0)
   const id = sentenceId(18, index)
-  const result = await call(okGenerator({ citations: [{ section: 18, quote: id }] }), 'Що таке frozen backup?')
+  const result = await call(okGenerator({ citations: [{ section: 18, quote: id }] }), 'Що таке add-on у межах акаунта?')
   assert.equal(result.answer, 'Frozen backup is a checkout add-on.')
   assert.equal(result.grounding, 'grounded')
   assert.equal(result.citations.length, 1)
@@ -81,7 +81,7 @@ test('a citation by sentence ID passes the gate with the exact source quote', as
 })
 
 test('a resolved answer with an invalid citation is downgraded to a handoff', async () => {
-  const result = await call(okGenerator({ citations: [{ section: 18, quote: 'this sentence does not exist in the rules' }] }), 'Що таке frozen backup?')
+  const result = await call(okGenerator({ citations: [{ section: 18, quote: 'this sentence does not exist in the rules' }] }), 'Що таке add-on у межах акаунта?')
   assert.equal(result.answer, null)
   assert.equal(result.suggestedHandoff, true)
   assert.equal(result.handoffReason, 'ungrounded_answer')
@@ -97,13 +97,13 @@ test('a canonical hallucinated answer is rejected by the claim guard', async () 
 })
 
 test('a resolved answer without citations is downgraded', async () => {
-  const result = await call(okGenerator({ citations: [] }), 'Що таке frozen backup?')
+  const result = await call(okGenerator({ citations: [] }), 'Що таке add-on у межах акаунта?')
   assert.equal(result.answer, null)
   assert.equal(result.handoffReason, 'ungrounded_answer')
 })
 
 test('resolved=false still returns a handoff', async () => {
-  const result = await call(okGenerator({ answer: '', resolved: false, citations: [] }), 'Що таке frozen backup?')
+  const result = await call(okGenerator({ answer: '', resolved: false, citations: [] }), 'Що таке add-on у межах акаунта?')
   assert.equal(result.answer, null)
   assert.equal(result.suggestedHandoff, true)
   assert.equal(result.grounding, 'ungrounded')

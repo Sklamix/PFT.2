@@ -14,7 +14,8 @@
  *   npx tsx scripts/ai-support-batch.ts --category=rules # one category
  *   npx tsx scripts/ai-support-batch.ts --only=rules-21  # one case
  *   npx tsx scripts/ai-support-batch.ts --limit=10       # first N cases
- *   npx tsx scripts/ai-support-batch.ts --table          # print the question table
+ *   npx tsx scripts/ai-support-batch.ts --table          # print the acceptance corpus
+ *   npx tsx scripts/ai-support-batch.ts --faq-table      # print the 100 FAQ questions
  *   npx tsx scripts/ai-support-batch.ts --no-retry       # no retry after a breaker reset
  *   npx tsx scripts/ai-support-batch.ts --report         # write a report even for a short run
  *
@@ -93,6 +94,7 @@ function parseArgs() {
   }
   return {
     table: args.includes('--table'),
+    faqTable: args.includes('--faq-table'),
     noRetry: args.includes('--no-retry'),
     report: args.includes('--report'),
     category: get('category'),
@@ -373,6 +375,12 @@ function buildReport(input: {
 async function main() {
   loadEnv()
   const args = parseArgs()
+  if (args.faqTable) {
+    // The worker's question table: all 100 entries, no provider calls.
+    const { faqTable } = await import('../lib/ai/faq')
+    console.log(faqTable())
+    return
+  }
   const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as { cases: Case[] }
   let cases = fixture.cases
   if (args.category) cases = cases.filter((testCase) => testCase.category === args.category)

@@ -107,7 +107,13 @@ after(() => {
   mock.restoreAll()
 })
 
-const KYC_QUESTION = 'Які документи потрібні для проходження KYC?'
+/**
+ * A KYC question the rulebook genuinely does not answer. "Які документи…" is
+ * no longer suitable here: §21 now lists the documents, so the assistant
+ * answers it from the FAQ index instead of offering a handoff. Processing time
+ * is still absent from the rules, which is what this handoff contract tests.
+ */
+const KYC_QUESTION = 'Скільки днів триває перевірка KYC?'
 const HANDOFF_REASON = 'KYC document requirements are not covered by the PFT facts'
 const INVENTED_DOCUMENTS = /passport|utility bill|proof of address|selfie|id card|bank statement/i
 

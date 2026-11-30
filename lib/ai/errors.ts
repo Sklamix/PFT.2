@@ -10,8 +10,9 @@ export type AiFailure =
   | 'rate_limited'
   | 'timeout'
   | 'unavailable'
+  | 'invalid_json_object'
 
-export type AiProvider = 'gemini' | 'nvidia'
+export type AiProvider = 'gemini' | 'groq' | 'nvidia'
 
 export class AiUnavailableError extends Error {
   reason: AiFailure
@@ -94,6 +95,10 @@ export function classifyGeminiFailure(error: unknown): AiFailure {
  * plain throttling with 429. An invalid or revoked key (401/403) is reported
  * as `missing_key` because the operator action is identical: rotate the key.
  */
+export function classifyGroqFailure(input: { status: number | null; message: string }): AiFailure {
+  return classifyNvidiaFailure(input)
+}
+
 export function classifyNvidiaFailure(input: { status: number | null; message: string }): AiFailure {
   const status = input.status
   const message = input.message.slice(0, 2_000)

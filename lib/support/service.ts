@@ -2,6 +2,7 @@ import { Prisma, type SupportCategory, type SupportPriority, type SupportStatus 
 import { createHash, randomBytes } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { recordActivity } from '@/lib/admin/activity'
+import type { DeskView } from './desk'
 import { notifySupport } from './push'
 import {
   canTransition,
@@ -368,11 +369,43 @@ export async function listStaffTickets(options: {
   category?: SupportCategory
   assignedToId?: string | null
   sort: 'updated' | 'priority'
+  /** Saved view from the desk rail. `mine` needs `viewerId`. */
+  view?: DeskView
+  viewerId?: string
+  /** Free-text search over subject, reference, category and trader identity. */
+  q?: string
 }): Promise<Paginated<TicketSummary & {
   trader: { name: string; email: string }
   assignedTo: { id: string; name: string; email: string } | null
 }>> {
+  const openStatuses: SupportStatus[] = ['OPEN', 'WAITING_FOR_STAFF']
+  const closedStatuses: SupportStatus[] = ['RESOLVED', 'CLOSED']
+
+  const viewWhere: Prisma.SupportTicketWhereInput =
+    options.view === 'needs_reply'
+      ? { status: { in: openStatuses } }
+      : options.view === 'closed'
+        ? { status: { in: closedStatuses } }
+        : options.view === 'unassigned'
+          ? { assignedToId: null, status: { notIn: closedStatuses } }
+          : options.view === 'mine'
+            ? { assignedToId: options.viewerId ?? '__none__', status: { notIn: closedStatuses } }
+            : {}
+
+  const query = options.q?.trim()
+  const searchWhere: Prisma.SupportTicketWhereInput = query
+    ? {
+        OR: [
+          { subject: { contains: query, mode: 'insensitive' } },
+          { publicId: { contains: query, mode: 'insensitive' } },
+          { user: { email: { contains: query, mode: 'insensitive' } } },
+          { user: { name: { contains: query, mode: 'insensitive' } } },
+        ],
+      }
+    : {}
+
   const where: Prisma.SupportTicketWhereInput = {
+    ...viewWhere,
     ...(options.status ? { status: options.status } : {}),
     ...(options.priority ? { priority: options.priority } : {}),
     ...(options.category ? { category: options.category } : {}),
@@ -381,6 +414,7 @@ export async function listStaffTickets(options: {
       : options.assignedToId
         ? { assignedToId: options.assignedToId }
         : {}),
+    ...searchWhere,
   }
 
   const orderBy: Prisma.SupportTicketOrderByWithRelationInput[] =

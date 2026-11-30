@@ -28,6 +28,8 @@ export type AssistantResult = {
   handoffReason: string | null
   /** 1–3 verbatim quotes from the provided sections. Empty when unresolved. */
   citations: Citation[]
+  /** Provider that actually produced this result (set by the provider wrapper). */
+  provider?: string
 }
 
 export type AssistantGenerator = (input: {
@@ -40,7 +42,7 @@ export type AssistantGenerator = (input: {
   attempt?: number
 }) => Promise<AssistantResult>
 
-export const DEFAULT_MODEL = 'gemini-2.5-flash'
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 /**
  * Kept below the client's 20s deadline so the answer still arrives, and below
  * the platform function timeout so the operator handoff can still run. 7s was

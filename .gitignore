@@ -30,6 +30,9 @@ node_modules
 .agents/
 skills-lock.json
 
+# Temporary worker prompt with test API keys (never commit)
+docs/support-free-ai-providers-worker-prompt.md
+
 # Cloudflare worker local secrets
 .dev.vars
 
@@ -50,3 +53,9 @@ graphify-out/
 
 # Rendered email previews (regenerate with `node scripts/email-preview.cjs`)
 .email-preview/
+
+# One-off worker scratch files: probes, seed helpers and copied prompts
+.tmp-seed.ts
+.tmp-cleanup.ts
+s.txt
+tmp-probe/

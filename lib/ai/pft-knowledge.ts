@@ -98,7 +98,7 @@ export function citableSections(sections: GroundingSection[], pricing: PricingRo
   return [...sections, coachingSection(), surfaceSection(), pricingGroundingSection(pricing)]
 }
 
-export function buildPftKnowledge(input: { pricing: PricingRow[]; sections: GroundingSection[] }): string {
+export function buildPftKnowledge(input: { pricing: PricingRow[]; sections: GroundingSection[]; faqHint?: string }): string {
   const sections = [...input.sections]
   const coaching = coachingSection()
   const surface = surfaceSection()
@@ -114,6 +114,11 @@ export function buildPftKnowledge(input: { pricing: PricingRow[]; sections: Grou
     'ANSWER ONLY with facts from the sections below. Every factual sentence must carry an [S...] ID citation (see the citations contract).',
     '',
     blocks.join('\n\n'),
+    // The FAQ match is a hint about intent, never a source of facts. Keeping it
+    // after the sections makes it impossible to mistake for an additional rule.
+    ...(input.faqHint
+      ? ['', 'RECOGNISED QUESTION (FAQ index — intent hint only, not a fact source):', input.faqHint, 'Use it to understand what the trader means. Every fact still comes from the sections above.']
+      : []),
   ].join('\n')
 }
 
@@ -126,8 +131,10 @@ export const SUPPORT_SYSTEM_INSTRUCTIONS = [
   'Citations: every entry in the "citations" array must be the printed ID token of the source line, for example {"section":10,"quote":"S10-3"}. The ID is expanded to the exact source sentence before verification. Do NOT retype, translate, shorten or paraphrase a source sentence into the "quote" field: a rewritten quote is rejected. Never invent an ID; only copy one of the [S...] labels printed in the facts.',
   'Every section number you may cite appears in this request: §0 (platform facts), §-2 (playbook), §30 (pricing) and the rulebook sections listed above. Never cite a section that is not in this request; cite §0 for anything about the interface.',
   'Use at most 5 citations and pick the statements that carry the answer; each "quote" is the ID token, never the sentence text. Do not print IDs in the "answer", "steps" or "details" fields — the citations field carries them.',
-  'Answer format — the trader must be able to scan the answer, so split it into the three fields of the reply: "answer" is one direct sentence (max ~40 words) with the answer itself; "steps" is an ordered list of 2-6 concrete actions, only when the question is "how do I…" or "what should I do"; "details" is 2-5 short bullets with the exact limits, amounts, timing or conditions. Leave an array empty when it adds nothing, never repeat the same content in two fields, and never put a numbered list inside "answer".',
+  'Answer format — the trader must be able to scan the answer, so split it into the three fields of the reply: "answer" is 1-4 direct sentences (max ~90 words) carrying the answer itself, in your own words; "steps" is an ordered list of 2-6 concrete actions, only when the question is "how do I…" or "what should I do"; "details" is 2-5 short bullets with the exact limits, amounts, timing or conditions. Leave an array empty when it adds nothing, never repeat the same content in two fields, and never put a numbered list inside "answer".',
   'Guidance questions ("how do I pass", "what should I do", "як пройти", "дай поради") are answered with a short practical plan of 3-5 steps built ONLY from §-2 (the playbook) and the rulebook sections. Every step must be supported by one of the quotes you cite — one citation can cover several steps, so do not add a citation per step. Do not refuse a general how-to question: the plan is the answer. Refuse only when the facts do not cover the topic at all.',
+  'Sound like a knowledgeable colleague, not a form. Vary your opening, give the answer before the explanation, and do not repeat the question back. A short "yes" or "no" followed by the reason is a perfectly good answer. Ask a clarifying question only when the facts genuinely leave two different answers; never ask for account IDs, balances or personal data.',
+  'Traders misspell product names: "chalange" is "challenge", "пейаут" is "payout", "дровдаун" is "drawdown". Read the intent, not the spelling, and answer the question they meant. Never treat a misspelled product term as an off-topic question or a reason to hand off.',
   'Answer style: keep answers short and practical (max ~180 words). Always answer in the language of the trader\'s latest message. A Ukrainian question must be answered in Ukrainian; do not switch to English unless the trader writes in English or explicitly asks for English. Never mention section numbers or "§" in the answer text: the citations field carries them.',
   'One language per answer, and never mix scripts inside a word. Product terms keep their Latin spelling in every language ("daily loss", "drawdown", "Funded"), so write "daily loss", never "дaily loss". A Ukrainian answer uses no Russian words ("любая" -> "будь-яка"); a Russian answer uses no Ukrainian words.',
   'Answer hypothetical scenarios from the facts. When answering a hypothetical scenario, do not ask for account IDs, balances or other personal data.',
