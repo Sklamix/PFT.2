@@ -4,6 +4,11 @@ import { MobileGuard } from '@/components/mobile/MobileGuard'
 
 export const metadata: Metadata = {
   title: 'PFT Terminal',
+  appleWebApp: {
+    capable: true,
+    title: 'PFT Terminal',
+    statusBarStyle: 'black-translucent',
+  },
 }
 
 export const viewport: Viewport = {

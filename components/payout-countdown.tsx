@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
-const CYCLE_MS = 14 * 24 * 60 * 60 * 1000
+// Payout windows are never closer than 7 days (rulebook payout cycle).
+const CYCLE_MS = 7 * 24 * 60 * 60 * 1000
 const CYCLE_ANCHOR = Date.UTC(2026, 0, 2)
 
 function getRemaining(now: number) {

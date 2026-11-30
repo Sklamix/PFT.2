@@ -7,13 +7,19 @@ import { trackEvent } from '@/lib/analytics/track'
 import { usePublicStats } from '@/lib/stats/use-public-stats'
 import { cn } from '@/lib/utils'
 
-const NAV_LINKS = [
+/**
+ * `wide` marks links that only fit once the header has room for them: six items
+ * plus two buttons wrap onto a second line between 1024 and 1279px. Such links
+ * stay in the mobile menu and appear in the desktop bar from xl up.
+ */
+const NAV_LINKS: ReadonlyArray<{ label: string; href: string; wide?: boolean }> = [
   { label: 'Challenges', href: '#challenges' },
   { label: 'Evaluation Rules', href: '#rules' },
   { label: 'Payouts', href: '#payouts' },
   { label: 'How it works', href: '#how-it-works' },
+  { label: 'Terminal', href: '/terminal', wide: true },
   { label: 'FAQ', href: '#faq' },
-] as const
+]
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
@@ -64,10 +70,10 @@ export function SiteHeader() {
           <nav aria-label="Primary" className="hidden lg:block">
             <ul className="flex items-center gap-1">
               {navLinks.map((link) => (
-                <li key={link.href}>
+                <li key={link.href} className={link.wide ? 'hidden xl:block' : undefined}>
                   <a
                     href={link.href}
-                    className="rounded-full px-3 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
+                    className="whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
                   >
                     {link.label}
                   </a>

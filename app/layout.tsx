@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   description:
     'Get funded with Professional Funded Trader. 1-Step and 2-Step evaluations up to $25,000 per account, 80% profit split, no time limits, and weekly payouts on the PFT terminal.',
   generator: 'v0.app',
+  manifest: '/manifest.webmanifest',
   icons: {
     icon: [
       {

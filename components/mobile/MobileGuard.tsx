@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
 import { AppTabBar } from '@/components/mobile/AppTabBar'
+import { InstallPrompt } from '@/components/mobile/InstallPrompt'
 import { OrderSheet } from '@/components/mobile/OrderSheet'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { useConnection, type ConnectionState } from '@/lib/mobile/useConnection'
@@ -194,6 +195,7 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
           </div>
         )}
         {children}
+        <InstallPrompt />
         <AppTabBar />
         <OrderSheet />
         {toast && (

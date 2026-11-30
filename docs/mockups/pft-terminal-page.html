@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PFT Terminal — макет сторінки</title>
+<style>
+  :root{
+    --bg:#070b16; --deck:#090d16; --surface:#0b1122; --card:#111a2d;
+    --fg:#e7edff; --muted:#8fa3c4; --border:#223052;
+    --primary:#4388ff; --highlight:#55d6e8; --danger:#f43f5e; --warning:#f59e0b;
+    --ok:#34d399;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;overflow-x:hidden}
+  body{
+    margin:0; background:var(--bg); color:var(--fg); overflow-x:hidden;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--highlight);border:1px solid rgba(85,214,232,.25);background:rgba(85,214,232,.07);
+    padding:6px 12px;border-radius:999px;
+  }
+  h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.05}
+  h1{font-size:clamp(38px,5.2vw,68px);font-weight:700}
+  h2{font-size:clamp(28px,3.4vw,44px);font-weight:650}
+  h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
+  p{margin:0;color:var(--muted);line-height:1.65}
+  .lead{font-size:17px;max-width:56ch}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:46px;padding:0 20px;border-radius:10px;font-weight:650;font-size:14px;
+    text-decoration:none;border:1px solid transparent;cursor:pointer;
+  }
+  .btn-primary{background:linear-gradient(180deg,#5b9bff,#3a7bf0);color:#04101f;box-shadow:0 14px 40px -18px rgba(67,136,255,.9)}
+  .btn-ghost{border-color:var(--border);color:var(--fg);background:rgba(17,26,45,.6)}
+  .glow{position:absolute;border-radius:999px;filter:blur(90px);pointer-events:none}
+  section{position:relative;border-bottom:1px solid rgba(255,255,255,.05)}
+
+  /* nav */
+  nav{
+    position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+    background:rgba(7,11,22,.78);border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .nav-in{display:flex;align-items:center;gap:28px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+  .logo .dot{width:26px;height:26px;border-radius:50%;background:
+     radial-gradient(circle at 30% 30%,#8fd3ff,#4388ff 45%,#1b2b52 75%);box-shadow:0 0 22px rgba(67,136,255,.55)}
+  .nav-links{display:flex;gap:22px;margin-left:auto;font-size:13.5px}
+  .nav-links a{color:var(--muted);text-decoration:none}
+  .nav-links a:hover{color:var(--fg)}
+  .nav-cta{height:38px;padding:0 16px;font-size:13px}
+
+  /* hero */
+  .hero{padding:76px 0 84px;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .hero h1{margin:22px 0 20px}
+  .hero h1 em{font-style:normal;color:var(--highlight)}
+  .hero-actions{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+  .hero-meta{display:flex;gap:26px;margin-top:34px;padding-top:22px;border-top:1px solid rgba(255,255,255,.07);flex-wrap:wrap}
+  .hero-meta div{min-width:96px}
+  .hero-meta .k{font-size:20px;font-weight:700}
+  .hero-meta .l{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-top:4px}
+
+  /* phone */
+  .phone{
+    position:relative;width:318px;margin:0 auto;border-radius:44px;padding:10px;
+    background:linear-gradient(160deg,#1a2440,#0a0f1c 55%);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 50px 120px -40px rgba(67,136,255,.5),0 0 0 1px rgba(0,0,0,.6) inset;
+    transform:rotate(-1.6deg);
+  }
+  .phone::after{
+    content:"";position:absolute;inset:-1px;border-radius:44px;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 40%);pointer-events:none;
+    -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
+    -webkit-mask-composite:xor;mask-composite:exclude;padding:1px;
+  }
+  .screen{background:#060a14;border-radius:36px;overflow:hidden;height:614px;display:flex;flex-direction:column;position:relative}
+  .island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:92px;height:24px;border-radius:14px;background:#000;z-index:5}
+  .status{display:flex;justify-content:space-between;padding:14px 22px 6px;font-size:11px;color:#9fb0cf}
+  .ph-head{padding:6px 16px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06)}
+  .ph-title{font-size:15px;font-weight:700}
+  .ph-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .pill{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:999px;border:1px solid rgba(52,211,153,.3);background:rgba(52,211,153,.1);color:#6ee7b7}
+  .ph-price{padding:14px 16px 6px;display:flex;align-items:baseline;gap:10px}
+  .ph-price .big{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .chg{font-size:12px;color:var(--ok)}
+  .ph-chart{margin:4px 8px 0;border-radius:12px;background:linear-gradient(180deg,rgba(67,136,255,.08),transparent);border:1px solid rgba(255,255,255,.05);padding:6px}
+  .ph-rows{padding:10px 16px;display:flex;flex-direction:column;gap:7px}
+  .ph-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .ph-row b{color:var(--fg);font-weight:600}
+  .ph-actions{margin-top:auto;padding:12px 14px 8px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .ph-btn{height:44px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:750;letter-spacing:.02em}
+  .ph-sell{background:rgba(244,63,94,.14);border:1px solid rgba(244,63,94,.4);color:#ff8a9b}
+  .ph-buy{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#6ee7b7}
+  .ph-tabs{display:flex;justify-content:space-around;padding:8px 0 14px;border-top:1px solid rgba(255,255,255,.06);font-size:9.5px;color:#5d6f90}
+  .ph-tabs .on{color:var(--primary)}
+
+  /* section shell */
+  .sec{padding:84px 0}
+  .sec-head{max-width:720px;margin-bottom:44px}
+  .sec-head h2{margin:16px 0 14px}
+
+  /* stat band */
+  .band{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.07);border-radius:16px;overflow:hidden}
+  .band > div{background:var(--deck);padding:26px 24px}
+  .band .v{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .band .l{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-top:6px}
+
+  /* terminal window */
+  .win{
+    border:1px solid rgba(255,255,255,.1);border-radius:18px;overflow:hidden;
+    background:linear-gradient(180deg,#0c1324,#080d18);
+    box-shadow:0 70px 160px -70px rgba(67,136,255,.65);
+  }
+  .win-bar{display:flex;align-items:center;gap:14px;padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.28)}
+  .dots{display:flex;gap:6px}
+  .dots i{width:9px;height:9px;border-radius:50%;display:block}
+  .win-url{flex:1;text-align:center;font-size:11px;color:#5d6f90}
+  .win-body{display:grid;grid-template-columns:176px 1fr 268px}
+  .side{border-right:1px solid rgba(255,255,255,.06);padding:14px 10px;display:flex;flex-direction:column;gap:2px;background:rgba(0,0,0,.16)}
+  .side a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:12px;color:var(--muted);text-decoration:none}
+  .side a.on{background:rgba(67,136,255,.14);color:#bcd4ff}
+  .side .ico{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;font-size:9px;opacity:.8;background:rgba(255,255,255,.06)}
+  .main-col{min-width:0}
+  .acct-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .acct-bar .id{font-size:13px;font-weight:650}
+  .acct-bar .plan{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .quotes{display:flex;gap:22px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap}
+  .q .lab{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#6d7f9f}
+  .q .val{font-size:14px;font-weight:650;margin-top:3px}
+  .chart-area{padding:10px 12px 6px}
+  .pos-table{width:100%;border-collapse:collapse;font-size:11.5px}
+  .pos-table th{text-align:left;font-weight:500;color:#6d7f9f;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;padding:8px 10px;border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06)}
+  .pos-table td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+  .pos-table .up{color:#4ade80}
+  .pos-table .down{color:#fb7185}
+  .side-right{border-left:1px solid rgba(255,255,255,.06);padding:12px;display:flex;flex-direction:column;gap:10px;background:rgba(0,0,0,.14)}
+  .ticket{border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;background:rgba(17,26,45,.7)}
+  .ticket .t{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#6d7f9f;margin-bottom:8px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+  .seg span{height:30px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .seg .s1{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.38);color:#ff8a9b}
+  .seg .s2{background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.38);color:#6ee7b7}
+  .field{display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:7px 9px;font-size:11px;margin-bottom:6px}
+  .field b{font-weight:650}
+  .submit{height:34px;border-radius:8px;background:linear-gradient(180deg,#5b9bff,#3a7bf0);color:#04101f;display:grid;place-items:center;font-size:11.5px;font-weight:750;margin-top:4px}
+  .guard{border:1px solid rgba(245,158,11,.28);background:rgba(245,158,11,.07);border-radius:10px;padding:10px}
+  .guard .t{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#fbbf24}
+  .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.09);margin:8px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:25%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:99px}
+
+  /* features */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:linear-gradient(180deg,rgba(17,26,45,.9),rgba(11,17,34,.9));border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px}
+  .card h3{margin-bottom:8px}
+  .card p{font-size:13.5px}
+  .ico-box{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;margin-bottom:14px;background:rgba(67,136,255,.13);border:1px solid rgba(67,136,255,.25);font-size:16px}
+
+  /* mobile split */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+  .steps{display:flex;flex-direction:column;gap:16px;margin-top:26px}
+  .step{display:flex;gap:14px;align-items:flex-start}
+  .step .n{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(85,214,232,.12);border:1px solid rgba(85,214,232,.3);color:var(--highlight)}
+  .step b{display:block;font-size:14px;margin-bottom:3px}
+  .step p{font-size:13px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+  .chip{font-size:11.5px;color:#b9c8e6;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);border-radius:999px;padding:6px 11px}
+
+  /* faq */
+  .faq{display:grid;gap:10px;max-width:900px}
+  .qa{border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(17,26,45,.55);padding:16px 18px}
+  .qa b{font-size:14.5px;display:block;margin-bottom:6px}
+  .qa p{font-size:13.5px}
+
+  /* final cta */
+  .final{padding:92px 0;text-align:center;background:
+    radial-gradient(ellipse at 50% 0%,rgba(67,136,255,.22),transparent 60%)}
+  .final .btns{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+
+  /* variant label */
+  .variant{background:linear-gradient(180deg,#0a1020,#070b16);padding:70px 0}
+  .tag{display:inline-block;font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#7c8db0;border:1px dashed rgba(255,255,255,.18);border-radius:6px;padding:5px 10px;margin-bottom:26px}
+
+  /* landing teaser */
+  .teaser{display:grid;grid-template-columns:1fr 1.15fr;gap:44px;align-items:center;border:1px solid rgba(255,255,255,.09);border-radius:22px;padding:38px;background:
+    radial-gradient(ellipse at 80% 0%,rgba(67,136,255,.16),transparent 55%),linear-gradient(180deg,rgba(17,26,45,.85),rgba(9,13,22,.9))}
+  .mini{border:1px solid rgba(255,255,255,.1);border-radius:12px;overflow:hidden;background:#0a1120;transform:rotate(-.8deg);box-shadow:0 40px 90px -50px rgba(0,0,0,.9)}
+  .mini-bar{display:flex;gap:5px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .mini-bar i{width:7px;height:7px;border-radius:50%;background:#33415e;display:block}
+  .mini-body{padding:10px 12px 12px}
+  .mini-q{display:flex;gap:16px;margin-bottom:8px}
+  .mini-q div{font-size:10px}
+  .mini-q .k{color:#6d7f9f;text-transform:uppercase;letter-spacing:.1em;font-size:8.5px}
+  .mini-q .v{font-size:13px;font-weight:650;margin-top:2px}
+  .link-arrow{display:inline-flex;align-items:center;gap:7px;color:var(--highlight);font-size:13.5px;font-weight:600;text-decoration:none;margin-top:22px}
+
+  @media (max-width:980px){
+    .hero-grid,.split,.teaser{grid-template-columns:1fr}
+    .band{grid-template-columns:1fr 1fr}
+    .grid3{grid-template-columns:1fr}
+    .win-body{grid-template-columns:1fr}
+    .side,.side-right{display:none}
+    .phone{transform:none}
+    .nav-links{display:none}
+    .nav-in{justify-content:space-between}
+    .nav-cta{margin-left:auto}
+    .hero{padding:44px 0 56px}
+    .sec{padding:56px 0}
+    .wrap{padding:0 18px}
+    .teaser{padding:24px}
+    .win-body{overflow:hidden}
+    .main-col{overflow-x:auto}
+    .pos-table{min-width:430px}
+    .quotes{gap:14px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <div class="logo"><span class="dot"></span> PFT</div>
+    <div class="nav-links">
+      <a href="#workspace">Terminal</a>
+      <a href="#mobile">Mobile</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a href="/">Pricing</a>
+    </div>
+    <a class="btn btn-primary nav-cta" href="#workspace">Open terminal</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="glow" style="width:620px;height:620px;background:rgba(67,136,255,.16);top:-240px;right:-140px"></div>
+  <div class="glow" style="width:420px;height:420px;background:rgba(85,214,232,.10);bottom:-200px;left:-120px"></div>
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">PFT Terminal · v2.4</span>
+      <h1>Your desk.<br />Not a <em>dashboard</em>.</h1>
+      <p class="lead">
+        The terminal is what you actually trade on, so we built our own — chart, order ticket,
+        live risk buffers and payout clock in one window. No white-label, no plugin, no
+        “contact us for the platform”. It opens in the browser and installs on your phone.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#workspace">Open the terminal</a>
+        <a class="btn btn-ghost" href="#mobile">Install on your phone</a>
+      </div>
+      <div class="hero-meta">
+        <div><div class="k mono">80%</div><div class="l">profit split</div></div>
+        <div><div class="k mono">7 days</div><div class="l">payout cycle</div></div>
+        <div><div class="k mono">24/5</div><div class="l">live feed</div></div>
+        <div><div class="k mono">0</div><div class="l">dealing desk</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="ph-head">
+            <div>
+              <div class="ph-title">PFT Terminal</div>
+              <div class="ph-sub">PFT-200481 · $25,000 Funded</div>
+            </div>
+            <span class="pill">Live</span>
+          </div>
+          <div class="ph-price">
+            <span class="big mono">1.08432</span>
+            <span class="chg mono">+0.34%</span>
+          </div>
+          <div class="ph-chart">
+            <svg viewBox="0 0 260 108" width="100%" height="108" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4388ff" stop-opacity=".35"/>
+                  <stop offset="100%" stop-color="#4388ff" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M0 82 L18 74 L34 78 L52 62 L70 66 L88 52 L104 57 L122 44 L140 48 L158 36 L176 41 L194 30 L212 34 L232 22 L260 26 L260 108 L0 108 Z" fill="url(#pg)"/>
+              <path d="M0 82 L18 74 L34 78 L52 62 L70 66 L88 52 L104 57 L122 44 L140 48 L158 36 L176 41 L194 30 L212 34 L232 22 L260 26"
+                    fill="none" stroke="#55d6e8" stroke-width="1.8" stroke-linejoin="round"/>
+              <line x1="0" y1="57" x2="260" y2="57" stroke="#f43f5e" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>
+              <circle cx="260" cy="26" r="3" fill="#55d6e8"/>
+            </svg>
+          </div>
+          <div class="ph-rows">
+            <div class="ph-row"><span>Equity</span><b class="mono">$27,284.60</b></div>
+            <div class="ph-row"><span>Open P&amp;L</span><b class="mono" style="color:#4ade80">+$182.00</b></div>
+            <div class="ph-row"><span>Daily buffer left</span><b class="mono">$3,760</b></div>
+            <div class="ph-row"><span>Margin used</span><b class="mono">$1,084</b></div>
+            <div class="ph-row"><span>Free margin</span><b class="mono">$26,200</b></div>
+            <div class="ph-row"><span>Next payout</span><b class="mono">03d 12h</b></div>
+          </div>
+          <div class="ph-actions">
+            <div class="ph-btn ph-sell">SELL 1.08432</div>
+            <div class="ph-btn ph-buy">BUY 1.08447</div>
+          </div>
+          <div class="ph-tabs">
+            <span class="on">Quotes</span><span>Chart</span><span>Positions</span><span>More</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAT BAND ============ -->
+<section class="sec" style="padding:56px 0">
+  <div class="wrap">
+    <div class="band">
+      <div><div class="v mono">44</div><div class="l">symbols, 4 classes</div></div>
+      <div><div class="v mono">1 s</div><div class="l">quote refresh</div></div>
+      <div><div class="v mono">4</div><div class="l">order types</div></div>
+      <div><div class="v mono">14</div><div class="l">breach rules</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WORKSPACE ============ -->
+<section class="sec" id="workspace">
+  <div class="glow" style="width:700px;height:520px;background:rgba(67,136,255,.12);top:0;left:50%;transform:translateX(-50%)"></div>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">The workspace</span>
+      <h2>Everything on one screen.<br />Nothing you have to close.</h2>
+      <p class="lead">Chart, ticket, positions, risk and the payout clock share one layout, so a trade never
+        costs you four tabs. This is the actual interface, not a marketing illustration.</p>
+    </div>
+
+    <div class="win">
+      <div class="win-bar">
+        <div class="dots"><i style="background:#f43f5e"></i><i style="background:#f59e0b"></i><i style="background:#55d6e8"></i></div>
+        <div class="win-url mono">portal.pft.trade/m/trade?account=PFT-200481</div>
+        <div style="width:34px"></div>
+      </div>
+
+      <div class="win-body">
+        <div class="side">
+          <a class="on" href="#"><span class="ico">▦</span>Overview</a>
+          <a href="#"><span class="ico">◔</span>Analytics</a>
+          <a href="#"><span class="ico">◫</span>Payouts</a>
+          <a href="#"><span class="ico">◇</span>Certificates</a>
+          <a href="#"><span class="ico">⚙</span>Settings</a>
+        </div>
+
+        <div class="main-col">
+          <div class="acct-bar">
+            <div>
+              <div class="id">Account PFT-200481</div>
+              <div class="plan">$25,000 · 2-Step Evaluation · Funded</div>
+            </div>
+            <span class="pill" style="margin-left:auto">Active — Funded</span>
+          </div>
+
+          <div class="quotes">
+            <div class="q"><div class="lab">Bid</div><div class="val mono" style="color:#fb7185">1.08432</div></div>
+            <div class="q"><div class="lab">Ask</div><div class="val mono" style="color:#7fb0ff">1.08447</div></div>
+            <div class="q"><div class="lab">Spread</div><div class="val mono">0.8</div></div>
+            <div class="q"><div class="lab">24h</div><div class="val mono" style="color:#4ade80">+0.34%</div></div>
+            <div class="q"><div class="lab">Equity</div><div class="val mono">$27,284.60</div></div>
+            <div class="q"><div class="lab">Open P&amp;L</div><div class="val mono" style="color:#4ade80">+$182.00</div></div>
+          </div>
+
+          <div class="chart-area">
+            <svg viewBox="0 0 620 250" width="100%" height="250" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4388ff" stop-opacity=".30"/>
+                  <stop offset="100%" stop-color="#4388ff" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#1b2740" stroke-width="1">
+                <line x1="0" y1="40" x2="620" y2="40"/><line x1="0" y1="90" x2="620" y2="90"/>
+                <line x1="0" y1="140" x2="620" y2="140"/><line x1="0" y1="190" x2="620" y2="190"/>
+              </g>
+              <path d="M0 196 L26 184 L48 190 L72 168 L96 176 L120 150 L146 158 L170 138 L196 146 L220 122 L244 132 L268 110 L294 118 L318 96 L342 104 L368 84 L392 92 L418 70 L442 78 L468 58 L494 66 L520 44 L546 52 L572 34 L598 42 L620 30 L620 250 L0 250 Z" fill="url(#wg)"/>
+              <path d="M0 196 L26 184 L48 190 L72 168 L96 176 L120 150 L146 158 L170 138 L196 146 L220 122 L244 132 L268 110 L294 118 L318 96 L342 104 L368 84 L392 92 L418 70 L442 78 L468 58 L494 66 L520 44 L546 52 L572 34 L598 42 L620 30"
+                    fill="none" stroke="#55d6e8" stroke-width="2" stroke-linejoin="round"/>
+              <line x1="0" y1="112" x2="620" y2="112" stroke="#f43f5e" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>
+              <text x="6" y="106" fill="#f43f5e" font-size="9" opacity=".8">SL 1.08100</text>
+              <circle cx="620" cy="30" r="4" fill="#55d6e8"/>
+            </svg>
+          </div>
+
+          <table class="pos-table">
+            <thead>
+              <tr><th>Symbol</th><th>Side</th><th>Lots</th><th>Entry</th><th>Current</th><th>P&amp;L</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>EURUSD</td><td style="color:#6ee7b7">Buy</td><td class="mono">0.50</td><td class="mono">1.08190</td><td class="mono">1.08440</td><td class="mono up">+$125.00</td></tr>
+              <tr><td>XAUUSD</td><td style="color:#ff8a9b">Sell</td><td class="mono">0.10</td><td class="mono">2,684.40</td><td class="mono">2,671.80</td><td class="mono up">+$126.00</td></tr>
+              <tr><td>GBPUSD</td><td style="color:#6ee7b7">Buy</td><td class="mono">0.30</td><td class="mono">1.26940</td><td class="mono">1.26710</td><td class="mono down">−$69.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="side-right">
+          <div class="ticket">
+            <div class="t">Order ticket</div>
+            <div class="seg"><span class="s1">SELL 1.08432</span><span class="s2">BUY 1.08447</span></div>
+            <div class="field"><span>Volume</span><b class="mono">0.50 lots</b></div>
+            <div class="field"><span>Stop loss</span><b class="mono">1.08100</b></div>
+            <div class="field"><span>Take profit</span><b class="mono">1.09150</b></div>
+            <div class="field"><span>Risk</span><b class="mono" style="color:#fbbf24">$174 · 0.6%</b></div>
+            <div class="submit">Place order</div>
+          </div>
+
+          <div class="guard">
+            <div class="t">Daily loss buffer</div>
+            <div class="bar"><i></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#b9c8e6">
+              <span class="mono">$1,240 used</span><span class="mono">$5,000 limit</span>
+            </div>
+          </div>
+
+          <div class="ticket">
+            <div class="t">Next payout</div>
+            <div style="display:flex;gap:8px;margin-top:2px">
+              <div style="flex:1;text-align:center;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:7px 0">
+                <div class="mono" style="font-size:16px;font-weight:700">03</div><div style="font-size:8.5px;color:#6d7f9f">DAYS</div>
+              </div>
+              <div style="flex:1;text-align:center;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:7px 0">
+                <div class="mono" style="font-size:16px;font-weight:700">12</div><div style="font-size:8.5px;color:#6d7f9f">HRS</div>
+              </div>
+              <div style="flex:1;text-align:center;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:7px 0">
+                <div class="mono" style="font-size:16px;font-weight:700">41</div><div style="font-size:8.5px;color:#6d7f9f">MIN</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MOBILE ============ -->
+<section class="sec" id="mobile">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Mobile</span>
+      <h2 style="margin:16px 0 14px">The same terminal, in one hand.</h2>
+      <p class="lead">
+        Not a stripped “mobile view” — the same account, the same live quotes, the same risk guards.
+        Add it to your home screen and it opens full-screen, without the browser bar, and keeps
+        your session while you switch apps.
+      </p>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div><b>Open the terminal on your phone</b><p>Sign in once. No app store, no download, no update prompt.</p></div></div>
+        <div class="step"><div class="n">2</div><div><b>Add to home screen</b><p>Share → “Add to Home Screen” on iOS, or the install prompt on Android.</p></div></div>
+        <div class="step"><div class="n">3</div><div><b>Trade with your thumb</b><p>One-tap ticket, 1-second quotes, and the payout clock always on the first screen.</p></div></div>
+      </div>
+      <div class="chips">
+        <span class="chip">iPhone · iPad</span>
+        <span class="chip">Android · tablet</span>
+        <span class="chip">Works offline for positions</span>
+        <span class="chip">Push alerts</span>
+      </div>
+    </div>
+    <div>
+      <div class="phone" style="transform:rotate(1.4deg)">
+        <div class="island"></div>
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="ph-head">
+            <div><div class="ph-title">Positions</div><div class="ph-sub">Open P&amp;L +$182.00</div></div>
+            <span class="pill">3 open</span>
+          </div>
+          <div class="ph-rows" style="gap:0;padding:6px 14px">
+            <div class="ph-row" style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+              <div><b style="font-size:12.5px">EURUSD</b><div style="font-size:10px">Buy · 0.50 lots</div></div>
+              <div style="text-align:right"><b class="mono" style="color:#4ade80">+$125.00</b><div style="font-size:10px">1.08440</div></div>
+            </div>
+            <div class="ph-row" style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+              <div><b style="font-size:12.5px">XAUUSD</b><div style="font-size:10px">Sell · 0.10 lots</div></div>
+              <div style="text-align:right"><b class="mono" style="color:#4ade80">+$126.00</b><div style="font-size:10px">2,671.80</div></div>
+            </div>
+            <div class="ph-row" style="padding:12px 0">
+              <div><b style="font-size:12.5px">GBPUSD</b><div style="font-size:10px">Buy · 0.30 lots</div></div>
+              <div style="text-align:right"><b class="mono" style="color:#fb7185">−$69.00</b><div style="font-size:10px">1.26710</div></div>
+            </div>
+          </div>
+          <div style="margin:12px 14px 0;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:9px 10px 3px;background:rgba(67,136,255,.04)">
+            <div style="display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:#6d7f9f">
+              <span>Equity, 30d</span><span style="color:#4ade80">+9.1%</span>
+            </div>
+            <svg viewBox="0 0 240 66" width="100%" height="66" preserveAspectRatio="none">
+              <defs><linearGradient id="pg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4388ff" stop-opacity=".30"/><stop offset="100%" stop-color="#4388ff" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 56 L18 50 L36 53 L54 42 L72 46 L90 36 L108 40 L126 30 L144 34 L162 25 L180 29 L198 20 L216 24 L240 14 L240 66 L0 66 Z" fill="url(#pg2)"/>
+              <path d="M0 56 L18 50 L36 53 L54 42 L72 46 L90 36 L108 40 L126 30 L144 34 L162 25 L180 29 L198 20 L216 24 L240 14" fill="none" stroke="#55d6e8" stroke-width="1.6"/>
+            </svg>
+          </div>
+          <div style="margin:auto 14px 10px;border:1px solid rgba(245,158,11,.28);background:rgba(245,158,11,.07);border-radius:10px;padding:10px">
+            <div style="font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#fbbf24">Daily buffer</div>
+            <div class="bar"><i></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:#b9c8e6"><span class="mono">$1,240 used</span><span class="mono">$5,000</span></div>
+          </div>
+          <div style="margin:0 14px 12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">
+            <div style="border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:8px 6px;text-align:center">
+              <div class="mono" style="font-size:13px;font-weight:700;color:#4ade80">+$312</div>
+              <div style="font-size:8px;color:#6d7f9f;letter-spacing:.08em">REALISED</div>
+            </div>
+            <div style="border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:8px 6px;text-align:center">
+              <div class="mono" style="font-size:13px;font-weight:700">6</div>
+              <div style="font-size:8px;color:#6d7f9f;letter-spacing:.08em">TRADES</div>
+            </div>
+            <div style="border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:8px 6px;text-align:center">
+              <div class="mono" style="font-size:13px;font-weight:700">66%</div>
+              <div style="font-size:8px;color:#6d7f9f;letter-spacing:.08em">WIN RATE</div>
+            </div>
+          </div>
+          <div class="ph-tabs"><span>Quotes</span><span class="on">Positions</span><span>Chart</span><span>More</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Under the hood</span>
+      <h2>Six things you only notice<br />when they are missing.</h2>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="ico-box">◈</div><h3>Live broker feed</h3><p>Quotes come straight from the FXCM stream, timestamped at the provider. A stale tick can never price your fill.</p></div>
+      <div class="card"><div class="ico-box">◐</div><h3>Guards, not surprises</h3><p>Daily loss and max drawdown are recalculated on every tick, so the buffer you see is the buffer you have.</p></div>
+      <div class="card"><div class="ico-box">◷</div><h3>Payout clock</h3><p>The countdown to your next payout window sits in the workspace — no calendar maths, no support ticket.</p></div>
+      <div class="card"><div class="ico-box">▤</div><h3>Economic calendar</h3><p>High-impact releases are flagged inside the terminal, with the funded news window marked on the chart.</p></div>
+      <div class="card"><div class="ico-box">◔</div><h3>Price alerts</h3><p>Draw a level on the chart, get an email when it prints. Alerts are evaluated by our own engine, not a third party.</p></div>
+      <div class="card"><div class="ico-box">◇</div><h3>Verifiable record</h3><p>Every payout and passed evaluation issues a certificate with a public ID you can open and check.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="sec" id="faq">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow">Questions</span><h2>Before you open it.</h2></div>
+    <div class="faq">
+      <div class="qa"><b>Is this the same account as my challenge?</b><p>Yes. The terminal opens the account you already own — same balance, same rules, same payout history. Nothing is migrated or copied.</p></div>
+      <div class="qa"><b>Do I need to install anything?</b><p>No. It runs in the browser. On mobile you can add it to your home screen so it opens full-screen like an app.</p></div>
+      <div class="qa"><b>Does it work on a tablet?</b><p>The layout adapts: the ticket and positions stay side by side on a tablet, and the chart fills the screen on a phone.</p></div>
+      <div class="qa"><b>Are the quotes live?</b><p>Yes, 24/5 from the broker feed, refreshed every second on mobile and on every tick in the desktop workspace.</p></div>
+      <div class="qa"><b>Can I trade from my phone and watch on my desktop?</b><p>Yes. Positions, orders and the risk buffer are server-side, so both screens show the same account state.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL CTA ============ -->
+<section class="final">
+  <div class="wrap">
+    <span class="eyebrow">Ready when you are</span>
+    <h2 style="margin:18px auto 14px;max-width:18ch">Your desk is already built.</h2>
+    <p class="lead" style="margin:0 auto">Start a challenge and the terminal opens the moment your account is live.</p>
+    <div class="btns">
+      <a class="btn btn-primary" href="/">Start a challenge</a>
+      <a class="btn btn-ghost" href="/login">Log in</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VARIANT: LANDING TEASER ============ -->
+<section class="variant">
+  <div class="wrap">
+    <span class="tag">Варіант для головної — заміна поточної секції “Every metric that matters”</span>
+    <div class="teaser">
+      <div>
+        <span class="eyebrow">The terminal</span>
+        <h2 style="margin:16px 0 12px;font-size:clamp(24px,2.6vw,34px)">The desk you actually trade on.</h2>
+        <p style="font-size:14.5px;max-width:44ch">Chart, ticket, live risk buffer and payout clock in one window — built in-house, and it installs on your phone.</p>
+        <a class="link-arrow" href="/terminal">Explore the terminal →</a>
+      </div>
+      <div class="mini">
+        <div class="mini-bar"><i></i><i></i><i></i></div>
+        <div class="mini-body">
+          <div class="mini-q">
+            <div><div class="k">Bid</div><div class="v mono" style="color:#fb7185">1.08432</div></div>
+            <div><div class="k">Ask</div><div class="v mono" style="color:#7fb0ff">1.08447</div></div>
+            <div><div class="k">Equity</div><div class="v mono">$27,284.60</div></div>
+            <div><div class="k">Open P&amp;L</div><div class="v mono" style="color:#4ade80">+$182.00</div></div>
+          </div>
+          <svg viewBox="0 0 420 120" width="100%" height="88" preserveAspectRatio="none">
+            <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4388ff" stop-opacity=".32"/><stop offset="100%" stop-color="#4388ff" stop-opacity="0"/></linearGradient></defs>
+            <path d="M0 96 L22 88 L44 92 L68 74 L92 80 L116 62 L142 70 L166 54 L192 60 L216 44 L242 52 L266 38 L292 44 L318 30 L344 36 L370 22 L396 28 L420 18 L420 120 L0 120 Z" fill="url(#mg)"/>
+            <path d="M0 96 L22 88 L44 92 L68 74 L92 80 L116 62 L142 70 L166 54 L192 60 L216 44 L242 52 L266 38 L292 44 L318 30 L344 36 L370 22 L396 28 L420 18" fill="none" stroke="#55d6e8" stroke-width="1.8"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

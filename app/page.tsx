@@ -5,7 +5,7 @@ import { PayoutProofs } from '@/components/payout-proofs'
 import { ChallengeCalculator } from '@/components/challenge-calculator'
 import { FeaturesBento } from '@/components/features-bento'
 import { RulesSection } from '@/components/rules-section'
-import { DashboardPreview } from '@/components/dashboard-preview'
+import { TerminalTeaser } from '@/components/terminal-teaser'
 import { FaqSection } from '@/components/faq-section'
 import { FinalCta } from '@/components/final-cta'
 import { SiteFooter } from '@/components/site-footer'
@@ -27,7 +27,7 @@ export default function Page() {
           <ChallengeCalculator />
           <FeaturesBento />
           <RulesSection />
-          <DashboardPreview />
+          <TerminalTeaser />
           <FaqSection />
           <FinalCta />
         </main>
