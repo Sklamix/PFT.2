@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { evaluatePromo, resolveBuyerId, type PromoRecord } from '@/lib/promo/validate'
 import { isPaidOrderStatus } from '@/lib/promo/stats'
+import { priceFromPricingRow } from '@/lib/pricing/preview-price'
 
 const promo: PromoRecord = {
   id: 'p1',
@@ -42,4 +43,10 @@ test('stats count only paid orders (7.2)', () => {
   for (const status of ['PENDING', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUNDED']) {
     assert.equal(isPaidOrderStatus(status), false)
   }
+})
+
+test('preview reads the DB row and fails closed without it (7.3)', () => {
+  assert.equal(priceFromPricingRow(43), 43)
+  assert.equal(priceFromPricingRow(null), null)
+  assert.equal(priceFromPricingRow(Number.NaN), null)
 })

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { STATIC_DRAWDOWN_PREMIUM, getCheckoutTotal, type AccountSize } from '@/lib/challenges'
-import { canonicalPrice } from '@/lib/pricing/price-list'
+import { STATIC_DRAWDOWN_PREMIUM, getCheckoutTotal } from '@/lib/challenges'
+import { prisma } from '@/lib/prisma'
+import { priceFromPricingRow } from '@/lib/pricing/preview-price'
 import { PROMO_REASON_MESSAGE, validatePromo } from '@/lib/promo/validate'
 import { clientIp } from '@/lib/security/client-ip'
 import { reserveRateLimit } from '@/lib/security/rate-limit-store'
@@ -31,8 +32,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Select a valid plan.' }, { status: 400 })
   }
 
-  const base = canonicalPrice({ accountSize: accountSize as AccountSize, challengeType, dailyLossType })
-  if (base == null) return NextResponse.json({ error: 'Plan is not priced.' }, { status: 400 })
+  const row = await prisma.challengePricing.findUnique({
+    where: {
+      accountSize_challengeType_dailyLossType: { accountSize, challengeType, dailyLossType },
+    },
+    select: { price: true },
+  })
+  const base = priceFromPricingRow(row ? Number(row.price) : null)
+  if (base == null) return NextResponse.json({ error: 'Dynamic challenge pricing is temporarily unavailable.' }, { status: 503 })
   const fee = Math.round(base * (body.drawdownMode === 'static' ? 1 + STATIC_DRAWDOWN_PREMIUM : 1))
   const total = getCheckoutTotal(fee, body.hasFrozenBackup === true)
 
