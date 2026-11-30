@@ -26,10 +26,6 @@ const TIER_BY_SIZE = Object.fromEntries(ACCOUNT_TIERS.map((tier) => [tier.size, 
   AccountTier
 >
 
-function feesFromTiers(): Record<AccountSize, number> {
-  return Object.fromEntries(ACCOUNT_TIERS.map((tier) => [tier.size, tier.price])) as Record<AccountSize, number>
-}
-
 interface ChallengeRules {
   label: string
   phase1Target: number
@@ -37,7 +33,6 @@ interface ChallengeRules {
   dailyDrawdown: number
   overallDrawdown: number
   minTradingDays: number
-  fees: Record<AccountSize, number>
 }
 
 export const CHALLENGES: Record<ChallengeType, ChallengeRules> = {
@@ -48,7 +43,6 @@ export const CHALLENGES: Record<ChallengeType, ChallengeRules> = {
     dailyDrawdown: 4,
     overallDrawdown: 6,
     minTradingDays: 3,
-    fees: feesFromTiers(),
   },
   'two-step': {
     label: '2-Step Evaluation',
@@ -57,7 +51,6 @@ export const CHALLENGES: Record<ChallengeType, ChallengeRules> = {
     dailyDrawdown: 5,
     overallDrawdown: 10,
     minTradingDays: 4,
-    fees: feesFromTiers(),
   },
 }
 
@@ -78,11 +71,6 @@ export function getAccountTier(size: AccountSize) {
 
 export function isAccountAvailable(size: AccountSize) {
   return getAccountTier(size).isAvailable
-}
-
-export function getChallengeFee(type: ChallengeType, size: AccountSize, mode: DrawdownMode) {
-  const base = CHALLENGES[type].fees[size]
-  return mode === 'static' ? Math.round(base * (1 + STATIC_DRAWDOWN_PREMIUM)) : base
 }
 
 /** Frozen backup add-on is +50% of the challenge fee. It is not a second tradable account. */

@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import type { AccountSize, ChallengeType as PlanChallengeType, DrawdownMode } from '@/lib/challenges'
-import { CHALLENGES, getChallengeFee } from '@/lib/challenges'
+import { resolveBasePrice } from '@/lib/pricing/base-price'
 import { actionReviewRequestData } from '@/lib/admin/action-review'
 import { prisma } from '@/lib/prisma'
 import { countUnresolvedFxReconciliations, unresolvedFxGate } from '@/lib/finance/fx-gate'
@@ -172,20 +172,24 @@ export async function getResetEligibility(accountId: string, db: Db = prisma): P
   const challengeType = planType(account.challengeType === 'ONE_STEP' ? 'ONE_STEP' : 'TWO_STEP')
   const drawdownMode: DrawdownMode = account.drawdownMode === 'static' ? 'static' : 'trailing'
   const planSize = account.planSize as AccountSize
-  if (!(planSize in CHALLENGES[challengeType].fees)) {
-    throw new ResetError('This account size is not supported for reset.', 'provisioning')
-  }
+  const dailyLossType =
+    account.challengeType === 'TWO_STEP'
+      ? Math.round(Number(account.dailyDrawdownLimitPct))
+      : 4
 
   // The 20% window is a breach goodwill gesture; the formula is shared with the read model.
   const discount = resetDiscount(account)
   const discountPct = discount.discountPct
   const discountValidUntil = discount.discountValidUntil ?? undefined
-  const basePrice = getChallengeFee(challengeType, planSize, drawdownMode)
+  // Price the plan the trader actually bought, not the legacy tier registry.
+  const basePrice = await resolveBasePrice({
+    accountSize: planSize,
+    challengeType: challengeType === 'one-step' ? '1-STEP' : '2-STEP',
+    dailyLossType,
+    drawdownMode,
+    accountId,
+  })
   const price = Math.round(basePrice * (1 - discountPct / 100) * 100) / 100
-  const dailyLossType =
-    account.challengeType === 'TWO_STEP'
-      ? Math.round(Number(account.dailyDrawdownLimitPct))
-      : 4
 
   return {
     eligible: true,
