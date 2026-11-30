@@ -21,13 +21,13 @@ export default function Page() {
       <HomeMotion>
         <main>
           <Hero />
+          <TerminalTeaser />
           <ViewTracker id="challenges" event="pricing_section_view" />
           <HowItWorks />
           <PayoutProofs />
           <ChallengeCalculator />
           <FeaturesBento />
           <RulesSection />
-          <TerminalTeaser />
           <FaqSection />
           <FinalCta />
         </main>

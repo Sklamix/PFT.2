@@ -287,6 +287,14 @@ export function Hero() {
             </a>
           </div>
 
+          <a
+            href="#terminal"
+            className="home-button mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground transition hover:text-foreground"
+          >
+            Built in-house — your chart, ticket and risk buffer in one window
+            <ArrowRight className="size-3" aria-hidden="true" />
+          </a>
+
           <div className="mt-[clamp(1rem,min(1.4vw,1.8vh),1.4rem)] hidden flex-wrap items-center gap-x-5 gap-y-2 text-[clamp(0.65rem,0.75vw,0.82rem)] text-muted-foreground/85 lg:flex">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="size-[clamp(0.8rem,1vw,1.05rem)] text-primary" />

@@ -34,10 +34,11 @@ export function TerminalTeaser() {
           <TrackedLink
             href="/terminal"
             event="terminal_teaser_click"
-            className="home-button mt-7 inline-flex items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight"
+            className="home-button mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_32px_-12px_rgba(59,130,246,0.9)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight"
           >
-            Explore the terminal <ArrowRight className="size-4" aria-hidden="true" />
+            Open the terminal <ArrowRight className="size-4" aria-hidden="true" />
           </TrackedLink>
+          <p className="mt-3 text-xs text-muted-foreground">See what you trade on before you buy.</p>
         </div>
 
         <div className="home-card rounded-[1.5rem] border border-white/[0.08] p-4 sm:p-6">
