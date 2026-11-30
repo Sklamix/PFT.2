@@ -196,6 +196,8 @@ export type CardOptions = {
   rowSections?: { heading?: string; rows: [string, string][] }[]
   legal?: string
   code?: string
+  /** Labels whose values get a COPY chip (identifier fields only, never passwords). */
+  copyable?: string[]
   /** Absolute URL override (invoice, reset link, set-password link, account-scoped terminal). */
   ctaUrl?: string
   /** Label override when the destination changes the action (breach reset button). */
@@ -237,6 +239,7 @@ export function buildEmailCard(id: CardId, options: CardOptions = {}): string {
     ...(options.rowSections ? { rowSections: options.rowSections } : {}),
     ...(options.legal ? { legal: options.legal } : {}),
     ...(options.code ? { code: options.code } : {}),
+    ...(options.copyable ? { copyable: options.copyable } : {}),
     meta: copy.meta,
   })
 }

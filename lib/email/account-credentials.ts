@@ -90,6 +90,8 @@ export function buildCredentialsEmail(details: CredentialsEmailDetails) {
   const html = buildEmailCard('19-account-ready', {
     values,
     rowSections,
+    // Identifiers are safe to put in a URL fragment; the trading password never is.
+    copyable: ['Account ID', 'Account login', 'Server'],
     ctaUrl: link,
     // A first-time buyer gets a set-password link, so the button must say so.
     ctaLabel: details.access.setPassword ? 'Set your password' : 'Open terminal',

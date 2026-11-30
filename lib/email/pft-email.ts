@@ -33,14 +33,29 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${red},${green},${blue},${alpha})`
 }
 
+/**
+ * Email clients strip <script> and navigator.clipboard, so the chip links to a
+ * same-app page that copies the value server-side-free. The value lives in the
+ * URL fragment (#), which is never sent to the server or to access logs.
+ * Passwords must never be passed here.
+ */
+export function copyChip(value: string, accent = '#38bdf8'): string {
+  return `<a href="${appUrl()}/copy#c=${encodeURIComponent(value)}" style="display:inline-block;margin-left:10px;padding:6px 12px;border:1px solid ${rgba(accent, 0.45)};border-radius:999px;color:${accent};text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:1px;vertical-align:middle;">COPY</a>`
+}
+
 /** Two-column key/value table for account/order details. */
-export function emailRows(rows: [string, string][]): string {
+export function emailRows(
+  rows: [string, string][],
+  options: { copyable?: string[]; accent?: string } = {},
+): string {
   if (rows.length === 0) return ''
+  const copyable = new Set(options.copyable ?? [])
+  const accent = options.accent ?? '#38bdf8'
   const body = rows
-    .map(
-      ([label, value]) =>
-        `<tr><td style="padding:10px 0;color:#94a3b8;border-bottom:1px solid #1f2937;">${escapeHtml(label)}</td><td style="padding:10px 0;text-align:right;color:#f1f5f9;border-bottom:1px solid #1f2937;font-family:Menlo,Consolas,monospace;font-size:13px;">${escapeHtml(value)}</td></tr>`,
-    )
+    .map(([label, value]) => {
+      const chip = copyable.has(label) ? copyChip(value, accent) : ''
+      return `<tr><td style="padding:10px 0;color:#94a3b8;border-bottom:1px solid #1f2937;">${escapeHtml(label)}</td><td style="padding:10px 0;text-align:right;color:#f1f5f9;border-bottom:1px solid #1f2937;font-family:Menlo,Consolas,monospace;font-size:13px;white-space:nowrap;">${escapeHtml(value)}${chip}</td></tr>`
+    })
     .join('')
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;border-top:1px solid #1f2937;margin-top:20px;">${body}</table>`
 }
@@ -66,6 +81,8 @@ type ShellOptions = {
   meta: string
   /** Optional six-digit code block instead of a CTA. */
   code?: string
+  /** Labels whose values get a COPY chip. Never include passwords. */
+  copyable?: string[]
 }
 
 export function pftEmailShell({
@@ -79,8 +96,10 @@ export function pftEmailShell({
   legal,
   meta,
   code,
+  copyable,
 }: ShellOptions): string {
   const accent = ACCENT[tone]
+  const rowOptions = { copyable, accent }
   const legalHtml = legal
     ? legal
         .split(/\n\n+/)
@@ -95,7 +114,7 @@ export function pftEmailShell({
     ? `<p style="margin:22px 0 0;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:12px 26px;border:1px solid ${accent};border-radius:10px;color:${accent};text-decoration:none;font-size:13px;font-weight:600;">${escapeHtml(cta.label)}</a></p>`
     : ''
   const codeHtml = code
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px 0 0;border:1px solid ${rgba(accent, 0.45)};border-radius:12px;"><tr><td style="padding:16px 24px;font-family:Menlo,Consolas,monospace;font-size:32px;letter-spacing:8px;color:${accent};text-align:center;">${escapeHtml(code)}</td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px 0 0;border:1px solid ${rgba(accent, 0.45)};border-radius:12px;"><tr><td style="padding:16px 6px 16px 24px;font-family:Menlo,Consolas,monospace;font-size:32px;letter-spacing:8px;color:${accent};text-align:center;vertical-align:middle;">${escapeHtml(code)}</td><td style="padding:16px 24px 16px 6px;text-align:right;vertical-align:middle;">${copyChip(code, accent)}</td></tr></table>`
     : ''
 
   return `<!doctype html>
@@ -120,11 +139,11 @@ export function pftEmailShell({
               ? rowSections
                   .map(
                     (section) =>
-                      `${section.heading ? `<p style="margin:20px 0 4px;font-size:15px;color:#ffffff;">${escapeHtml(section.heading)}</p>` : ''}${emailRows(section.rows)}`,
+                      `${section.heading ? `<p style="margin:20px 0 4px;font-size:15px;color:#ffffff;">${escapeHtml(section.heading)}</p>` : ''}${emailRows(section.rows, rowOptions)}`,
                   )
                   .join('')
               : rows
-                ? emailRows(rows)
+                ? emailRows(rows, rowOptions)
                 : ''}
             ${legalHtml ? `<div style="margin-top:20px;padding-top:20px;border-top:1px solid #1f2937;">${legalHtml}</div>` : ''}
             <p style="margin:20px 0 0;font-family:Menlo,Consolas,monospace;font-size:10px;letter-spacing:0.6px;color:#475569;">${escapeHtml(meta)}</p>

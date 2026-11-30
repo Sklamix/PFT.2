@@ -4,11 +4,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
-  BarChart3, CalendarClock, Check, ChevronDown, Copy, Crosshair, KeyRound,
+  BarChart3, CalendarClock, Check, ChevronDown, Crosshair, KeyRound,
   Pencil, Plus, RotateCcw, Terminal, Target, X, type LucideIcon,
 } from 'lucide-react'
 import { useAccounts, type AccountRow, type AccountTrade } from '@/lib/stores/useAccounts'
 import { ResetAccountDialog } from '@/components/terminal/ResetAccountDialog'
+import { CopyValue } from '@/components/ui/copy-value'
 import { SpaceBackground } from './space-background'
 import { densityFor, type AccountCardDensity } from '@/lib/dashboard/account-card-view'
 import { cn } from '@/lib/utils'
@@ -243,16 +244,8 @@ function CredentialsModal({ account, onClose }: { account: AccountRow; onClose: 
           ].map(([term, value]) => (
             <div key={term} className="flex items-center justify-between gap-3 border-b border-slate-800/60 pb-2">
               <dt className="text-[#94A3B8]">{term}</dt>
-              <dd className="flex items-center gap-2 font-mono text-xs text-slate-200">
-                {value}
-                <button
-                  type="button"
-                  onClick={() => void navigator.clipboard.writeText(value)}
-                  className="text-slate-600 hover:text-slate-300"
-                  aria-label={`Copy ${term}`}
-                >
-                  <Copy className="size-3.5" />
-                </button>
+              <dd>
+                <CopyValue value={value} label={term} />
               </dd>
             </div>
           ))}
