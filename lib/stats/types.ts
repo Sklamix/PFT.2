@@ -32,10 +32,20 @@ export type PublicProofTotals = {
   total: number
 }
 
+/** A verified achievement that can be opened at /verify/<publicId>. */
+export type PublicCertificate = {
+  publicId: string
+  label: string
+  displayName: string
+  accountLabel: string | null
+  achievedAt: string
+}
+
 export type PublicStatsPayload = {
   stats: PublicPlatformStats
   payouts: PublicPayout[]
   proofs: PublicProofTotals
+  certificates: PublicCertificate[]
   source: 'database' | 'fallback'
 }
 

@@ -1,9 +1,18 @@
 import { Prisma } from '@prisma/client'
+import { formatCurrency } from '@/lib/challenges'
+import { TYPE_LABELS } from '@/lib/certificates/types'
 import { prisma } from '@/lib/prisma'
 import { DEFAULT_PLATFORM_STATS } from './defaults'
-import type { PayoutProofInput, PublicPayout, PublicPlatformStats, PublicStatsPayload } from './types'
+import type {
+  PayoutProofInput,
+  PublicCertificate,
+  PublicPayout,
+  PublicPlatformStats,
+  PublicStatsPayload,
+} from './types'
 
 const STATS_ID = 'global'
+const PUBLIC_CERTIFICATE_LIMIT = 6
 
 function toNumber(value: Prisma.Decimal | number | string) {
   return Number(value)
@@ -92,8 +101,52 @@ async function ensureStatsRow() {
   })
 }
 
+/**
+ * Verified achievements are real, publicly verifiable records at /verify/<id>.
+ * Only the fields already rendered on that page are projected here; no amount or
+ * private user data leaves the database.
+ */
+async function listPublicCertificates(): Promise<PublicCertificate[]> {
+  const rows = await prisma.certificate.findMany({
+    where: { status: 'VERIFIED' },
+    orderBy: { issuedAt: 'desc' },
+    take: PUBLIC_CERTIFICATE_LIMIT,
+    select: {
+      publicId: true,
+      type: true,
+      issuedAt: true,
+      displayNameMode: true,
+      account: { select: { planSize: true, challengeType: true } },
+      user: { select: { name: true, legalName: true, certificateNameConsentAt: true } },
+    },
+  })
+
+  return rows.map((row) => {
+    const kycName =
+      row.displayNameMode === 'KYC' && row.user.legalName && row.user.certificateNameConsentAt
+        ? row.user.legalName
+        : null
+    const challenge =
+      row.account?.challengeType === 'ONE_STEP'
+        ? '1-Step'
+        : row.account?.challengeType === 'TWO_STEP'
+          ? '2-Step'
+          : null
+
+    return {
+      publicId: row.publicId,
+      label: TYPE_LABELS[row.type as keyof typeof TYPE_LABELS] ?? row.type,
+      displayName: kycName ?? row.user.name,
+      accountLabel: row.account
+        ? `${formatCurrency(row.account.planSize)}${challenge ? ` · ${challenge}` : ''}`
+        : null,
+      achievedAt: row.issuedAt.toISOString(),
+    }
+  })
+}
+
 export async function getPublicStats(limit = 16): Promise<PublicStatsPayload> {
-  const [statsRow, proofRows, totals] = await Promise.all([
+  const [statsRow, proofRows, totals, certificates] = await Promise.all([
     prisma.platformStats.findUnique({ where: { id: STATS_ID } }),
     prisma.payoutProof.findMany({
       orderBy: { createdAt: 'desc' },
@@ -103,6 +156,7 @@ export async function getPublicStats(limit = 16): Promise<PublicStatsPayload> {
       _count: { _all: true },
       _sum: { payoutAmount: true },
     }),
+    listPublicCertificates(),
   ])
 
   const certificateIds = await resolveCertificateIds(proofRows)
@@ -116,7 +170,8 @@ export async function getPublicStats(limit = 16): Promise<PublicStatsPayload> {
       count: totals._count._all,
       total: toNumber(totals._sum.payoutAmount ?? 0),
     },
-    source: statsRow || proofRows.length ? 'database' : 'fallback',
+    certificates,
+    source: statsRow || proofRows.length || certificates.length ? 'database' : 'fallback',
   }
 }
 

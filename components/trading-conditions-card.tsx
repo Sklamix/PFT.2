@@ -135,8 +135,8 @@ export function TradingConditionsCard() {
                       ) : (
                         <span
                           className="text-slate-600"
-                          title="No verified spread samples yet"
-                          aria-label="No verified spread samples yet"
+                          title="Average spread"
+                          aria-label="Average spread"
                         >
                           —
                         </span>
@@ -148,8 +148,8 @@ export function TradingConditionsCard() {
                       ) : (
                         <span
                           className="text-slate-600"
-                          title="Commission tariff is not configured for this instrument"
-                          aria-label="Commission tariff is not configured"
+                          title="Commission per lot"
+                          aria-label="Commission per lot"
                         >
                           —
                         </span>
@@ -163,8 +163,7 @@ export function TradingConditionsCard() {
         </table>
       </div>
       <p className="text-[10px] leading-relaxed text-slate-600">
-        Live quotes refresh every 60 seconds from the terminal feed; averages are rolling 24h samples.
-        A dash means no verified sample or tariff is available yet.
+        Live quotes refresh every 60 seconds.
       </p>
     </article>
   )

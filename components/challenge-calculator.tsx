@@ -121,7 +121,8 @@ export function ChallengeCalculator({
   const activeDailyLoss = type === 'two-step' ? dailyLossType : rules.dailyDrawdown
   const dailyAmount = (size * activeDailyLoss) / 100
   const overallAmount = (size * rules.overallDrawdown) / 100
-  const projectedPayout = phase1Amount * 0.8
+  // 80% of the Phase 1 target is a reward on a funded account, not a payout at Phase 1.
+  const phase1Reward = phase1Amount * 0.8
 
   useEffect(() => {
     if (!toast) return
@@ -129,11 +130,7 @@ export function ChallengeCalculator({
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  function handleTierSelect(nextSize: AccountSize, available: boolean) {
-    if (!available) {
-      setToast(UNAVAILABLE_TIER_MESSAGE)
-      return
-    }
+  function handleTierSelect(nextSize: AccountSize) {
     setSize(nextSize)
   }
 
@@ -191,7 +188,7 @@ export function ChallengeCalculator({
             id="challenges-heading"
             eyebrow="Challenge matrix"
             title="Pick your capital. Pick your path."
-            description="Configure your evaluation and see every rule upfront. One-time fee. No subscription. Evaluation fee is non-refundable."
+            description="Configure your evaluation and see every rule before you pay. One-time fee, no subscription."
           />
         )}
 
@@ -210,9 +207,9 @@ export function ChallengeCalculator({
               <div
                 role="radiogroup"
                 aria-label="Account size"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
               >
-                {ACCOUNT_TIERS.map((tier) => {
+                {ACCOUNT_TIERS.filter((tier) => tier.isAvailable).map((tier) => {
                   const selected = size === tier.size
                   const selectedLoss = type === 'two-step' ? dailyLossType : 4
                   const tierBasePrice = pricing?.[`${pricingChallengeType}-${tier.size}-${selectedLoss}`]
@@ -224,37 +221,49 @@ export function ChallengeCalculator({
                       key={tier.size}
                       type="button"
                       role="radio"
-                      aria-checked={selected && tier.isAvailable}
-                      aria-disabled={!tier.isAvailable}
-                      onClick={() => handleTierSelect(tier.size, tier.isAvailable)}
+                      aria-checked={selected}
+                      onClick={() => {
+                        trackEvent('account_tier_select', { tier: tier.size, fee: feeForTier ?? 0 })
+                        handleTierSelect(tier.size)
+                      }}
                       className={cn(
                         'home-price-card relative rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        tier.isAvailable
-                          ? selected
-                            ? 'border-primary/60 bg-primary/15 shadow-[inset_0_0_0_1px_rgba(59,130,246,0.45),0_0_30px_-16px_rgba(59,130,246,0.9)]'
-                            : 'border-white/10 bg-white/[0.025] hover:border-primary/35 hover:bg-white/[0.05]'
-                          : 'cursor-not-allowed border-white/5 bg-white/[0.015] opacity-55',
+                        selected
+                          ? 'border-primary/60 bg-primary/15 shadow-[inset_0_0_0_1px_rgba(59,130,246,0.45),0_0_30px_-16px_rgba(59,130,246,0.9)]'
+                          : 'border-white/10 bg-white/[0.025] hover:border-primary/35 hover:bg-white/[0.05]',
                       )}
                     >
-                      {!tier.isAvailable && (
-                        <span className="absolute top-2 right-2 rounded-full border border-white/10 bg-black/40 px-1.5 py-0.5 text-[8px] font-medium uppercase tracking-wide text-slate-500">
-                          Coming soon
-                        </span>
-                      )}
                       <span className="home-price-value block font-mono text-[15px] font-semibold tabular-nums text-white transition-colors">
                         {formatCompact(tier.size).replace('K', 'k')}
                       </span>
                       <span className="mt-1 block font-mono text-xs tabular-nums text-slate-500">
-                        {feeForTier == null ? (tier.isAvailable ? 'Loading…' : '—') : formatPrice(feeForTier)}
+                        {feeForTier == null ? 'Loading…' : formatPrice(feeForTier)}
                       </span>
                     </button>
                   )
                 })}
               </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Larger accounts ($50k–$200k) are paused while we scale liquidity.{' '}
+                <a
+                  href="mailto:support@pft.trade?subject=Waitlist%20—%20larger%20accounts"
+                  className="text-primary underline-offset-4 transition hover:underline"
+                >
+                  Join the waitlist →
+                </a>
+              </p>
             </div>
             <div>
               <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">Evaluation type</p>
-              <SegmentedControl label="Evaluation type" options={TYPE_OPTIONS} value={type} onChange={setType} />
+              <SegmentedControl
+                label="Evaluation type"
+                options={TYPE_OPTIONS}
+                value={type}
+                onChange={(next) => {
+                  setType(next)
+                  trackEvent('evaluation_type_select', { type: next })
+                }}
+              />
             </div>
           </div>
 
@@ -386,11 +395,13 @@ export function ChallengeCalculator({
                 </p>
 
                 <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/[0.07] p-4">
-                  <p className="text-xs text-slate-400">Projected first payout at Phase 1 target</p>
-                  <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-highlight">
-                    {formatCurrency(projectedPayout)}
+                  <p className="text-xs text-slate-400">Reward at Phase 1 target</p>
+                  <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-highlight sm:text-xl">
+                    {formatCurrency(phase1Amount)} profit → your 80% = {formatCurrency(phase1Reward)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">Based on an 80% profit split</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Paid on a funded account, 7 days after your first trade
+                  </p>
                 </div>
 
                 <ul className="mt-6 flex flex-col gap-3 text-sm">
@@ -400,11 +411,11 @@ export function ChallengeCalculator({
                   </li>
                   <li className="flex items-center gap-2.5 text-slate-300">
                     <RotateCcw className="size-4 text-primary" aria-hidden="true" />
-                    Fee is non-refundable
+                    One-time fee — no subscription
                   </li>
                   <li className="flex items-center gap-2.5 text-slate-300">
                     <Zap className="size-4 text-primary" aria-hidden="true" />
-                    Min. {rules.minTradingDays} trading days · no maximum
+                    Min. {rules.minTradingDays} trading days · unlimited overall
                   </li>
                 </ul>
 
@@ -414,10 +425,10 @@ export function ChallengeCalculator({
                   disabled={fee == null}
                   className="home-button group mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-primary to-highlight px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_45px_-12px_rgba(59,130,246,0.9)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 lg:mt-8"
                 >
-                  Start Challenge — {fee == null ? 'Loading price…' : formatPrice(fee)}
+                  Start {formatCompact(size).replace('K', 'k')} — {fee == null ? 'Loading price…' : formatPrice(fee)}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
-                <p className="mt-3 text-center text-xs text-slate-500">Crypto payments accepted — card processing in review</p>
+                <p className="mt-3 text-center text-xs text-slate-500">Instant activation · USDT, USDC, BTC</p>
               </div>
             </aside>
           </div>

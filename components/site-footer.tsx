@@ -1,5 +1,4 @@
 import { BrandLogo } from '@/components/brand-logo'
-import { SystemStatusBadge } from '@/components/system-status-badge'
 
 const COLUMNS = [
   {
@@ -8,24 +7,22 @@ const COLUMNS = [
       { label: '1-Step Challenge', href: '#challenges' },
       { label: '2-Step Evaluation', href: '#challenges' },
       { label: 'Scaling Plan', href: '#challenges' },
-      { label: 'Trading Platforms', href: '#platforms' },
     ],
   },
   {
     title: 'Resources',
     links: [
+      { label: 'How it works', href: '#how-it-works' },
       { label: 'Evaluation Rules', href: '#rules' },
-      { label: 'Why PFT', href: '#payouts' },
-      { label: 'Trader Portal', href: '/dashboard' },
+      { label: 'Payouts', href: '#payouts' },
       { label: 'FAQ', href: '#faq' },
     ],
   },
   {
     title: 'Company',
     links: [
-      { label: 'About', href: '#top' },
-      { label: 'Affiliates', href: '#top' },
-      { label: 'Careers', href: '#top' },
+      { label: 'Trader Portal', href: '/dashboard' },
+      { label: 'Risk disclaimer', href: '#disclaimer' },
       { label: 'Contact', href: 'mailto:support@pft.trade' },
     ],
   },
@@ -39,14 +36,6 @@ const COLUMNS = [
       { label: 'Refund Policy', href: '/legal/refund-policy' },
     ],
   },
-]
-
-const SOCIALS = [
-  { label: 'X', href: 'https://x.com' },
-  { label: 'Discord', href: 'https://discord.com' },
-  { label: 'YouTube', href: 'https://youtube.com' },
-  { label: 'Instagram', href: 'https://instagram.com' },
-  { label: 'Telegram', href: 'https://telegram.org' },
 ]
 
 export function SiteFooter() {
@@ -65,20 +54,6 @@ export function SiteFooter() {
               Professional Funded Trader provides simulated trading evaluations and performance-based rewards for skilled
               traders worldwide.
             </p>
-            <ul className="flex flex-wrap gap-2" aria-label="Social links">
-              {SOCIALS.map((social) => (
-                <li key={social.label}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-8 items-center rounded-full border border-white/10 bg-white/[0.025] px-3 text-xs text-slate-400 transition-colors hover:border-primary/40 hover:text-white"
-                  >
-                    {social.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {COLUMNS.map((column) => (
@@ -117,7 +92,6 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-white/[0.06] pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; 2026 Professional Funded Trader Ltd. All rights reserved.</p>
-          <SystemStatusBadge />
         </div>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireTrader } from '@/lib/trader/auth'
-import { createDiditSession } from '@/lib/kyc/didit'
-import { getUserKycState } from '@/lib/kyc/state'
+import { createDiditSession, describeDiditFailure } from '@/lib/kyc/didit'
+import { getUserKycState, resolveKycEligibility } from '@/lib/kyc/state'
 import { prisma } from '@/lib/prisma'
 import { recordActivity } from '@/lib/admin/activity'
 
@@ -20,6 +20,10 @@ export async function POST(request: Request) {
         { error: 'Complete the challenge and reach a funded account before starting KYC.' },
         { status: 403 },
       )
+    }
+    const eligibility = await resolveKycEligibility(session.sub)
+    if (!eligibility.funded) {
+      return NextResponse.json({ error: 'KYC is available only for funded accounts.' }, { status: 403 })
     }
     if (user.kycStatus === 'APPROVED') {
       return NextResponse.json({ error: 'Your account is already verified.' }, { status: 409 })
@@ -52,7 +56,19 @@ export async function POST(request: Request) {
       url: didit.url,
     })
   } catch (error) {
-    console.error('[pft kyc] Failed to create Didit session', error)
-    return NextResponse.json({ error: 'Unable to start Didit verification right now.' }, { status: 502 })
+    const failure = describeDiditFailure(error)
+    console.error('[pft kyc] Failed to create Didit session', {
+      code: failure.code,
+      diditStatus: failure.diditStatus,
+      body: failure.body,
+      error,
+    })
+    void recordActivity({
+      actorId: session.sub,
+      action: 'TRADER_KYC_START_FAILED',
+      request,
+      metadata: { code: failure.code, diditStatus: failure.diditStatus, diditBody: failure.body },
+    })
+    return NextResponse.json({ error: failure.userMessage }, { status: failure.httpStatus })
   }
 }

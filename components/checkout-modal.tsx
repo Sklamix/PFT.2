@@ -1,12 +1,10 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
-  Apple,
   Bitcoin,
-  CreditCard,
   Info,
   Loader2,
   Lock,
@@ -31,6 +29,7 @@ import {
   type ChallengeType,
   type DrawdownMode,
 } from '@/lib/challenges'
+import { trackEvent } from '@/lib/analytics/track'
 import { cn } from '@/lib/utils'
 
 const CHECKOUT_STATUS_ATTEMPTS = 10
@@ -150,6 +149,10 @@ export function CheckoutModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (open) trackEvent('checkout_step_view', { step: 'details' })
+  }, [open])
+
   // Synchronize derived form state during render instead of in an effect. This keeps
   // prefill/reset behaviour identical without cascading effect renders.
   const resetKey = `${open}:${accountSize}:${calculatedPrice}`
@@ -200,15 +203,12 @@ export function CheckoutModal({
       setError('Select your country or region.')
       return
     }
-    if (paymentMethod !== 'crypto') {
-      setError('Card processing is in review. Pay with crypto for instant activation.')
-      return
-    }
     if (!agreed) {
       setError('Please agree to the Terms of Service and evaluation rules to continue.')
       return
     }
 
+    trackEvent('checkout_step_view', { step: 'submitting' })
     setSubmitting(true)
     try {
       const payload = {
@@ -476,24 +476,6 @@ export function CheckoutModal({
                   </div>
                 </label>
 
-                <label
-                  aria-disabled="true"
-                  className="cursor-not-allowed rounded-xl border border-border bg-card/40 p-3.5 opacity-70"
-                >
-                  <div className="flex items-start gap-3">
-                    <input type="radio" name="payment-method" value="card" disabled className="mt-1" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CreditCard className="size-4 text-muted-foreground" aria-hidden="true" />
-                        <Apple className="size-4 text-muted-foreground" aria-hidden="true" />
-                        <span className="text-sm font-semibold text-muted-foreground">Credit Card / Apple Pay</span>
-                      </div>
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        Card processing in review / Crypto instant
-                      </p>
-                    </div>
-                  </div>
-                </label>
               </div>
             </fieldset>
 

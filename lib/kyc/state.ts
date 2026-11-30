@@ -15,21 +15,20 @@ const KYC_SELECT = {
   challengeStatus: true,
 } satisfies Prisma.UserSelect
 
+const ACCOUNT_GATE_SELECT = { status: true, phase: true } satisfies Prisma.TradingAccountSelect
+
+type GateAccount = Prisma.TradingAccountGetPayload<{ select: typeof ACCOUNT_GATE_SELECT }>
+
 export type KycUserState = Prisma.UserGetPayload<{ select: typeof KYC_SELECT }>
+export type KycEligibility = { funded: boolean; challengePassed: boolean }
 
 const lastDiditPoll = new Map<string, number>()
 
 /**
- * A challenger is eligible for KYC only after a funded/passed account exists.
  * The aggregate is stored on User.challengeStatus for admin reporting, but it is
  * always re-derived from TradingAccount so account overrides cannot leave it stale.
  */
-export async function resolveChallengeStatus(userId: string): Promise<ChallengeStatus> {
-  const accounts = await prisma.tradingAccount.findMany({
-    where: { userId },
-    select: { status: true, phase: true },
-  })
-
+function challengeStatusFromAccounts(accounts: readonly GateAccount[]): ChallengeStatus {
   if (accounts.some((account) => account.phase === 'FUNDED' || account.status === 'FUNDED' || account.status === 'PASSED')) {
     return 'PASSED'
   }
@@ -39,6 +38,31 @@ export async function resolveChallengeStatus(userId: string): Promise<ChallengeS
     }
   }
   return 'IN_PROGRESS'
+}
+
+export async function resolveChallengeStatus(userId: string): Promise<ChallengeStatus> {
+  const accounts = await prisma.tradingAccount.findMany({
+    where: { userId },
+    select: ACCOUNT_GATE_SELECT,
+  })
+  return challengeStatusFromAccounts(accounts)
+}
+
+/** Pure form used by both the status aggregate and the KYC eligibility gate. */
+export function kycEligibilityFromAccounts(accounts: readonly GateAccount[]): KycEligibility {
+  return {
+    // Gate on phase, never on status: status becomes FUNDED only AFTER KYC approval.
+    funded: accounts.some((account) => account.phase === 'FUNDED'),
+    challengePassed: challengeStatusFromAccounts(accounts) === 'PASSED',
+  }
+}
+
+export async function resolveKycEligibility(userId: string): Promise<KycEligibility> {
+  const accounts = await prisma.tradingAccount.findMany({
+    where: { userId },
+    select: ACCOUNT_GATE_SELECT,
+  })
+  return kycEligibilityFromAccounts(accounts)
 }
 
 export async function syncChallengeStatus(userId: string) {

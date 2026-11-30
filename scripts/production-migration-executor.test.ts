@@ -55,6 +55,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['analytics-event.sql', 'AnalyticsEvent'],
   ['price-alert.sql', 'PriceAlert'],
   ['promo-offers.sql', 'PromoOffer'],
+  ['promo-offer-image.sql', 'ADD COLUMN IF NOT EXISTS "imageBytes"'],
   ['commission-backfill.sql', 'SET "commissionConfigured" = true'],
   ['btcusd-instrument.sql', "'inst-btcusd'"],
 ]
@@ -76,6 +77,16 @@ function conditionOwner(sql: string): string | null {
   if (sql.includes('AiSupportRequest')) return 'ai-support-idempotency.sql'
   if (sql.includes('AnalyticsEvent')) return 'analytics-event.sql'
   if (sql.includes('PriceAlert')) return 'price-alert.sql'
+  // Banner columns belong to their own ALTER TABLE, not to the CREATE TABLE that
+  // came before it: the fake must not consider them present until this file ran.
+  if (
+    sql.includes('imageBytes') ||
+    sql.includes('imageMimeType') ||
+    sql.includes('imageWidth') ||
+    sql.includes('imageHeight') ||
+    sql.includes('imageUpdatedAt')
+  )
+    return 'promo-offer-image.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // Data-only migrations: their conditions read rows, so they can only hold
   // after that migration's own body has run. Both must be matched before the
@@ -274,6 +285,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'commission-backfill.sql',
       'btcusd-instrument.sql',
       'promo-offers.sql',
+      'promo-offer-image.sql',
     ],
   )
   for (const migration of PRODUCTION_MIGRATIONS) {

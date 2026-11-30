@@ -20,7 +20,7 @@ async function refresh() {
     const response = await fetch('/api/stats', { cache: 'no-store' })
     if (!response.ok) return
     const next = (await response.json()) as PublicStatsPayload
-    if (!next?.stats || !Array.isArray(next.payouts) || !next.proofs) return
+    if (!next?.stats || !Array.isArray(next.payouts) || !next.proofs || !Array.isArray(next.certificates)) return
     snapshot = next
     emit()
   } catch {

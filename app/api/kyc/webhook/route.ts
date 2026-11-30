@@ -28,7 +28,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  if (!verifyDiditWebhook(rawBody, payload, request.headers)) {
+  const verification = verifyDiditWebhook(rawBody, payload, request.headers)
+  if (!verification.ok) {
+    console.error('[pft kyc] webhook rejected', { reason: verification.reason })
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 

@@ -253,8 +253,8 @@ export function Hero() {
           </h1>
 
           <p className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] max-w-xl text-pretty text-[clamp(1rem,1.15vw,1.35rem)] leading-[1.7] text-muted-foreground [@media(max-height:760px)]:hidden xl:max-w-2xl">
-            Institutional-grade evaluations for disciplined traders. No calendar pressure, instant credentials, and
-            payouts available every 7 days.
+            Institutional-grade evaluations for disciplined traders. Trade at your own pace, get credentials instantly,
+            and request a reward every 7 days. Accounts from $15.
           </p>
 
           <ul className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] hidden flex-wrap gap-2.5 sm:flex [@media(max-height:760px)]:hidden">
@@ -275,15 +275,14 @@ export function Hero() {
               onClick={() => trackEvent('hero_cta_click')}
               className="home-button group inline-flex h-[clamp(2.6rem,min(3.2vw,5.8vh),3.4rem)] items-center justify-center gap-2 rounded-full bg-linear-to-r from-primary to-highlight px-[clamp(1.5rem,2vw,2.4rem)] text-[clamp(0.62rem,0.75vw,0.82rem)] font-bold uppercase tracking-[0.18em] text-primary-foreground shadow-[0_0_45px_-12px_rgba(59,130,246,0.9)] transition hover:brightness-110"
             >
-              Get Funded
+              Start challenge
               <ArrowRight className="size-[clamp(0.9rem,1vw,1.15rem)] transition-transform group-hover:translate-x-1" />
             </a>
             <a
-              href="/auth/login"
-              onClick={() => trackEvent('hero_login_click')}
+              href="#how-it-works"
               className="home-button hidden h-[clamp(2.6rem,min(3.2vw,5.8vh),3.4rem)] items-center justify-center self-center px-2 text-sm text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline sm:inline-flex sm:px-4"
             >
-              Already have credentials? Log in
+              How it works
             </a>
           </div>
 
@@ -309,28 +308,13 @@ export function Hero() {
             </a>
           </div>
 
-          <div className="mt-3 mb-1 flex justify-center lg:hidden [@media(max-height:559px)]:hidden [@media(min-width:768px)_and_(orientation:landscape)]:hidden">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-foreground/75 backdrop-blur-md">
-              <MousePointerClick className="size-3.5 text-primary" aria-hidden="true" />
-              Swipe to rotate · tap a marker
-            </span>
-          </div>
-
-          <div
-            ref={planetSlotRef}
-            aria-hidden="true"
-            data-planet-slot=""
-            className="relative h-[min(36svh,16.5rem)] min-h-[12rem] lg:hidden [@media(max-height:559px)]:hidden [@media(min-width:768px)_and_(orientation:landscape)]:hidden"
-          />
         </div>
 
-        <div className="mt-5 grid max-w-3xl grid-cols-2 gap-[clamp(0.4rem,0.6vw,0.8rem)] pt-[clamp(0.9rem,min(2.2vw,2.6vh),1.5rem)] sm:grid-cols-4 lg:mt-auto xl:max-w-4xl 2xl:max-w-5xl">
+        <div className="mt-5 grid max-w-3xl grid-cols-2 gap-[clamp(0.4rem,0.6vw,0.8rem)] pt-[clamp(0.9rem,min(2.2vw,2.6vh),1.5rem)] lg:mt-auto xl:max-w-4xl 2xl:max-w-5xl">
           <HeroProofBar />
           {[
-            ['$25K', 'Max simulated capital'],
             ['80%', 'Profit split'],
-            ['0', 'Time limits'],
-            ['1–3d', 'Payout review'],
+            ['7 days', 'Payout cycle'],
           ].map(([value, label]) => (
             <div key={label} className="rounded-xl border border-white/10 bg-black/20 px-[clamp(0.7rem,1vw,1.1rem)] py-[clamp(0.5rem,0.7vw,0.75rem)] backdrop-blur-md">
               <p className="font-mono text-[clamp(1.1rem,1.5vw,1.8rem)] font-semibold text-white">{value}</p>
@@ -338,6 +322,20 @@ export function Hero() {
             </div>
           ))}
         </div>
+
+        <div className="mt-3 mb-1 flex justify-center lg:hidden [@media(max-height:559px)]:hidden [@media(min-width:768px)_and_(orientation:landscape)]:hidden">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-foreground/75 backdrop-blur-md">
+            <MousePointerClick className="size-3.5 text-primary" aria-hidden="true" />
+            Swipe to rotate · tap a marker
+          </span>
+        </div>
+
+        <div
+          ref={planetSlotRef}
+          aria-hidden="true"
+          data-planet-slot=""
+          className="relative h-[min(28svh,12rem)] lg:hidden [@media(max-height:559px)]:hidden [@media(min-width:768px)_and_(orientation:landscape)]:hidden"
+        />
 
         <div id="platforms" className="mt-[clamp(0.5rem,1vh,0.9rem)] flex flex-wrap items-center gap-2">
           <span className="text-[clamp(0.5rem,0.6vw,0.7rem)] uppercase tracking-[0.18em] text-muted-foreground/70">Platforms</span>

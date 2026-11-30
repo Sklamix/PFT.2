@@ -19,6 +19,14 @@ type NvidiaResult = {
   error: { category: string; status: number | null } | null
 }
 
+type KycHealth = {
+  apiKey: 'configured' | 'missing'
+  workflowId: 'configured' | 'resolved' | 'missing'
+  webhookSecret: 'configured' | 'missing'
+  credits: 'ok' | 'insufficient' | 'unknown'
+  checkedAt: string
+}
+
 type DbResult = {
   status: 'TEST' | 'PRODUCTION' | 'BLOCKED'
   environment: string
@@ -55,22 +63,29 @@ function badgeClass(ok: boolean, warn = false) {
 }
 
 /**
- * ADMIN-only diagnostics. Both actions are POST-only, same-origin, and never
- * create support records or change any business data.
+ * ADMIN-only diagnostics. Probes are POST-only/same-origin; the KYC check is a
+ * read-only GET. None of them create support records or change business data.
  */
 export function DiagnosticsPanel() {
   const [nvidia, setNvidia] = useState<NvidiaResult | null>(null)
   const [db, setDb] = useState<DbResult | null>(null)
-  const [loading, setLoading] = useState<'nvidia' | 'db' | null>(null)
+  const [kyc, setKyc] = useState<KycHealth | null>(null)
+  const [loading, setLoading] = useState<'nvidia' | 'db' | 'kyc' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  async function run(kind: 'nvidia' | 'db') {
+  async function run(kind: 'nvidia' | 'db' | 'kyc') {
     if (loading) return
     setLoading(kind)
     setError(null)
     try {
       if (kind === 'nvidia') setNvidia(await postJson<NvidiaResult>('/api/admin/diagnostics/nvidia'))
-      else setDb(await postJson<DbResult>('/api/admin/diagnostics/database'))
+      else if (kind === 'db') setDb(await postJson<DbResult>('/api/admin/diagnostics/database'))
+      else {
+        const response = await fetch('/api/admin/kyc/health', { cache: 'no-store' })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error((data as { error?: string }).error || `Request failed (${response.status})`)
+        setKyc(data as KycHealth)
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Diagnostics failed.')
     } finally {
@@ -139,6 +154,35 @@ export function DiagnosticsPanel() {
             <Field label="Identity verified" value={db.identityVerified} />
             <Field label="Reason" value={db.reason} />
             <Field label="Checked at" value={db.checkedAt} />
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">Not run yet.</p>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <ShieldCheck className="size-4 text-primary" /> Didit / KYC configuration
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">Flags only — no secrets and no paid test session.</p>
+          </div>
+          <Button size="sm" variant="outline" disabled={loading !== null} onClick={() => void run('kyc')}>
+            {loading === 'kyc' ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
+            Check KYC
+          </Button>
+        </div>
+        {kyc ? (
+          <div className="mt-3">
+            <span className={cn('inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase', badgeClass(kyc.apiKey === 'configured' && kyc.workflowId !== 'missing' && kyc.webhookSecret === 'configured'))}>
+              {kyc.apiKey === 'configured' && kyc.workflowId !== 'missing' && kyc.webhookSecret === 'configured' ? 'READY' : 'CHECK'}
+            </span>
+            <Field label="API key" value={kyc.apiKey} />
+            <Field label="Workflow ID" value={kyc.workflowId} />
+            <Field label="Webhook secret" value={kyc.webhookSecret} />
+            <Field label="Credits" value={kyc.credits} />
+            <Field label="Checked at" value={kyc.checkedAt} />
           </div>
         ) : (
           <p className="mt-3 text-xs text-muted-foreground">Not run yet.</p>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireTrader } from '@/lib/trader/auth'
-import { getUserKycState, refreshKycFromDidit } from '@/lib/kyc/state'
+import { getUserKycState, refreshKycFromDidit, resolveKycEligibility } from '@/lib/kyc/state'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,11 +12,13 @@ export async function GET() {
     let user = await getUserKycState(session.sub)
     if (!user) return NextResponse.json({ error: 'Trader profile not found' }, { status: 404 })
     if (user.kycStatus === 'PENDING') user = (await refreshKycFromDidit(user.id)) ?? user
+    const eligibility = await resolveKycEligibility(session.sub)
 
     return NextResponse.json(
       {
         kycStatus: user.kycStatus,
         challengeStatus: user.challengeStatus,
+        funded: eligibility.funded,
         kycVerifiedAt: user.kycVerifiedAt?.toISOString() ?? null,
         kycNote: user.kycNote,
         kycUpdatedAt: user.kycUpdatedAt?.toISOString() ?? null,

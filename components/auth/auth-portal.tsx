@@ -1,7 +1,6 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
-import { signIn } from 'next-auth/react'
 import { ArrowRight, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { BrandLogo } from '@/components/brand-logo'
@@ -10,7 +9,7 @@ import { KineticOrbit } from '@/components/auth/kinetic-orbit'
 const INPUT_CLASS =
   'mt-2 h-12 w-full rounded-lg border border-border bg-card px-4 text-sm text-white outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/25 focus:shadow-[0_0_18px_-8px_rgba(67,136,255,0.8)]'
 
-export function AuthPortal({ googleEnabled }: { googleEnabled: boolean }) {
+export function AuthPortal() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -270,20 +269,6 @@ export function AuthPortal({ googleEnabled }: { googleEnabled: boolean }) {
 
             {error && <p role="alert" className="mt-4 text-sm text-rose-400">{error}</p>}
             {info && <p role="status" className="mt-4 text-sm text-primary">{info}</p>}
-
-            <div className="my-7 flex items-center gap-4 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/60">
-              <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-            </div>
-            <button
-              type="button"
-              disabled={!googleEnabled || busy}
-              onClick={() => void signIn('google', { redirectTo: '/api/auth/google/complete' })}
-              className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-border bg-card/50 text-sm font-medium text-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:shadow-[0_0_18px_-10px_rgba(67,136,255,0.8)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-white text-xs font-bold text-primary-foreground">G</span>
-              Continue with Google
-            </button>
-            {!googleEnabled && <p className="mt-2 text-center text-xs text-muted-foreground/80">Google sign-in is not configured for this environment yet.</p>}
 
             <p className="mt-9 flex items-center justify-center gap-2 text-xs text-muted-foreground/80">
               <ShieldCheck className="size-4 text-primary" /> Secure access for traders

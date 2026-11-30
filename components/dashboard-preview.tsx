@@ -81,7 +81,7 @@ export function DashboardPreview() {
             <div className="flex flex-col gap-4 p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs text-slate-500">$100,000 · 2-Step Evaluation · Funded</p>
+                  <p className="text-xs text-slate-500">{formatCurrency(EQUITY_START)} · 2-Step Evaluation · Funded</p>
                   <p className="mt-1 text-lg font-semibold text-white">Account PFT-200481</p>
                 </div>
                 <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">

@@ -1,36 +1,49 @@
+'use client'
+
+import { trackEvent } from '@/lib/analytics/track'
 import { SectionHeading } from '@/components/section-heading'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 
 const FAQS = [
   {
-    question: 'When can I request my first payout?',
+    question: 'How fast do I get my credentials?',
     answer:
-      'Your first payout can be requested 7 days after placing your first trade on a funded account. After that, payouts are available once every 7 days. There are no on-demand or +5% early payouts. Requests are processed in 1–3 business days.',
+      'Instantly after payment clears. Your terminal access and account details land in your inbox, so you can place your first trade right away.',
   },
   {
-    question: 'Is the challenge fee refundable?',
+    question: 'How much can I withdraw, and when?',
     answer:
-      'No. The evaluation fee is non-refundable and is not returned with your first payout. Optional add-ons such as backup or reset are also non-refundable.',
+      '80% of your profit, every 7 days. Each request is processed in 1–3 business days, in crypto or by bank wire.',
   },
   {
-    question: 'What happens if I breach a drawdown limit?',
+    question: 'Can I hold positions overnight and over the weekend?',
     answer:
-      'The account is closed and you receive an email with the breach details. You can purchase a reset at a 20% discount within 2 days. A reset creates a new fresh account starting from Phase 1, not a restore of the old phase. Reset is not available for frozen backup accounts or abuse-related breaches, and is limited to one reset per product every 30 days.',
+      'Positions close at the session cut-off, so every account starts the next session flat. Forex and metals close at 22:00 London time and across the weekend; indices follow their exchange hours. A position left open past the cut-off counts as an overnight/weekend holding: the first one removes the profit from that position and places a 7-day payout hold, a second one closes the account.',
   },
   {
-    question: 'Does the daily drawdown reset every day?',
+    question: 'What can I trade?',
     answer:
-      'Yes. Daily drawdown resets at 00:00 server time (CE(S)T), recalculated from the higher of your balance or equity at that moment.',
+      'Forex at 1:100, indices and metals at 1:30, and crypto at 1:2 — all from the PFT Web Terminal.',
+  },
+  {
+    question: 'What happens if I breach a limit?',
+    answer:
+      'You receive an email with the full details and a reset at 20% off within 2 days — a fresh start from Phase 1. The account closes at that point. The reset is limited to one per product every 30 days and is unavailable for frozen backup accounts or abuse-related breaches.',
+  },
+  {
+    question: 'Is the fee refundable?',
+    answer:
+      'Your payment buys simulator access and the evaluation itself, delivered at purchase. The fee is non-refundable; optional add-ons follow the same policy.',
   },
   {
     question: 'When is KYC required?',
     answer:
-      'KYC is only required once you pass the evaluation and before your funded account credentials are issued. You will need a government-issued ID and a proof of address dated within the last 90 days.',
+      'You trade the evaluation first — KYC is requested once you pass, before funded credentials are issued. Have a government-issued ID and a proof of address dated within the last 90 days ready.',
   },
   {
-    question: 'Which countries are restricted?',
+    question: 'Which countries can join?',
     answer:
-      'Residents of sanctioned jurisdictions cannot participate. The full list of available and restricted jurisdictions is available in our Terms of Service.',
+      'Traders from most countries are welcome. Eligibility follows your KYC country; sanctioned jurisdictions cannot participate. The full list is in the Terms of Service.',
   },
 ]
 
@@ -65,7 +78,10 @@ export function FaqSection() {
         <Accordion className="cosmic-card rounded-[1.75rem] px-5">
           {FAQS.map((faq) => (
             <AccordionItem key={faq.question} value={faq.question} className="border-white/[0.07]">
-              <AccordionTrigger className="py-5 text-base text-slate-200 hover:text-white hover:no-underline">
+              <AccordionTrigger
+                onClick={() => trackEvent('faq_open', { question: faq.question })}
+                className="py-5 text-base text-slate-200 hover:text-white hover:no-underline"
+              >
                 {faq.question}
               </AccordionTrigger>
               <AccordionContent className="pb-5 leading-relaxed text-slate-400">

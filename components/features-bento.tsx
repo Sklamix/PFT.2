@@ -29,7 +29,7 @@ export function FeaturesBento() {
           id="features-heading"
           eyebrow="Built for professionals"
           title="Conditions that respect your edge."
-          description="Execution quality and rules designed around how real traders operate — not around how to make them fail."
+          description="Execution quality and rules built for how professional traders actually work."
         />
 
         <div className="mt-14 grid gap-4 lg:grid-cols-3">
@@ -39,9 +39,9 @@ export function FeaturesBento() {
             <div className="flex flex-col gap-4">
               <FeatureIcon icon={Hourglass} />
               <div>
-                <h3 className="text-lg font-semibold text-white sm:text-xl">No time pressure</h3>
+                <h3 className="text-lg font-semibold text-white sm:text-xl">Trade on your schedule</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  Trade at your own pace. No calendar limits on any phase — wait for your setups.
+                  Every phase runs at your pace — wait for your setups.
                 </p>
               </div>
             </div>
@@ -69,7 +69,7 @@ export function FeaturesBento() {
               <div>
                 <h3 className="text-lg font-semibold text-white sm:text-xl">Weekly payouts</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  Request rewards once every 7 days. No on-demand or early +5% payouts. Paid out in crypto or by bank wire.
+                  Request rewards once every 7 days, in crypto or by bank wire.
                 </p>
               </div>
             </div>

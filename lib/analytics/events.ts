@@ -13,6 +13,14 @@ export const ANALYTICS_EVENTS = [
   'advantage_card_cta',
   'calculator_checkout_open',
   'proof_verify_click',
+  'pricing_section_view',
+  'account_tier_select',
+  'evaluation_type_select',
+  'how_it_works_view',
+  'faq_open',
+  'sticky_cta_click',
+  'final_cta_click',
+  'checkout_step_view',
 ] as const
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number]

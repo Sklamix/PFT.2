@@ -58,8 +58,8 @@ export function RulesSection() {
           <SectionHeading
             id="rules-heading"
             eyebrow="Rules & risk clarity"
-            title="No hidden rules. No fine print."
-            description="Every limit is calculated transparently and visible in real time inside your trader portal."
+            title="Every limit, visible in your portal."
+            description="Drawdowns, consistency and trading windows appear in your portal as you trade."
             align="left"
           />
           <Accordion

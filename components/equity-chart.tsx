@@ -1,7 +1,10 @@
+import { formatCurrency } from '@/lib/challenges'
+
 const WIDTH = 640
 const HEIGHT = 240
 const POINTS = 48
-const START = 100_000
+// Matches the largest available account in lib/challenges.ts ($25,000).
+const START = 25_000
 
 function seededSeries() {
   let seed = 7
@@ -11,16 +14,16 @@ function seededSeries() {
   }
   const values: number[] = [START]
   for (let index = 1; index < POINTS; index++) {
-    const drift = 60
-    const shock = (random() - 0.45) * 1400
+    const drift = 15
+    const shock = (random() - 0.45) * 350
     values.push(values[index - 1] + drift + shock)
   }
   return values
 }
 
 const SERIES = seededSeries()
-const MIN = Math.min(...SERIES) - 800
-const MAX = Math.max(...SERIES) + 800
+const MIN = Math.min(...SERIES) - 200
+const MAX = Math.max(...SERIES) + 200
 
 const toX = (index: number) => (index / (POINTS - 1)) * WIDTH
 const toY = (value: number) => ((MAX - value) / (MAX - MIN)) * HEIGHT
@@ -38,7 +41,7 @@ export function EquityChart() {
       preserveAspectRatio="none"
       className="h-48 w-full sm:h-56"
       role="img"
-      aria-label={`Equity curve rising from $100,000 to $${Math.round(EQUITY_LATEST).toLocaleString('en-US')}`}
+      aria-label={`Equity curve rising from ${formatCurrency(START)} to ${formatCurrency(EQUITY_LATEST)}`}
     >
       <defs>
         <linearGradient id="equity-fill" x1="0" x2="0" y1="0" y2="1">

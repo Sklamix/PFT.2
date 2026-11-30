@@ -84,10 +84,10 @@ export function NewsTradingCard() {
           <div>
             <h3 className="text-lg font-semibold text-white sm:text-xl">News trading with clear windows</h3>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-              Evaluation accounts are unrestricted. On funded accounts, opening or increasing a position is prohibited
-              5 minutes before and 5 minutes after high-impact releases. Positions opened 5–60 minutes before the event
-              are treated as news-window exposure; positions opened 60+ minutes earlier receive a risk warning. Close
-              everything before market close and before the weekend.
+              Trade the news on evaluation accounts — no restrictions. On funded accounts, no new position 5 minutes
+              before or after a high-impact release, and anything opened within 60 minutes of the event that stays open
+              through it counts as news-window exposure. Opening 60+ minutes earlier is fine — we only email a risk
+              warning. Close positions before the market close and the weekend.
             </p>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function NewsTradingCard() {
           <li className="px-4 py-5 text-center text-sm text-slate-500">Loading economic calendar…</li>
         ) : visible.length === 0 ? (
           <li className="px-4 py-5 text-center text-sm text-slate-500">
-            No high-impact releases are scheduled in the next sessions.
+            The calendar is clear for the next sessions.
           </li>
         ) : (
           visible.map((event) => (

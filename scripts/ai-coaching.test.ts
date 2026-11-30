@@ -61,7 +61,7 @@ test('English "how do I pass" returns a cited practical plan', async () => {
   assert.ok(result.citations.length >= 1)
 })
 
-test('off-topic weather question still hands off', async () => {
+test('off-topic weather question gets a scope reply, not a handoff', async () => {
   const result = await handleSupportChat(
     {
       userId: 'user-1',
@@ -80,5 +80,9 @@ test('off-topic weather question still hands off', async () => {
     },
     { idempotencyStore: store, loadPricing: async () => [] },
   )
-  assert.equal(result.suggestedHandoff, true)
+  // A human agent cannot answer this either, so escalating only burns the
+  // trader's time: the reply states the scope and no ticket is opened.
+  assert.equal(result.suggestedHandoff, false)
+  assert.equal(result.handoff, null)
+  assert.ok(result.answer && result.answer.length > 0)
 })

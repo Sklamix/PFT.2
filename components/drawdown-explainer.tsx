@@ -31,7 +31,7 @@ const linePath = (values: number[]) =>
 const MODE_COPY: Record<Mode, { title: string; body: string }> = {
   balance: {
     title: 'Balance-based (static)',
-    body: 'Your breach level is fixed at 10% below the initial balance — $90,000 on a $100k account — and never moves, no matter how much profit you build.',
+    body: 'Your breach level is fixed at 10% below the initial balance — $90,000 on a $100k account — and never moves, regardless of how much profit you build.',
   },
   equity: {
     title: 'Equity-based (trailing)',
