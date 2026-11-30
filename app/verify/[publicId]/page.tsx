@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { ShieldCheck, ShieldOff, ShieldX } from 'lucide-react'
 import { getPublicCertificate } from '@/lib/certificates/service'
 import { renderCertificateSvg } from '@/lib/certificates/render'
@@ -120,12 +121,12 @@ export default async function VerifyPage({ params }: { params: Promise<{ publicI
           Certificate ID <span className="font-mono text-slate-400">{cert.publicId}</span>
         </span>
       </div>
-      <a
+      <Link
         href="/"
         className="mt-8 inline-flex h-12 w-full max-w-[420px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-emerald-950 shadow-[0_0_40px_-12px_rgba(16,185,129,.8)] transition hover:bg-emerald-400"
       >
         Want to achieve the same? Create Your Account
-      </a>
+      </Link>
     </Shell>
   )
 }
