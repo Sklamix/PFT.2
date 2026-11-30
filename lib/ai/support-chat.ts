@@ -18,7 +18,7 @@ import {
   socialReply,
 } from './language'
 import { AiUnavailableError, type AssistantGenerator, type AssistantResult, type ChatTurn } from './gemini'
-import { generateAssistant, resolveProvider } from './provider'
+import { GROQ_SECTION_BUDGET, generateAssistant, needsGroqBudget, resolveProvider } from './provider'
 import { MAX_SECTION_CHARS } from './grounding'
 import {
   prismaAiSupportIdempotencyStore,
@@ -432,8 +432,12 @@ async function handleSupportChatOnce(
   )
   // A confirmed handoff must not be second-guessed by the FAQ index.
   const faq = input.forceHandoff ? null : matchFaq(query)
+  // The budget is chosen before the model call. When Groq is only the failover,
+  // the retrieval still has to be small enough for its 8K TPM limit.
+  const provider = resolveProvider()
+  const sectionBudget = needsGroqBudget(provider) ? GROQ_SECTION_BUDGET : MAX_SECTION_CHARS
   const sections = includeSections(
-    selectSections(`${previousUserTurn}\n${query}`, { preferSections: faq?.entry.sections, maxChars: resolveProvider() === 'groq' ? 6_000 : MAX_SECTION_CHARS }),
+    selectSections(`${previousUserTurn}\n${query}`, { preferSections: faq?.entry.sections, maxChars: sectionBudget }),
     // The sections the FAQ answers from must be present, otherwise its own
     // fallback would cite a section this request never carried.
     faq?.entry.sections ?? [],

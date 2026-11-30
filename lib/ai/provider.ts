@@ -35,6 +35,19 @@ export function fallbackProviderFor(provider: AiProvider): AiProvider {
   return 'gemini'
 }
 
+/**
+ * Groq's free tier allows 8K TPM. A 12k-character rulebook block does not fit
+ * alongside the system prompt and the answer, so any request that *may* be
+ * served by Groq must use the smaller retrieval budget. This includes the case
+ * where Groq is only the failover: the knowledge block is assembled before the
+ * primary call, so it cannot be resized after a failover has happened.
+ */
+export const GROQ_SECTION_BUDGET = 6_000
+
+export function needsGroqBudget(provider: AiProvider): boolean {
+  return provider === 'groq' || fallbackProviderFor(provider) === 'groq'
+}
+
 const staffParse = (text: string): AssistantResult => ({
   answer: parseAgentReply(text).reply,
   resolved: false,
