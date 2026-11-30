@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search } from 'lucide-react'
+import { Search, Star } from 'lucide-react'
 
 import { AccountStrip } from '@/components/mobile/AccountStrip'
 import { SymbolRow, type LiveQuote } from '@/components/mobile/SymbolRow'
@@ -132,12 +132,23 @@ export default function MobileQuotesPage() {
     <div className="flex h-[calc(100dvh-56px-env(safe-area-inset-bottom)-env(safe-area-inset-top))] flex-col">
       <AccountStrip />
 
-      <div className="sticky top-0 z-10 flex gap-2 border-b border-border bg-background px-4 py-2">
+      <div className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur-md">
+        <div className="flex items-center justify-between px-4 pb-2 pt-3">
+          <div>
+            <p className="m-eyebrow">{MOBILE_COPY.tabs.quotes}</p>
+            <h1 className="mt-0.5 text-[17px] font-semibold tracking-tight text-[#f4f7ff]">Markets</h1>
+          </div>
+          <span className="m-badge">
+            <span className="m-live-dot" aria-hidden />
+            {allVisible.length} symbols
+          </span>
+        </div>
+        <div className="flex gap-2 px-4 pb-2.5">
         <div className="relative flex-1">
           <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             aria-label={MOBILE_COPY.quotes.search}
-            className="h-11 w-full rounded-[10px] border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary"
+            className="h-11 w-full rounded-[10px] border border-border bg-card pl-9 pr-3 text-sm text-foreground outline-none focus:border-primary"
             placeholder={MOBILE_COPY.quotes.search}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -147,12 +158,14 @@ export default function MobileQuotesPage() {
           type="button"
           onClick={() => setFavoritesOnly((value) => !value)}
           aria-pressed={favoritesOnly}
-          className={`min-w-[76px] rounded-[10px] border px-3 text-sm ${
-            favoritesOnly ? 'border-primary text-primary' : 'border-border text-muted-foreground'
+          className={`flex min-w-[80px] items-center justify-center gap-1.5 rounded-[10px] border px-3 text-xs font-medium transition-colors ${
+            favoritesOnly ? 'border-[#4388ff]/50 bg-[#4388ff]/15 text-[#9dc0ff]' : 'border-border text-muted-foreground'
           }`}
         >
+          <Star aria-hidden className={`h-3.5 w-3.5 ${favoritesOnly ? 'fill-[#4388ff]' : ''}`} />
           {MOBILE_COPY.quotes.favorites}
         </button>
+        </div>
       </div>
 
       <div
@@ -181,7 +194,7 @@ export default function MobileQuotesPage() {
           groups.map((group) =>
             group.symbols.length > 0 ? (
               <section key={group.id}>
-                <h2 className="sticky top-0 z-[5] bg-background px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <h2 className="m-section-title sticky top-0 z-[5] bg-background/95 backdrop-blur-sm">
                   {group.label}
                 </h2>
                 {group.symbols.map((symbol) => (

@@ -14,7 +14,7 @@ import { useMobileBook } from '@/lib/mobile/useMobileBook'
 
 export default function MobileMorePage() {
   const router = useRouter()
-  const { accounts, activeAccountId } = useMobileSession()
+  const { accounts, activeAccountId, trader } = useMobileSession()
   const { account, metrics } = useMobileBook()
   const [switchOpen, setSwitchOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -53,11 +53,27 @@ export default function MobileMorePage() {
   ]
 
   return (
-    <div className="space-y-4 px-4 py-4 text-foreground">
+    <div className="space-y-4 px-4 pb-6 pt-4 text-foreground">
+      <div className="flex items-center gap-3">
+        <div className="m-symbol-tile !h-11 !w-11 !text-[13px]" aria-hidden>
+          {(trader?.name ?? 'PT').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="m-eyebrow">{MOBILE_COPY.tabs.more}</p>
+          <h1 className="mt-0.5 truncate text-[17px] font-semibold tracking-tight text-[#f4f7ff]">
+            {trader?.name ?? 'Trader'}
+          </h1>
+        </div>
+        <span className="m-badge">
+          <span className="m-live-dot" aria-hidden />
+          Live
+        </span>
+      </div>
+
       <CredentialsCard account={account} />
 
-      <section className="rounded-[14px] border border-border bg-card p-4">
-        <h2 className="mb-3 text-sm font-semibold">{MOBILE_COPY.more.riskRules}</h2>
+      <section className="m-panel p-4">
+        <h2 className="m-eyebrow !mb-3">{MOBILE_COPY.more.riskRules}</h2>
         <dl className="space-y-3 text-sm">
           <div>
             <dt className="text-muted-foreground">{MOBILE_COPY.more.dailyLossLimit}</dt>
@@ -78,7 +94,7 @@ export default function MobileMorePage() {
         </dl>
       </section>
 
-      <section className="overflow-hidden rounded-[14px] border border-border bg-card">
+      <section className="m-panel overflow-hidden">
         {menuItems.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}

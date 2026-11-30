@@ -43,42 +43,71 @@ export function HistoryList({ history, filter, period }: { history: TradeHistory
     return [...byDay.entries()].sort(([a], [b]) => b.localeCompare(a))
   }, [history, filter, period])
 
-  if (groups.length === 0) {
-    return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{MOBILE_COPY.history.empty}</p>
-  }
+  const summary = useMemo(() => {
+    const rows = groups.flatMap(([, trades]) => trades)
+    const net = rows.reduce((total, trade) => total + trade.pnl, 0)
+    const wins = rows.filter((trade) => trade.pnl > 0).length
+    return { net, winRate: rows.length ? (wins / rows.length) * 100 : 0, count: rows.length }
+  }, [groups])
 
   return (
     <div>
-      {groups.map(([day, trades]) => {
-        const dayPnl = trades.reduce((total, trade) => total + trade.pnl, 0)
-        return (
-          <section key={day}>
-            <h2 className="sticky top-0 z-[5] flex items-center justify-between bg-background px-4 py-2 text-xs text-muted-foreground">
-              <span>{day}</span>
-              <span className={`font-mono tabular-nums ${dayPnl >= 0 ? 'text-[#10b981]' : 'text-[#f43f5e]'}`}>
-                {formatMoney(dayPnl)}
-              </span>
-            </h2>
-            {trades.map((trade) => (
-              <div key={trade.id} className="flex items-center gap-3 border-b border-border px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold">{trade.symbol}</span>
-                    <span className="text-[11px] text-muted-foreground">{trade.side} {formatLots(trade.sizeLots)}</span>
-                  </div>
-                  <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {formatPrice(trade.symbol, trade.entryPrice)} → {formatPrice(trade.symbol, trade.exitPrice)} ·{' '}
-                    {REASON_LABEL[trade.closeReason]} · {trade.closedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                </div>
-                <span className={`font-mono text-sm font-semibold tabular-nums ${trade.pnl >= 0 ? 'text-[#10b981]' : 'text-[#f43f5e]'}`}>
-                  {formatMoney(trade.pnl)}
+      <section className="m-panel mx-4 mt-3 p-4">
+        <div className="flex items-end justify-between">
+          <div>
+            <p className="m-eyebrow">Realised P&amp;L</p>
+            <p className={`m-num mt-1.5 text-[26px] font-semibold leading-none ${summary.net >= 0 ? 'text-[#2fd8a4]' : 'text-[#fb7185]'}`}>
+              {summary.net >= 0 ? '+' : ''}{formatMoney(summary.net)}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="m-eyebrow">Win rate</p>
+            <p className="m-num mt-1.5 text-lg font-semibold text-[#e7edff]">{summary.winRate.toFixed(0)}%</p>
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2">
+          <span className="m-badge">{summary.count} trades</span>
+          <span className="m-badge">{period === '7d' ? MOBILE_COPY.history.days7 : period === '30d' ? MOBILE_COPY.history.days30 : MOBILE_COPY.history.allTime}</span>
+        </div>
+      </section>
+
+      {groups.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{MOBILE_COPY.history.empty}</p>
+      ) : (
+        groups.map(([day, trades]) => {
+          const dayPnl = trades.reduce((total, trade) => total + trade.pnl, 0)
+          return (
+            <section key={day}>
+              <h2 className="m-section-title sticky top-0 z-[5] bg-background/95 backdrop-blur-sm">
+                <span>{day}</span>
+                <span className={`m-num ml-2 text-[11px] ${dayPnl >= 0 ? 'text-[#2fd8a4]' : 'text-[#fb7185]'}`}>
+                  {dayPnl >= 0 ? '+' : ''}{formatMoney(dayPnl)}
                 </span>
-              </div>
-            ))}
-          </section>
-        )
-      })}
+              </h2>
+              {trades.map((trade) => (
+                <div key={trade.id} className="flex items-center gap-3 border-b border-[#223052]/55 px-4 py-3">
+                  <div className="m-symbol-tile !h-9 !w-9 !flex-none !text-[9px]" aria-hidden>
+                    {trade.symbol.replace(/[^A-Z]/g, '').slice(0, 3)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="m-num text-[13px] font-semibold text-[#f4f7ff]">{trade.symbol}</span>
+                      <span className="m-num text-[10px] text-[#8fa3c4]">{trade.side} {formatLots(trade.sizeLots)}</span>
+                    </div>
+                    <p className="m-num mt-1 truncate text-[10px] text-[#8fa3c4]">
+                      {formatPrice(trade.symbol, trade.entryPrice)} → {formatPrice(trade.symbol, trade.exitPrice)} ·{' '}
+                      {REASON_LABEL[trade.closeReason]} · {trade.closedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                  <span className={`m-num shrink-0 text-[14px] font-semibold ${trade.pnl >= 0 ? 'text-[#2fd8a4]' : 'text-[#fb7185]'}`}>
+                    {trade.pnl >= 0 ? '+' : ''}{formatMoney(trade.pnl)}
+                  </span>
+                </div>
+              ))}
+            </section>
+          )
+        })
+      )}
     </div>
   )
 }

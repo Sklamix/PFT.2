@@ -1,13 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, ShieldAlert } from 'lucide-react'
 
-import {
-  Sheet,
-  SheetContent,
-  SheetOverlay,
-} from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetOverlay } from '@/components/ui/sheet'
 import { calculatePnlUsd, getSymbol, pipValueUsd, requiredMarginUsd } from '@/lib/constants/symbols'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatLots, formatMoney, formatPips, formatPrice } from '@/lib/mobile/format'
@@ -93,9 +89,11 @@ export function OrderSheet() {
 
   if (!intent) return null
 
-  const sideTone = intent.side === 'SELL' ? 'bg-[#f43f5e]' : 'bg-[#10b981]'
+  const sell = intent.side === 'SELL'
+  const sideColor = sell ? '#fb7185' : '#4ae3b4'
   const confirmDisabled =
     !preview?.validLots || marginExceeds || exceedsDaily || busy || submit.status === 'unknown'
+  const afterPct = Math.min(100, Math.max(0, afterSlRatio * 100))
 
   return (
     <Sheet
@@ -105,45 +103,69 @@ export function OrderSheet() {
         if (!open && !busy) close()
       }}
     >
-      <SheetOverlay className="bg-[#02040a]/60" />
+      <SheetOverlay className="bg-[#02040a]/75 backdrop-blur-sm" />
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="h-[78dvh] rounded-t-[20px] border-t border-border bg-card p-0 text-foreground"
+        className="flex h-[82dvh] flex-col rounded-t-[22px] border-t border-[#223052] bg-[#0b1122] p-0 text-foreground"
       >
-        <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-border" />
+        <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#223052]" />
 
-        <header className={`mt-3 px-4 py-3 ${sideTone} text-background`}>
-          <p className="text-sm font-semibold">{MOBILE_COPY.order.title(intent.symbol, intent.side)}</p>
-          <p className="font-mono text-2xl font-semibold tabular-nums">
-            {formatPrice(intent.symbol, preview?.entry)}
-          </p>
+        <header
+          className="m-order-head"
+          style={{
+            ['--side-glow' as string]: sell ? 'rgba(225,29,72,0.20)' : 'rgba(16,185,129,0.18)',
+            ['--side-line' as string]: sell ? 'rgba(251,113,133,0.32)' : 'rgba(74,227,180,0.32)',
+          }}
+        >
+          <div className="relative z-[1] flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="m-num text-[13px] font-semibold tracking-wide text-[#e7edff]">{intent.symbol}</span>
+                <span
+                  className="m-num rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wider"
+                  style={{ color: sideColor, background: sell ? 'rgba(251,113,133,0.12)' : 'rgba(74,227,180,0.12)' }}
+                >
+                  {intent.side}
+                </span>
+              </div>
+              <p className="m-num mt-2 text-[32px] font-semibold leading-none tracking-tight text-[#f4f7ff]">
+                {formatPrice(intent.symbol, preview?.entry)}
+              </p>
+            </div>
+            <span className="m-badge">Market</span>
+          </div>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5">
           <section>
-            <p className="mb-2 text-[13px] text-muted-foreground">{MOBILE_COPY.order.size}</p>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => changeLots(-0.01)} className="h-12 w-12 rounded-[10px] border border-border text-xl" aria-label="Decrease lots">−</button>
+            <div className="mb-2 flex items-baseline justify-between">
+              <p className="m-eyebrow">{MOBILE_COPY.order.size}</p>
+              <p className="m-num text-[10px] text-[#8fa3c4]">
+                {MOBILE_COPY.order.pipValue} {formatMoney(preview?.pipValue ?? 0)}
+              </p>
+            </div>
+            <div className="m-stepper">
+              <button type="button" onClick={() => changeLots(-0.01)} aria-label="Decrease lots">−</button>
               <input
                 aria-label={MOBILE_COPY.order.size}
                 inputMode="decimal"
-                className="h-12 min-w-0 flex-1 rounded-[10px] border border-border bg-background px-3 text-center font-mono tabular-nums outline-none focus:border-primary"
                 value={lotsText}
                 onChange={(event) => setLotsText(event.target.value.replace(/[^0-9.]/g, ''))}
               />
-              <button type="button" onClick={() => changeLots(0.01)} className="h-12 w-12 rounded-[10px] border border-border text-xl" aria-label="Increase lots">+</button>
+              <button type="button" onClick={() => changeLots(0.01)} aria-label="Increase lots">+</button>
             </div>
-            <div className="mt-2 flex gap-2">
+            <div className="m-segment mt-2 flex w-full" role="group" aria-label="Lot presets">
               {LOT_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
+                  aria-pressed={Number(lotsText) === preset}
                   onClick={() => {
                     setLotsText(preset.toFixed(2))
                     hapticSelection()
                   }}
-                  className="h-10 flex-1 rounded-[10px] border border-border font-mono text-xs tabular-nums text-muted-foreground"
+                  className="flex-1"
                 >
                   {preset.toFixed(2)}
                 </button>
@@ -152,59 +174,71 @@ export function OrderSheet() {
           </section>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-[13px] text-muted-foreground">
-              {MOBILE_COPY.order.stopLoss}
+            <label className="block">
+              <span className="m-eyebrow">{MOBILE_COPY.order.stopLoss}</span>
               <input
                 inputMode="decimal"
-                className="mt-1 h-12 w-full rounded-[10px] border border-border bg-background px-3 font-mono tabular-nums text-foreground outline-none focus:border-primary"
+                className="mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 font-mono text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
                 value={stopLoss}
                 onChange={(event) => setStopLoss(event.target.value.replace(/[^0-9.]/g, ''))}
-                placeholder={MOBILE_COPY.order.none}
+                placeholder="—"
               />
               {preview?.sl != null && preview.sl > 0 && (
-                <span className="mt-1 block font-mono text-[11px] tabular-nums">
+                <span className="m-num mt-1.5 block text-[10px] text-[#8fa3c4]">
                   {formatPips(intent.symbol, Math.abs(preview.sl - preview.entry))} {MOBILE_COPY.quotes.pips} ·{' '}
-                  {formatMoney(preview.riskUsd)}
+                  <span className="text-[#fb7185]">{formatMoney(preview.riskUsd)}</span>
                 </span>
               )}
             </label>
-            <label className="text-[13px] text-muted-foreground">
-              {MOBILE_COPY.order.takeProfit}
+            <label className="block">
+              <span className="m-eyebrow">{MOBILE_COPY.order.takeProfit}</span>
               <input
                 inputMode="decimal"
-                className="mt-1 h-12 w-full rounded-[10px] border border-border bg-background px-3 font-mono tabular-nums text-foreground outline-none focus:border-primary"
+                className="mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 font-mono text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
                 value={takeProfit}
                 onChange={(event) => setTakeProfit(event.target.value.replace(/[^0-9.]/g, ''))}
-                placeholder={MOBILE_COPY.order.none}
+                placeholder="—"
               />
+              {preview?.tp != null && preview.tp > 0 && (
+                <span className="m-num mt-1.5 block text-[10px] text-[#8fa3c4]">
+                  {formatPips(intent.symbol, Math.abs(preview.tp - preview.entry))} {MOBILE_COPY.quotes.pips}
+                </span>
+              )}
             </label>
           </div>
 
-          <section className="rounded-[14px] border border-border bg-background p-3">
-            <p className="mb-2 text-[13px] font-medium">{MOBILE_COPY.more.riskRules}</p>
-            <p className="font-mono text-xs tabular-nums">
-              {MOBILE_COPY.order.dailyLossUsed} {(dailyRatio * 100).toFixed(0)}% →{' '}
-              {(afterSlRatio * 100).toFixed(1)}% {MOBILE_COPY.order.afterSl}
-            </p>
-            <p className="mt-1 font-mono text-xs tabular-nums">
-              {MOBILE_COPY.order.trailingFloor} {formatPrice(intent.symbol, metrics.trailingFloor)} (
-              {formatPips(intent.symbol, Math.abs((preview?.entry ?? 0) - metrics.trailingFloor))} {MOBILE_COPY.quotes.pips} {MOBILE_COPY.order.away})
+          <section className="m-panel p-3.5">
+            <div className="flex items-center gap-2">
+              <ShieldAlert aria-hidden className="h-4 w-4 text-[#55d6e8]" />
+              <p className="m-eyebrow">{MOBILE_COPY.more.riskRules}</p>
+            </div>
+            <div className="mt-3 flex items-baseline justify-between">
+              <span className="m-num text-[11px] text-[#8fa3c4]">{MOBILE_COPY.order.dailyLossUsed}</span>
+              <span className="m-num text-[12px] font-semibold text-[#e7edff]">
+                {(dailyRatio * 100).toFixed(0)}% → {(afterSlRatio * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="m-meter-track mt-2" role="meter" aria-label="Daily loss after stop loss" aria-valuenow={Math.round(afterPct)} aria-valuemin={0} aria-valuemax={100}>
+              <div className={`m-meter-fill ${afterPct >= 70 ? 'is-hot' : ''}`} style={{ width: `${afterPct}%` }} />
+            </div>
+            <p className="m-num mt-3 text-[10px] text-[#8fa3c4]">
+              {MOBILE_COPY.order.trailingFloor} {formatPrice(intent.symbol, metrics.trailingFloor)}
             </p>
           </section>
 
-          <dl className="grid grid-cols-2 gap-y-2 font-mono text-xs tabular-nums">
-            <dt className="text-muted-foreground">{MOBILE_COPY.order.marginRequired}</dt>
-            <dd className="text-right">{formatMoney(preview?.margin ?? 0)}</dd>
-            <dt className="text-muted-foreground">{MOBILE_COPY.order.freeMarginAfter}</dt>
-            <dd className="text-right">{formatMoney(metrics.freeMargin - (preview?.margin ?? 0))}</dd>
-            <dt className="text-muted-foreground">{MOBILE_COPY.order.pipValue}</dt>
-            <dd className="text-right">{formatMoney(preview?.pipValue ?? 0)}</dd>
+          <dl className="m-num grid grid-cols-2 gap-y-2.5 text-[11px]">
+            <dt className="text-[#8fa3c4]">{MOBILE_COPY.order.marginRequired}</dt>
+            <dd className="text-right text-[#e7edff]">{formatMoney(preview?.margin ?? 0)}</dd>
+            <dt className="text-[#8fa3c4]">{MOBILE_COPY.order.freeMarginAfter}</dt>
+            <dd className="text-right text-[#e7edff]">{formatMoney(metrics.freeMargin - (preview?.margin ?? 0))}</dd>
+            <dt className="text-[#8fa3c4]">{MOBILE_COPY.order.pipValue}</dt>
+            <dd className="text-right text-[#e7edff]">{formatMoney(preview?.pipValue ?? 0)}</dd>
           </dl>
 
-          {riskReason && <p role="alert" className="text-sm text-[#f43f5e]">{riskReason}</p>}
-          {submit.error && <p role="alert" className="text-sm text-[#f43f5e]">{submit.error}</p>}
+          {riskReason && <p role="alert" className="text-sm text-[#fb7185]">{riskReason}</p>}
+          {submit.error && <p role="alert" className="text-sm text-[#fb7185]">{submit.error}</p>}
           {submit.status === 'unknown' && (
-            <div role="alert" className="rounded-[10px] border border-border p-3 text-sm">
+            <div role="alert" className="m-panel p-3 text-sm">
               <p>{MOBILE_COPY.order.unknown}</p>
               <button type="button" onClick={submit.refresh} className="mt-2 min-h-12 rounded-[10px] border border-border px-4 text-sm">
                 {MOBILE_COPY.order.refresh}
@@ -213,7 +247,7 @@ export function OrderSheet() {
           )}
         </div>
 
-        <div className="border-t border-border p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div className="shrink-0 border-t border-[#223052] bg-[#070b16] px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">
           <button
             type="button"
             disabled={confirmDisabled}
@@ -224,12 +258,12 @@ export function OrderSheet() {
                 takeProfit: preview?.tp ?? null,
               })
             }
-            className={`flex h-14 w-full items-center justify-center gap-2 rounded-[10px] text-base font-semibold text-background ${sideTone} disabled:opacity-40`}
+            className={`m-confirm ${sell ? 'sell' : 'buy'}`}
           >
             {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
             {busy
               ? MOBILE_COPY.order.submitting
-              : intent.side === 'SELL'
+              : sell
                 ? MOBILE_COPY.order.confirmSell(formatLots(preview?.lots), intent.symbol)
                 : MOBILE_COPY.order.confirmBuy(formatLots(preview?.lots), intent.symbol)}
           </button>

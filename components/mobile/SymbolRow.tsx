@@ -34,6 +34,8 @@ export function SymbolRow({
   const meta = getSymbol(symbol.symbol)
   const mid = quote ? (quote.bid + quote.ask) / 2 : meta.mockBasePrice
   const change = meta.mockBasePrice > 0 ? ((mid - meta.mockBasePrice) / meta.mockBasePrice) * 100 : 0
+  const up = change >= 0
+  const monogram = symbol.symbol.replace(/[^A-Z]/g, '').slice(0, 3)
 
   function clear() {
     if (timer.current) clearTimeout(timer.current)
@@ -45,7 +47,7 @@ export function SymbolRow({
     <div
       role="button"
       tabIndex={0}
-      className="flex h-14 items-center gap-2 border-b border-border px-4 active:bg-card"
+      className={`m-quote-row ${isFavorite ? 'is-fav' : ''}`}
       onClick={() => {
         if (longPressed.current) {
           longPressed.current = false
@@ -87,25 +89,38 @@ export function SymbolRow({
           event.stopPropagation()
           toggleFavorite(symbol.id)
         }}
-        className="flex h-12 w-8 shrink-0 items-center justify-center"
+        className="-ml-2 flex h-10 w-7 shrink-0 items-center justify-center"
       >
-        <Star aria-hidden className={`h-4 w-4 ${isFavorite ? 'fill-primary text-primary' : 'text-muted-foreground'}`} />
+        <Star
+          aria-hidden
+          className={`h-4 w-4 ${isFavorite ? 'fill-[#4388ff] text-[#4388ff]' : 'text-[#526485]'}`}
+        />
       </button>
+      <div aria-hidden className="m-symbol-tile">{monogram}</div>
 
       <div className="min-w-0 flex-1">
-        <p className="font-semibold leading-tight">{symbol.symbol}</p>
-        <p className="truncate text-xs text-muted-foreground">{symbol.name}</p>
+        <p className="m-num text-[14px] font-semibold leading-tight text-[#f4f7ff]">{symbol.symbol}</p>
+        <p className="mt-1 truncate text-[11px] text-[#8fa3c4]">{symbol.name}</p>
       </div>
 
-      <div className="text-right">
-        <p className="font-mono text-[13px] tabular-nums leading-tight">
-          {formatPrice(symbol.symbol, quote?.bid)} / {formatPrice(symbol.symbol, quote?.ask)}
+      <div className="shrink-0 text-right">
+        <p className="m-num text-[13px] font-semibold leading-tight text-[#e7edff]">
+          {quote ? (
+            <>
+              <span>{formatPrice(symbol.symbol, quote.bid)}</span>
+              <span className="mx-1 text-[#526485]">/</span>
+              <span>{formatPrice(symbol.symbol, quote.ask)}</span>
+            </>
+          ) : (
+            <span className="text-[#526485]">— / —</span>
+          )}
         </p>
-        <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
-          <span className={change >= 0 ? 'text-[#10b981]' : 'text-[#f43f5e]'}>{formatPercent(change)}</span>
-          <span className="mx-1">·</span>
-          {quote ? formatPips(symbol.symbol, quote.ask - quote.bid) : '—'} {MOBILE_COPY.quotes.pips}
-        </p>
+        <div className="mt-1 flex items-center justify-end gap-1.5">
+          <span className={`m-change-pill ${up ? 'up' : 'down'}`}>{formatPercent(change)}</span>
+          <span className="m-num text-[10px] text-[#8fa3c4]">
+            {quote ? formatPips(symbol.symbol, quote.ask - quote.bid) : '—'} {MOBILE_COPY.quotes.pips}
+          </span>
+        </div>
       </div>
     </div>
   )

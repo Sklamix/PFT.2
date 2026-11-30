@@ -48,15 +48,23 @@ export default function MobileLoginPage() {
         setServers(list)
         // If the remembered server is not offered, fall back to free input —
         // the form must never become unusable because the list failed to load.
-        if (list.length === 0 || (server && !list.includes(server))) {
+        if (list.length === 0) {
+          setUseCustomServer(true)
+          setCustomServer(server)
+        } else if (server && !list.includes(server)) {
           setUseCustomServer(true)
           setCustomServer(server)
         } else if (!server) {
           // The select renders the first option, so the state must hold it too.
           // Without this the button stays disabled while the field looks filled.
+          setUseCustomServer(false)
           setServer(list[0])
         }
-      } catch {
+      } catch (error) {
+        // A cancelled request (remount, StrictMode double-effect) is not a failure:
+        // treating it as one silently switches the server field to free text and
+        // leaves the sign-in button disabled.
+        if (error instanceof Error && error.name === 'AbortError') return
         setUseCustomServer(true)
         setCustomServer(server)
       }

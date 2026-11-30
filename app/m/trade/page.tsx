@@ -16,9 +16,9 @@ import type { Position } from '@/lib/types/terminal'
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card p-3">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className={`mt-1 font-mono text-lg font-semibold tabular-nums ${tone ?? ''}`}>{value}</p>
+    <div className="m-panel p-3.5">
+      <p className="m-eyebrow">{label}</p>
+      <p className={`m-num mt-1.5 text-[17px] font-semibold ${tone ?? 'text-[#f4f7ff]'}`}>{value}</p>
     </div>
   )
 }
@@ -66,24 +66,48 @@ export default function MobileTradePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-background px-4 py-3 text-foreground">
-      <div className="grid grid-cols-2 gap-2">
-        <Metric label={MOBILE_COPY.quotes.equity} value={formatMoney(metrics.equity)} />
-        <Metric label={MOBILE_COPY.trade.balance} value={formatMoney(metrics.balance)} />
+    <div className="min-h-dvh px-4 pb-6 pt-4 text-foreground">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="m-eyebrow">{MOBILE_COPY.tabs.trade}</p>
+          <h1 className="mt-0.5 text-[17px] font-semibold tracking-tight text-[#f4f7ff]">Open book</h1>
+        </div>
+        <span className="m-badge">{positions.length} {positions.length === 1 ? 'POSITION' : 'POSITIONS'}</span>
+      </div>
+
+      <div className="m-panel mt-3 overflow-hidden p-4">
+        <p className="m-eyebrow">Floating P&amp;L</p>
+        <p className={`m-num mt-1.5 text-[30px] font-semibold leading-none ${metrics.floatingPnl >= 0 ? 'text-[#2fd8a4]' : 'text-[#fb7185]'}`}>
+          {metrics.floatingPnl >= 0 ? '+' : ''}{formatMoney(metrics.floatingPnl)}
+        </p>
+        <div className="mt-3 h-px bg-gradient-to-r from-transparent via-[#223052] to-transparent" />
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div>
+            <p className="m-eyebrow">{MOBILE_COPY.quotes.equity}</p>
+            <p className="m-num mt-1 text-sm font-semibold text-[#e7edff]">{formatMoney(metrics.equity)}</p>
+          </div>
+          <div>
+            <p className="m-eyebrow">{MOBILE_COPY.trade.balance}</p>
+            <p className="m-num mt-1 text-sm font-semibold text-[#e7edff]">{formatMoney(metrics.balance)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <Metric
           label={MOBILE_COPY.trade.daily}
           value={formatMoney(metrics.dailyLossUsed)}
-          tone={metrics.dailyUsedRatio >= 1 ? 'text-[#f43f5e]' : ''}
+          tone={metrics.dailyUsedRatio >= 1 ? 'text-[#fb7185]' : ''}
         />
         <Metric
           label={MOBILE_COPY.trade.trailing}
           value={formatMoney(metrics.trailingDrawdownUsed)}
-          tone={metrics.trailingUsedRatio >= 1 ? 'text-[#f43f5e]' : ''}
+          tone={metrics.trailingUsedRatio >= 1 ? 'text-[#fb7185]' : ''}
         />
       </div>
 
       <section className="mt-5">
-        <h2 className="mb-2 text-sm font-semibold">{MOBILE_COPY.trade.openPositions}</h2>
+        <h2 className="m-section-title !px-0">{MOBILE_COPY.trade.openPositions}</h2>
         {positions.length === 0 ? (
           <div className="rounded-[14px] border border-border bg-card p-5 text-center">
             <p className="text-sm text-muted-foreground">{MOBILE_COPY.trade.noPositions}</p>
@@ -105,7 +129,7 @@ export default function MobileTradePage() {
       </section>
 
       <section className="mt-5">
-        <h2 className="mb-2 text-sm font-semibold">{MOBILE_COPY.trade.pendingOrders}</h2>
+        <h2 className="m-section-title !px-0">{MOBILE_COPY.trade.pendingOrders}</h2>
         {pending.length === 0 ? (
           <p className="rounded-[14px] border border-border bg-card p-5 text-center text-sm text-muted-foreground">
             {MOBILE_COPY.trade.noPending}

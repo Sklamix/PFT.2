@@ -1,5 +1,7 @@
 'use client'
 
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+
 import { useMarketData } from '@/hooks/useMarketData'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatPrice } from '@/lib/mobile/format'
@@ -19,29 +21,33 @@ export function TradeButtons({ symbol, status }: { symbol: string; status: Conne
   }
 
   return (
-    <div className="shrink-0 border-t border-border">
-      <div className="flex h-16">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => open('SELL')}
-          className="flex h-16 w-1/2 items-center justify-center gap-2 bg-[#f43f5e] text-base font-semibold text-background transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <span>{MOBILE_COPY.chart.sell}</span>
-          <span className="font-mono tabular-nums">{formatPrice(symbol, bid)}</span>
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => open('BUY')}
-          className="flex h-16 w-1/2 items-center justify-center gap-2 border-l border-border bg-[#10b981] text-base font-semibold text-background transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <span>{MOBILE_COPY.chart.buy}</span>
-          <span className="font-mono tabular-nums">{formatPrice(symbol, ask)}</span>
-        </button>
-      </div>
+    <div className="m-tradebar">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => open('SELL')}
+        className="m-trade-btn sell"
+      >
+        <span className="flex items-center gap-2">
+          <ArrowDownRight aria-hidden className="h-4 w-4" strokeWidth={2.4} />
+          {MOBILE_COPY.chart.sell}
+        </span>
+        <span className="m-num">{formatPrice(symbol, bid)}</span>
+      </button>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => open('BUY')}
+        className="m-trade-btn buy"
+      >
+        <span className="m-num">{formatPrice(symbol, ask)}</span>
+        <span className="flex items-center gap-2">
+          {MOBILE_COPY.chart.buy}
+          <ArrowUpRight aria-hidden className="h-4 w-4" strokeWidth={2.4} />
+        </span>
+      </button>
       {disabled && (
-        <p role="status" className="pb-[env(safe-area-inset-bottom)] pt-1 text-center text-[11px] text-muted-foreground">
+        <p role="status" className="sr-only">
           {MOBILE_COPY.connection.waitingPrice}
         </p>
       )}

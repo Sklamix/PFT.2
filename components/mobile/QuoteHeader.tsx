@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
 
 import { SymbolPickerCompact } from '@/components/terminal/SymbolPicker'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
@@ -20,9 +19,9 @@ const TF_OPTIONS = [
 ] as const
 
 const STATUS_TONE: Record<ConnectionState, string> = {
-  LIVE: 'text-[#10b981]',
-  STALE: 'text-[#f43f5e]',
-  OFFLINE: 'text-[#f43f5e]',
+  LIVE: 'text-[#2fd8a4]',
+  STALE: 'text-[#fb7185]',
+  OFFLINE: 'text-[#fb7185]',
 }
 
 export function QuoteHeader({ symbol, status }: { symbol: string; status: ConnectionState }) {
@@ -36,34 +35,37 @@ export function QuoteHeader({ symbol, status }: { symbol: string; status: Connec
     loadStoredTimeframes()
   }, [])
 
+  const activeTf = TF_OPTIONS.some((item) => item.id === selectedTf) ? selectedTf : '15m'
+
   return (
-    <div className="flex h-13 shrink-0 items-center gap-2 border-b border-border px-3">
-      <SymbolPickerCompact
-        selectedSymbol={selectedSymbol || symbol}
-        onSelect={(next) => {
-          setSelectedSymbol(next)
-          router.replace(`/m/chart/${next}`)
-        }}
-      />
-      <div className="relative ml-auto">
-        <select
-          aria-label={MOBILE_COPY.chart.timeframe}
-          value={TF_OPTIONS.some((item) => item.id === selectedTf) ? selectedTf : '15m'}
-          onChange={(event) => {
-            const spec = TF_OPTIONS.find((item) => item.id === event.target.value)
-            if (spec) selectTf({ id: spec.id, label: spec.label, seconds: 0, custom: false })
+    <div className="shrink-0 border-b border-border bg-[#0b1122]/80 px-3 pb-2.5 pt-3 backdrop-blur-md">
+      <div className="flex items-center justify-between gap-2">
+        <SymbolPickerCompact
+          selectedSymbol={selectedSymbol || symbol}
+          onSelect={(next) => {
+            setSelectedSymbol(next)
+            router.replace(`/m/chart/${next}`)
           }}
-          className="h-10 appearance-none rounded-[10px] border border-border bg-card pl-3 pr-7 font-mono text-xs text-foreground outline-none focus:border-primary"
-        >
-          {TF_OPTIONS.map((item) => (
-            <option key={item.id} value={item.id}>{item.label}</option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        />
+        <span className={`m-num flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${STATUS_TONE[status]}`} aria-live="polite">
+          <span className={status === 'LIVE' ? 'm-live-dot' : 'm-stale-dot'} aria-hidden />
+          {MOBILE_COPY.connection[status.toLowerCase() as 'live' | 'stale' | 'offline']}
+        </span>
       </div>
-      <span className={`flex items-center gap-1 font-mono text-[11px] ${STATUS_TONE[status]}`} aria-live="polite">
-        <span aria-hidden>●</span> {MOBILE_COPY.connection[status.toLowerCase() as 'live' | 'stale' | 'offline']}
-      </span>
+
+      <div className="m-segment mt-2.5 flex w-full" role="group" aria-label={MOBILE_COPY.chart.timeframe}>
+        {TF_OPTIONS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={activeTf === item.id}
+            onClick={() => selectTf({ id: item.id, label: item.label, seconds: 0, custom: false })}
+            className="flex-1"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

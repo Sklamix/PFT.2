@@ -22,20 +22,28 @@ export function ChartScreen({ symbol }: { symbol: string }) {
 
   const spread = Number.isFinite(bid) && Number.isFinite(ask) ? ask - bid : null
   const mid = Number.isFinite(bid) && Number.isFinite(ask) ? (bid + ask) / 2 : null
+  const up = priceChangePercent24h >= 0
 
   return (
     <div className="flex h-[calc(100dvh-56px-env(safe-area-inset-bottom)-env(safe-area-inset-top))] flex-col bg-background">
       <QuoteHeader symbol={symbol} status={state} />
-      <div className="flex h-7 shrink-0 items-center gap-3 border-b border-border px-3 font-mono text-xs tabular-nums">
-        <span>{formatPrice(symbol, mid)}</span>
-        <span className="text-muted-foreground">
-          {MOBILE_COPY.quotes.spread} {spread == null ? '—' : formatPips(symbol, spread)} {MOBILE_COPY.quotes.pips}
-        </span>
-        <span className={priceChangePercent24h >= 0 ? 'text-[#10b981]' : 'text-[#f43f5e]'}>
-          {formatPercent(priceChangePercent24h)}
-        </span>
+
+      <div className="flex shrink-0 items-end justify-between gap-3 px-4 py-2.5">
+        <div>
+          <p className="m-eyebrow">{symbol} · MID</p>
+          <p className="m-num mt-0.5 text-[22px] font-semibold leading-none text-[#f4f7ff]">
+            {formatPrice(symbol, mid)}
+          </p>
+        </div>
+        <div className="text-right">
+          <span className={`m-change-pill ${up ? 'up' : 'down'}`}>{formatPercent(priceChangePercent24h)}</span>
+          <p className="m-num mt-1.5 text-[10px] text-[#8fa3c4]">
+            {MOBILE_COPY.quotes.spread} {spread == null ? '—' : formatPips(symbol, spread)} {MOBILE_COPY.quotes.pips}
+          </p>
+        </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col">
+
+      <div className="flex min-h-0 flex-1 flex-col border-t border-[#223052]/60">
         <TradingChart compact showToolbar={false} />
       </div>
       <TradeButtons symbol={symbol} status={state} />

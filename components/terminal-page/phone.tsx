@@ -1,79 +1,128 @@
 import { DEMO, POSITIONS, money, signedMoney } from './demo-data'
 import { TerminalChart } from './chart'
 
-const ROWS = [
-  ['Equity', money(DEMO.equity)],
-  ['Open P&L', signedMoney(DEMO.openPnl)],
-  ['Daily buffer left', money(DEMO.dailyLeft)],
-  ['Margin used', money(DEMO.marginUsed)],
-  ['Free margin', money(DEMO.freeMargin)],
-  ['Next payout', DEMO.nextPayout],
-] as const
+/**
+ * Static product screenshot — no live state, no store subscription.
+ * Kept visually in sync with the /m shell inside the APK (components/mobile).
+ * If you restyle the app, restyle this mockup in the same commit.
+ */
+
+const TABS = ['Quotes', 'Chart', 'Trade', 'History', 'More'] as const
 
 function PhoneTabBar({ active }: { active: 'quotes' | 'positions' }) {
-  const tabs = ['Quotes', 'Chart', 'Positions', 'More'] as const
+  const activeTab = active === 'quotes' ? 'Quotes' : 'Trade'
   return (
-    <div className="mt-4 grid grid-cols-4 border-t border-white/10 pt-3">
-      {tabs.map((tab) => {
-        const isActive = tab.toLowerCase() === active
-        return (
-          <span
-            key={tab}
-            className={`text-center font-mono text-[9px] uppercase tracking-wider ${isActive ? 'text-highlight' : 'text-slate-400'}`}
-          >
-            {tab}
-          </span>
-        )
-      })}
+    <div className="mt-3 flex border-t border-[#223052] pt-2">
+      {TABS.map((tab) => (
+        <span
+          key={tab}
+          className={`flex-1 text-center font-mono text-[8px] uppercase tracking-[0.08em] ${
+            tab === activeTab ? 'text-[#7fb0ff]' : 'text-[#526485]'
+          }`}
+        >
+          {tab}
+        </span>
+      ))}
     </div>
   )
 }
 
-/** Static product screenshot — no live state, no store subscription. */
+function Meter({ label, percent, caption }: { label: string; percent: number; caption: string }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="flex items-baseline justify-between gap-1">
+        <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-[#8fa3c4]">{label}</span>
+        <span className="font-mono text-[9px] font-semibold text-[#e7edff]">{percent}%</span>
+      </div>
+      <div className="mt-1 h-[3px] overflow-hidden rounded-full bg-[#02040a]">
+        <div
+          className="h-full rounded-full"
+          style={{ width: `${percent}%`, background: 'linear-gradient(90deg,#4388ff,#55d6e8)' }}
+        />
+      </div>
+      <p className="mt-1 truncate font-mono text-[7px] text-[#8fa3c4]">{caption}</p>
+    </div>
+  )
+}
+
 export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; chartId: string }) {
   return (
     <div className="w-full max-w-[310px] rounded-[38px] border border-white/10 bg-[#070b16] p-2 shadow-[0_50px_120px_-50px_rgba(67,136,255,0.8)]">
-      <div className="rounded-[30px] border border-white/[0.06] bg-[#0b1220] px-4 pb-4 pt-3">
-        <div className="flex items-center justify-between text-[10px] text-slate-400">
-          <span className="font-mono">9:41</span>
-          <span aria-hidden="true" className="flex gap-1">
-            <span className="size-1.5 rounded-full bg-slate-500" />
-            <span className="size-1.5 rounded-full bg-slate-500" />
-            <span className="size-1.5 rounded-full bg-slate-500" />
-          </span>
+      <div className="relative overflow-hidden rounded-[30px] border border-white/[0.06] bg-[#0b1122] pb-3">
+        {/* account hero */}
+        <div
+          className="px-3.5 pb-2.5 pt-3"
+          style={{
+            background:
+              'radial-gradient(90% 140% at 6% 0%, rgba(67,136,255,0.18), transparent 60%), linear-gradient(180deg,#111a2d,#070b16)',
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-[#8fa3c4]">Equity</span>
+              <span className="rounded-full border border-[#55d6e8]/30 bg-[#55d6e8]/[0.07] px-1.5 py-[1px] font-mono text-[7px] uppercase tracking-wider text-[#8ce9f5]">
+                Funded
+              </span>
+            </div>
+            <span className="font-mono text-[7px] uppercase text-[#8fa3c4]">9:41</span>
+          </div>
+          <p className="mt-1 font-mono text-[27px] font-semibold leading-none tracking-tight text-[#f4f7ff]">
+            {money(DEMO.equity)}
+          </p>
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <span className="rounded-md bg-[#2fd8a4]/10 px-1.5 py-[2px] font-mono text-[8px] font-semibold text-[#2fd8a4]">
+              +{money(DEMO.totalPnl)}
+            </span>
+            <span className="font-mono text-[7px] text-[#8fa3c4]">Free {money(DEMO.freeMargin)}</span>
+          </div>
+          <div className="mt-2.5 flex gap-3 border-t border-[#223052]/70 pt-2">
+            <Meter label="Daily loss limit" percent={25} caption={`Buffer ${money(DEMO.dailyLeft)}`} />
+            <Meter label="Trailing drawdown" percent={40} caption={`Used ${money(DEMO.dailyUsed)}`} />
+          </div>
         </div>
 
         {variant === 'quotes' ? (
           <>
-            <div className="mt-3 flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold text-white">PFT Terminal</p>
-                <p className="mt-0.5 font-mono text-[9px] text-slate-400">
-                  {DEMO.accountId} · $25,000 Funded
-                </p>
+            <div className="px-3.5 pb-2 pt-2.5">
+              <p className="font-mono text-[7px] uppercase tracking-[0.14em] text-[#8fa3c4]">Quotes</p>
+              <div className="mt-0.5 flex items-center justify-between">
+                <p className="text-[13px] font-semibold tracking-tight text-white">Markets</p>
+                <span className="flex items-center gap-1 rounded-full border border-[#55d6e8]/30 bg-[#55d6e8]/[0.07] px-1.5 py-[2px] font-mono text-[7px] uppercase tracking-wider text-[#8ce9f5]">
+                  <span className="h-1 w-1 rounded-full bg-[#2fd8a4]" /> Live
+                </span>
               </div>
-              <span className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-slate-300">
-                Preview
-              </span>
+              <div className="mt-2 flex h-7 items-center gap-1.5 rounded-[8px] border border-[#223052] bg-[#02040a]/40 px-2">
+                <span className="font-mono text-[8px] text-[#526485]">⌕</span>
+                <span className="font-mono text-[8px] text-[#526485]">Search symbols</span>
+              </div>
             </div>
-            <p className="mt-3 font-mono text-[34px] font-semibold leading-none tracking-tight text-white">{DEMO.bid}</p>
-            <p className="mt-1 font-mono text-xs text-emerald-300">{DEMO.change24h}</p>
-            <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.06] bg-black/20">
-              <TerminalChart id={chartId} className="h-28 w-full" />
-            </div>
-            <dl className="mt-3 flex flex-col gap-1.5">
-              {ROWS.map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-3 text-[11px]">
-                  <dt className="text-slate-400">{label}</dt>
-                  <dd className="font-mono tabular-nums text-slate-200">{value}</dd>
+
+            <p className="px-3.5 pb-1 font-mono text-[7px] uppercase tracking-[0.16em] text-[#8fa3c4]">FX Majors</p>
+            <div className="px-3.5">
+              <div className="flex items-center gap-2 border-b border-[#223052]/60 py-1.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#4388ff]/25 bg-[#4388ff]/10 font-mono text-[7px] font-semibold text-[#9dc0ff]">
+                  EUR
                 </div>
-              ))}
-            </dl>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <span className="rounded-lg border border-danger/30 bg-danger/10 py-2 text-center font-mono text-[10px] font-semibold text-danger">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[10px] font-semibold text-[#f4f7ff]">EURUSD</p>
+                  <p className="font-mono text-[7px] text-[#8fa3c4]">Euro / US Dollar</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono text-[9px] font-semibold text-[#e7edff]">{DEMO.bid} / {DEMO.ask}</p>
+                  <span className="rounded bg-[#2fd8a4]/10 px-1 font-mono text-[7px] text-[#2fd8a4]">{DEMO.change24h}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mx-3.5 mt-2 overflow-hidden rounded-xl border border-[#223052] bg-[#02040a]/40">
+              <TerminalChart id={chartId} className="h-20 w-full" />
+            </div>
+
+            <div className="mx-3.5 mt-2 flex gap-1.5">
+              <span className="flex-1 rounded-md border border-[#fb7185]/30 bg-[#fb7185]/10 py-1.5 text-center font-mono text-[8px] font-semibold text-[#fb7185]">
                 SELL {DEMO.bid}
               </span>
-              <span className="rounded-lg border border-primary/30 bg-primary/10 py-2 text-center font-mono text-[10px] font-semibold text-primary">
+              <span className="flex-1 rounded-md bg-gradient-to-br from-[#4ae3b4] to-[#10b981] py-1.5 text-center font-mono text-[8px] font-bold text-[#04120d]">
                 BUY {DEMO.ask}
               </span>
             </div>
@@ -81,53 +130,67 @@ export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; c
           </>
         ) : (
           <>
-            <div className="mt-3 flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold text-white">Positions</p>
-                <p className="mt-0.5 font-mono text-[9px] text-slate-400">Open P&L {signedMoney(DEMO.openPnl)}</p>
+            <div className="px-3.5 pb-2 pt-2.5">
+              <p className="font-mono text-[7px] uppercase tracking-[0.14em] text-[#8fa3c4]">Trade</p>
+              <div className="mt-0.5 flex items-center justify-between">
+                <p className="text-[13px] font-semibold tracking-tight text-white">Open book</p>
+                <span className="rounded-full border border-[#4388ff]/30 px-1.5 py-[2px] font-mono text-[7px] uppercase text-[#9dc0ff]">
+                  {POSITIONS.length} positions
+                </span>
               </div>
-              <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-primary">
-                3 open
-              </span>
+              <div className="mt-2 rounded-xl border border-[#223052] bg-gradient-to-br from-[#172239] to-[#0b1122] p-2.5">
+                <p className="font-mono text-[7px] uppercase tracking-[0.12em] text-[#8fa3c4]">Floating P&amp;L</p>
+                <p className="mt-1 font-mono text-[20px] font-semibold leading-none text-[#2fd8a4]">{signedMoney(DEMO.openPnl)}</p>
+                <div className="mt-2 flex gap-4 border-t border-[#223052]/70 pt-2">
+                  <div>
+                    <p className="font-mono text-[7px] uppercase text-[#8fa3c4]">Equity</p>
+                    <p className="font-mono text-[9px] text-[#e7edff]">{money(DEMO.equity)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[7px] uppercase text-[#8fa3c4]">Free margin</p>
+                    <p className="font-mono text-[9px] text-[#e7edff]">{money(DEMO.freeMargin)}</p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <ul className="mt-3 flex flex-col gap-2">
+
+            <ul className="mx-3.5 mt-2 flex flex-col gap-1.5">
               {POSITIONS.map((position) => (
-                <li key={position.symbol} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-2.5">
+                <li key={position.symbol} className="relative overflow-hidden rounded-[10px] border border-[#223052] bg-gradient-to-br from-[#172239] to-[#0b1122] p-2">
+                  <span
+                    className="absolute inset-y-0 left-0 w-[2px]"
+                    style={{ background: position.positive ? '#2fd8a4' : '#fb7185' }}
+                  />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-white">{position.symbol}</span>
-                    <span className={`font-mono text-[11px] ${position.positive ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[9px] font-semibold text-[#f4f7ff]">{position.symbol}</span>
+                      <span
+                        className={`rounded bg-[#2fd8a4]/10 px-1 font-mono text-[7px] font-semibold ${
+                          position.positive ? 'text-[#2fd8a4]' : 'text-[#fb7185]'
+                        }`}
+                      >
+                        {position.side.toUpperCase()} {position.lots}
+                      </span>
+                    </div>
+                    <span className={`font-mono text-[9px] font-semibold ${position.positive ? 'text-[#2fd8a4]' : 'text-[#fb7185]'}`}>
                       {position.pnl}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-[9px] text-slate-400">
-                    {position.side} · {position.lots} lots · {position.current}
+                  <p className="mt-1 font-mono text-[7px] text-[#8fa3c4]">
+                    {position.entry} → {position.current}
                   </p>
                 </li>
               ))}
             </ul>
-            <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.06] bg-black/20">
-              <TerminalChart id={chartId} className="h-20 w-full" />
-            </div>
-            <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-3">
-              <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-amber-300">
+
+            <div className="mx-3.5 mt-2 rounded-[10px] border border-[#f59e0b]/25 bg-[#f59e0b]/[0.06] p-2">
+              <div className="flex items-center justify-between font-mono text-[7px] uppercase tracking-wider text-[#f59e0b]">
                 <span>Daily buffer</span>
                 <span>{money(DEMO.dailyUsed)} used</span>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label="Daily loss buffer 75 percent remaining">
-                <div className="h-full w-3/4 rounded-full bg-amber-400" />
+              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full w-1/4 rounded-full bg-[#f59e0b]" />
               </div>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {[
-                ['Realised', signedMoney(DEMO.closedPnl)],
-                ['Trades', '6'],
-                ['Win rate', DEMO.winRate],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-lg border border-white/[0.07] px-2 py-2 text-center">
-                  <span className="block font-mono text-[10px] text-slate-200">{value}</span>
-                  <span className="mt-0.5 block text-[8px] uppercase tracking-wider text-slate-400">{label}</span>
-                </div>
-              ))}
             </div>
             <PhoneTabBar active="positions" />
           </>

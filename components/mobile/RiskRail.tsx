@@ -6,21 +6,27 @@ import { formatMoney } from '@/lib/mobile/format'
 
 function Gauge({ label, ratio, caption }: { label: string; ratio: number; caption: string }) {
   const percent = Math.max(0, Math.min(100, (Number.isFinite(ratio) ? ratio : 0) * 100))
+  const hot = percent >= 70
+
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px]">
-        <span className="truncate text-muted-foreground">{label}</span>
-        <span className={`font-mono tabular-nums ${percent >= 100 ? 'text-[#f43f5e]' : 'text-foreground'}`}>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <span className="m-eyebrow truncate">{label}</span>
+        <span className={`m-num text-[11px] font-semibold ${hot ? 'text-[#fb7185]' : 'text-[#e7edff]'}`}>
           {percent.toFixed(0)}%
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full border border-border bg-background">
-        <div
-          className={`h-full rounded-full ${percent >= 100 ? 'bg-[#f43f5e]' : 'bg-primary'}`}
-          style={{ width: `${percent}%` }}
-        />
+      <div
+        className="m-meter-track"
+        role="meter"
+        aria-label={label}
+        aria-valuenow={Math.round(percent)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className={`m-meter-fill ${hot ? 'is-hot' : ''}`} style={{ width: `${percent}%` }} />
       </div>
-      <p className="mt-1 truncate text-[11px] text-muted-foreground">{caption}</p>
+      <p className="m-num mt-1.5 truncate text-[10px] text-[#8fa3c4]">{caption}</p>
     </div>
   )
 }
@@ -28,7 +34,7 @@ function Gauge({ label, ratio, caption }: { label: string; ratio: number; captio
 /** Compact version of the web terminal's Rules monitor. Values come from the book snapshot. */
 export function RiskRail({ metrics }: { metrics: TerminalAccountSnapshot }) {
   return (
-    <div className="flex gap-3" aria-label={MOBILE_COPY.more.riskRules}>
+    <div className="flex gap-5" aria-label={MOBILE_COPY.more.riskRules}>
       <Gauge
         label={MOBILE_COPY.more.dailyLossLimit}
         ratio={metrics.dailyUsedRatio}

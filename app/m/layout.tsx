@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 
 import { MobileGuard } from '@/components/mobile/MobileGuard'
+import '@/components/mobile/mobile-design.css'
 
 export const metadata: Metadata = {
   title: 'PFT Terminal',
@@ -22,8 +23,10 @@ export const viewport: Viewport = {
 
 export default function MobileLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <MobileGuard>
-      <main className="pt-[env(safe-area-inset-top)]">{children}</main>
-    </MobileGuard>
+    <div className="m-app">
+      <MobileGuard>
+        <main className="pt-[env(safe-area-inset-top)]">{children}</main>
+      </MobileGuard>
+    </div>
   )
 }
