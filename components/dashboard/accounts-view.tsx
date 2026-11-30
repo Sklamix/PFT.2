@@ -48,7 +48,7 @@ const DENSITY: Record<AccountCardDensity, DensityStyle> = {
     spark: { width: 240, height: 64 }, barsCompact: false, fullActionLabels: true, clampBreach: false,
   },
   standard: {
-    padding: 'p-5', id: 'text-base', value: 'text-[18px]',
+    padding: 'p-5', id: 'text-base', value: 'text-[16px]',
     spark: { width: 120, height: 36 }, barsCompact: false, fullActionLabels: true, clampBreach: false,
   },
   compact: {
@@ -416,7 +416,8 @@ function AccountCard({
     [
       'NET PNL',
       <span key="pnl" style={{ color: pnlColor(account.netPnl) }}>
-        {signedUsd(account.netPnl)} <span className="text-[11px] opacity-75">({signedPct(account.netPnlPct)})</span>
+        {signedUsd(account.netPnl)}
+        <span className="block text-[11px] opacity-75">({signedPct(account.netPnlPct)})</span>
       </span>,
     ],
   ]
@@ -463,23 +464,29 @@ function AccountCard({
         ) : null}
       </div>
 
-      {/* Row 2 — money */}
+      {/* Row 2 — money. Non-hero cards get at most four columns; the sparkline
+          moves to its own row so a long balance can never share a narrow track. */}
       <div className={cn(
         'mt-4 grid items-center gap-x-6 gap-y-3 border-t border-border/60 pt-4',
         density === 'hero'
           ? 'grid-cols-2 sm:grid-cols-[repeat(4,minmax(0,1fr))_240px]'
-          : density === 'standard'
-            ? 'grid-cols-2 sm:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_120px]'
-            : 'grid-cols-2 sm:grid-cols-4',
+          : 'grid-cols-2 sm:grid-cols-2 xl:grid-cols-4',
       )}>
         {money.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} className="min-w-0">
             <p className="text-[10px] uppercase tracking-[0.16em] text-[#94A3B8]">{label}</p>
-            <p className={cn('mt-1 font-mono tabular-nums text-slate-100', style.value)}>{value}</p>
+            <p className={cn(
+              'mt-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono tabular-nums text-slate-100',
+              style.value,
+            )}>{value}</p>
           </div>
         ))}
         {style.spark ? (
-          <div className={cn('justify-self-end', density === 'standard' && 'hidden xl:block')}>
+          <div className={cn(
+            density === 'hero'
+              ? 'justify-self-end'
+              : 'mt-3 flex justify-end sm:col-span-2 xl:col-span-4',
+          )}>
             <Sparkline
               accountId={account.id}
               trades={trades}

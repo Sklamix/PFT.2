@@ -199,7 +199,7 @@ export function PositionsTable() {
               <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Symbol</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Time</TableHead>
+                  <TableHead className="min-w-[96px] whitespace-nowrap font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Time</TableHead>
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Side</TableHead>
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Lots</TableHead>
                   <TableHead className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Entry</TableHead>
@@ -214,7 +214,7 @@ export function PositionsTable() {
                 {pending.map((order) => (
                   <TableRow key={order.id} className="font-mono text-xs">
                     <TableCell>{getSymbol(order.symbol).displayName}</TableCell>
-                    <TableCell className="text-muted-foreground">{formatStamp(order.createdAt, timeZone)}</TableCell>
+                    <TableCell className="min-w-[96px] whitespace-nowrap text-muted-foreground">{formatStamp(order.createdAt, timeZone)}</TableCell>
                     <TableCell>
                       <SideBadge side={order.side} />
                     </TableCell>
@@ -274,7 +274,7 @@ export function PositionsTable() {
                     }}
                   >
                     <TableCell>{getSymbol(position.symbol).displayName}</TableCell>
-                    <TableCell className="text-muted-foreground">{formatStamp(position.openedAt, timeZone)}</TableCell>
+                    <TableCell className="min-w-[96px] whitespace-nowrap text-muted-foreground">{formatStamp(position.openedAt, timeZone)}</TableCell>
                     <TableCell>
                       <SideBadge side={position.side} />
                     </TableCell>
@@ -405,8 +405,8 @@ export function PositionsTable() {
             <Table className="table-fixed">
               <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[92px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Closed</TableHead>
-                  <TableHead className="w-[84px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Symbol</TableHead>
+                  <TableHead className="w-[112px] whitespace-nowrap font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Closed</TableHead>
+                  <TableHead className="w-[84px] whitespace-nowrap font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Symbol</TableHead>
                   <TableHead className="w-[56px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Side</TableHead>
                   <TableHead className="w-[56px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Lots</TableHead>
                   <TableHead className="w-[88px] font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Entry</TableHead>
@@ -418,15 +418,17 @@ export function PositionsTable() {
               <TableBody>
                 {history.map((trade) => (
                   <TableRow key={trade.id} className="font-mono text-xs">
-                    <TableCell className="text-muted-foreground">{formatStamp(trade.closedAt, timeZone)}</TableCell>
-                    <TableCell>{getSymbol(trade.symbol).displayName}</TableCell>
-                    <TableCell>
+                    <TableCell className="overflow-hidden whitespace-nowrap text-muted-foreground">
+                      {formatCompactStamp(trade.closedAt, timeZone)}
+                    </TableCell>
+                    <TableCell className="overflow-hidden whitespace-nowrap">{getSymbol(trade.symbol).displayName}</TableCell>
+                    <TableCell className="overflow-hidden">
                       <SideBadge side={trade.side} />
                     </TableCell>
-                    <TableCell className="tabular-nums">{trade.sizeLots.toFixed(2)}</TableCell>
-                    <TableCell className="tabular-nums">{formatPrice(trade.symbol, trade.entryPrice)}</TableCell>
-                    <TableCell className="tabular-nums">{formatPrice(trade.symbol, trade.exitPrice)}</TableCell>
-                    <TableCell className={cn('tabular-nums font-medium', trade.pnl >= 0 ? 'text-primary' : 'text-danger')}>
+                    <TableCell className="overflow-hidden tabular-nums">{trade.sizeLots.toFixed(2)}</TableCell>
+                    <TableCell className="overflow-hidden tabular-nums">{formatPrice(trade.symbol, trade.entryPrice)}</TableCell>
+                    <TableCell className="overflow-hidden tabular-nums">{formatPrice(trade.symbol, trade.exitPrice)}</TableCell>
+                    <TableCell className={cn('overflow-hidden tabular-nums font-medium', trade.pnl >= 0 ? 'text-primary' : 'text-danger')}>
                       {formatUsd(trade.pnl, { signed: true })}
                     </TableCell>
                     <TableCell className="truncate">{CLOSE_LABEL[trade.closeReason]}</TableCell>
@@ -563,4 +565,9 @@ function formatStamp(value: Date, timeZone: string) {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+/** History has a narrow fixed column; the middle dot saves 2-3px over the comma. */
+function formatCompactStamp(value: Date, timeZone: string) {
+  return formatStamp(value, timeZone).replace(', ', ' · ')
 }
