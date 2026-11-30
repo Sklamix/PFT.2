@@ -103,7 +103,11 @@ function conditionOwner(sql: string): string | null {
   if (sql.includes('passwordCipher') || sql.includes('passwordKeyVersion')) return 'terminal-password-cipher.sql'
   // Only after the cipher rule: both files name the same table.
   if (sql.includes('TerminalCredential')) return 'terminal-credentials.sql'
-  if (sql.includes('payoutId') && sql.includes('"Certificate"')) return 'certificate-payout-link.sql'
+  // columnExists() emits table_name='Certificate' / column_name='payoutId'
+  // (single quotes), so matching '"Certificate"' never fires and the fake
+  // reports the column as already present before the backfill has run.
+  if (sql.includes("table_name='Certificate'") && sql.includes("column_name='payoutId'"))
+    return 'certificate-payout-link.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // Data-only migrations: their conditions read rows, so they can only hold
   // after that migration's own body has run. Both must be matched before the
