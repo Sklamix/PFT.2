@@ -57,6 +57,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['promo-offers.sql', 'PromoOffer'],
   ['promo-offer-image.sql', 'ADD COLUMN IF NOT EXISTS "imageBytes"'],
   ['promo-codes.sql', 'CREATE TABLE IF NOT EXISTS "PromoCode"'],
+  ['promo-codes-backup.sql', 'ADD COLUMN IF NOT EXISTS "appliesToBackup"'],
   ['terminal-credentials.sql', 'CREATE TABLE IF NOT EXISTS "TerminalCredential"'],
   ['terminal-password-cipher.sql', 'ADD COLUMN IF NOT EXISTS "passwordCipher"'],
   ['certificate-payout-link.sql', 'UPDATE "Certificate" c'],
@@ -91,6 +92,7 @@ function conditionOwner(sql: string): string | null {
     sql.includes('imageUpdatedAt')
   )
     return 'promo-offer-image.sql'
+  if (sql.includes('appliesToBackup')) return 'promo-codes-backup.sql'
   if (
     sql.includes('PromoCode') ||
     sql.includes('PromoRedemption') ||
@@ -302,6 +304,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'promo-offers.sql',
       'promo-offer-image.sql',
       'promo-codes.sql',
+      'promo-codes-backup.sql',
       'terminal-credentials.sql',
       'terminal-password-cipher.sql',
       'certificate-payout-link.sql',

@@ -5,6 +5,8 @@ export type PromoContext = {
   challengeType: '1-STEP' | '2-STEP'
   dailyLossType: 3 | 4 | 5
   userId?: string
+  /** Frozen backup price; only discounted when appliesToBackup is true. */
+  backupAmount?: number
 }
 
 /**
@@ -32,13 +34,21 @@ export type PromoReason =
 
 export type PromoResult =
   | { ok: true; promoId: string; code: string; amountOff: number; totalAfter: number }
-  | { ok: false; reason: PromoReason }
+  | {
+      ok: false
+      reason: PromoReason
+      scope?: { accountSizes: number[]; challengeTypes: string[]; dailyLossTypes: number[] }
+      endsAt?: Date | null
+      redeemedCount?: number
+      maxRedemptions?: number | null
+    }
 
 export type PromoRecord = {
   id: string
   code: string
   kind: string
   value: number
+  appliesToBackup: boolean
   maxRedemptions: number | null
   redeemedCount: number
   perUserLimit: number
@@ -64,25 +74,31 @@ export function evaluatePromo(
   if (!promo) return { ok: false, reason: 'NOT_FOUND' }
   if (!promo.active || promo.archivedAt) return { ok: false, reason: 'INACTIVE' }
   if (promo.startsAt && now < promo.startsAt) return { ok: false, reason: 'EXPIRED' }
-  if (promo.endsAt && now > promo.endsAt) return { ok: false, reason: 'EXPIRED' }
+  if (promo.endsAt && now > promo.endsAt) return { ok: false, reason: 'EXPIRED', endsAt: promo.endsAt }
   if (promo.maxRedemptions != null && promo.redeemedCount >= promo.maxRedemptions) {
-    return { ok: false, reason: 'EXHAUSTED' }
+    return { ok: false, reason: 'EXHAUSTED', redeemedCount: promo.redeemedCount, maxRedemptions: promo.maxRedemptions }
   }
 
   const inScope =
     (promo.accountSizes.length === 0 || promo.accountSizes.includes(context.accountSize)) &&
     (promo.challengeTypes.length === 0 || promo.challengeTypes.includes(context.challengeType)) &&
     (promo.dailyLossTypes.length === 0 || promo.dailyLossTypes.includes(context.dailyLossType))
-  if (!inScope) return { ok: false, reason: 'SCOPE' }
+  if (!inScope) return {
+    ok: false,
+    reason: 'SCOPE',
+    scope: { accountSizes: promo.accountSizes, challengeTypes: promo.challengeTypes, dailyLossTypes: promo.dailyLossTypes },
+  }
 
   if (context.userId && priorUserRedemptions >= promo.perUserLimit) {
     return { ok: false, reason: 'PER_USER' }
   }
 
+  const backupAmount = context.backupAmount ?? 0
+  const discountable = promo.appliesToBackup ? total : Math.max(0, round2(total - backupAmount))
   const amountOff =
     promo.kind === 'PERCENT'
-      ? round2((total * promo.value) / 100)
-      : Math.min(round2(promo.value), round2(total))
+      ? round2((discountable * promo.value) / 100)
+      : Math.min(round2(promo.value), round2(discountable))
   const totalAfter = round2(total - amountOff)
   // Never allow a free order: providers reject $0 and we never invent a subsidised one.
   if (totalAfter < 1) return { ok: false, reason: 'MIN_TOTAL' }
@@ -106,6 +122,7 @@ export async function validatePromo(code: string, context: PromoContext, total: 
     {
       ...promo,
       value: Number(promo.value),
+      appliesToBackup: (promo as { appliesToBackup?: boolean }).appliesToBackup ?? true,
       accountSizes: [...promo.accountSizes],
       challengeTypes: [...promo.challengeTypes],
       dailyLossTypes: [...promo.dailyLossTypes],

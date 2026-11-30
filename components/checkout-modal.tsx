@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
@@ -136,8 +136,13 @@ export function CheckoutModal({
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [country, setCountry] = useState('')
+  type PromoState =
+    | { status: 'idle' }
+    | { status: 'checking' }
+    | { status: 'applied'; code: string; amountOff: number; totalAfter: number }
+    | { status: 'rejected'; reason?: string; message: string; scope?: { accountSizes: number[]; challengeTypes: string[]; dailyLossTypes: number[] }; endsAt?: string | null; redeemedCount?: number; maxRedemptions?: number | null }
   const [promoCode, setPromoCode] = useState('')
-  const [promoStatus, setPromoStatus] = useState<'idle' | 'applied' | 'invalid'>('idle')
+  const [promoState, setPromoState] = useState<PromoState>({ status: 'idle' })
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto')
   const [agreed, setAgreed] = useState(false)
   const [hasFrozenBackup, setHasFrozenBackup] = useState(false)
@@ -147,6 +152,85 @@ export function CheckoutModal({
   useEffect(() => {
     if (open) trackEvent('checkout_step_view', { step: 'details' })
   }, [open])
+
+  const promoMessage = (state: Extract<PromoState, { status: 'rejected' }>) => {
+    if (state.reason === 'SCOPE' && state.scope) {
+      if (state.scope.accountSizes.length && !state.scope.accountSizes.includes(accountSize)) {
+        const allowed = state.scope.accountSizes.map((s) => `$${s / 1000}k`).join(' and ')
+        return `Valid only for ${allowed} accounts — your plan is $${accountSize / 1000}k.`
+      }
+      if (state.scope.challengeTypes.length && !state.scope.challengeTypes.includes(evaluationType === 'one-step' ? '1-STEP' : '2-STEP')) {
+        return 'Valid for 1-Step evaluations only.'
+      }
+      if (state.scope.dailyLossTypes.length && !state.scope.dailyLossTypes.includes(dailyLossType)) {
+        return 'Valid only for the 3% daily-loss plan.'
+      }
+    }
+    if (state.reason === 'EXPIRED' && state.endsAt) {
+      return `This code expired on ${new Date(state.endsAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}.`
+    }
+    if (state.reason === 'EXHAUSTED') {
+      return `This code has reached its limit${state.maxRedemptions ? ` (${state.redeemedCount ?? 0}/${state.maxRedemptions})` : ''}.`
+    }
+    if (state.reason === 'PER_USER') return 'You have already used this code.'
+    if (state.reason === 'MIN_TOTAL') return 'This code cannot reduce the total below $1.'
+    return state.message || 'This code is not valid for this plan.'
+  }
+
+  const applyPromo = async (overrideCode?: string) => {
+    const code = (overrideCode ?? promoCode).trim()
+    if (!code) return
+    setPromoState({ status: 'checking' })
+    try {
+      const res = await fetch('/api/promo/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          accountSize,
+          challengeType: evaluationType === 'one-step' ? '1-STEP' : '2-STEP',
+          dailyLossType: evaluationType === 'two-step' ? dailyLossType : 4,
+          drawdownMode,
+          hasFrozenBackup,
+        }),
+      })
+      const data = (await res.json().catch(() => null)) as {
+        amountOff?: number
+        totalAfter?: number
+        reason?: string
+        error?: string
+        scope?: { accountSizes: number[]; challengeTypes: string[]; dailyLossTypes: number[] }
+        endsAt?: string | null
+        redeemedCount?: number
+        maxRedemptions?: number | null
+      } | null
+      if (!res.ok) {
+        setPromoState({
+          status: 'rejected',
+          reason: data?.reason,
+          message: data?.error ?? 'This code is not valid.',
+          scope: data?.scope,
+          endsAt: data?.endsAt,
+          redeemedCount: data?.redeemedCount,
+          maxRedemptions: data?.maxRedemptions,
+        })
+        return
+      }
+      setPromoState({ status: 'applied', code, amountOff: data?.amountOff ?? 0, totalAfter: data?.totalAfter ?? totalAmount })
+    } catch {
+      setPromoState({ status: 'rejected', message: 'Unable to check this code.' })
+    }
+  }
+
+  // Reapply automatically when the plan changes after a code was accepted.
+  const lastConfig = useRef('')
+  useEffect(() => {
+    if (promoState.status !== 'applied' || !promoState.code) return
+    const key = `${accountSize}:${evaluationType}:${dailyLossType}:${drawdownMode}:${hasFrozenBackup}`
+    if (key === lastConfig.current) return
+    lastConfig.current = key
+    void applyPromo(promoState.code)
+  }, [accountSize, evaluationType, dailyLossType, drawdownMode, hasFrozenBackup])
 
 
 
@@ -171,6 +255,7 @@ export function CheckoutModal({
   const basePrice = calculatedPrice
   const frozenBackupPrice = getFrozenBackupPrice(basePrice)
   const totalAmount = getCheckoutTotal(basePrice, hasFrozenBackup)
+  const chargedTotal = promoState.status === 'applied' ? promoState.totalAfter : totalAmount
   const tierBadge = useMemo(
     () => `${formatCurrency(accountSize)} · ${rules.label}`,
     [accountSize, rules.label],
@@ -307,10 +392,23 @@ export function CheckoutModal({
               </span>
               <p className="text-right">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total due</span>
-                <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
-                  {formatPrice(totalAmount)}
-                  <span className="ml-1 text-sm font-medium text-muted-foreground">USD</span>
-                </span>
+                {promoState.status === 'applied' ? (
+                  <>
+                    <span className="block font-mono text-sm tabular-nums text-muted-foreground line-through">
+                      {formatPrice(totalAmount)} USD
+                    </span>
+                    <span className="font-mono text-2xl font-semibold tabular-nums text-highlight">
+                      {formatPrice(chargedTotal)}
+                      <span className="ml-1 text-sm font-medium text-muted-foreground">USD</span>
+                    </span>
+                    <span className="block text-[11px] text-emerald-400">−{formatPrice(promoState.amountOff)} with {promoState.code}</span>
+                  </>
+                ) : (
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {formatPrice(totalAmount)}
+                    <span className="ml-1 text-sm font-medium text-muted-foreground">USD</span>
+                  </span>
+                )}
               </p>
             </div>
           </DialogHeader>
@@ -401,26 +499,49 @@ export function CheckoutModal({
                     value={promoCode}
                     onChange={(event) => {
                       setPromoCode(event.target.value)
-                      setPromoStatus('idle')
+                      setPromoState({ status: 'idle' })
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        void applyPromo()
+                      }
                     }}
                     placeholder="PFT-LAUNCH"
                     className={cn(fieldClass, 'flex-1')}
                   />
                   <button
                     type="button"
-                    disabled={!promoCode.trim()}
+                    disabled={!promoCode.trim() || promoState.status === 'checking'}
+                    onClick={() => void applyPromo()}
                     className="inline-flex h-11 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-highlight/40 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Add code
+                    {promoState.status === 'checking' ? 'Checking…' : 'Add code'}
                   </button>
                 </div>
+                {promoState.status === 'applied' ? (
+                  <div className="mt-1.5 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                    <span>Code applied · −{formatPrice(promoState.amountOff)} with {promoState.code}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPromoState({ status: 'idle' })
+                        setPromoCode('')
+                      }}
+                      aria-label="Remove promo code"
+                      className="text-emerald-300/80 transition hover:text-emerald-200"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : null}
+                {promoState.status === 'rejected' ? (
+                  <p className="mt-1.5 text-xs text-destructive">{promoMessage(promoState)}</p>
+                ) : null}
                 <p className="mt-1.5 text-xs text-muted-foreground">
                   Codes are applied on the invoice if active — the exact total is confirmed by the payment provider
                   before you pay.
                 </p>
-                {promoStatus === 'invalid' && (
-                  <p className="mt-1.5 text-xs text-destructive">Enter a promo code before applying.</p>
-                )}
               </div>
             </fieldset>
 
@@ -531,7 +652,7 @@ export function CheckoutModal({
                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-muted-foreground">
                       <span>Base {formatPrice(basePrice)}</span>
                       <span>+ Backup {formatPrice(frozenBackupPrice)}</span>
-                      <span className="text-primary">Total {formatPrice(totalAmount)}</span>
+                      <span className="text-primary">Total {formatPrice(chargedTotal)}</span>
                     </span>
                   )}
                 </span>
@@ -593,7 +714,7 @@ export function CheckoutModal({
               ) : (
                 <>
                   <Lock className="size-4" aria-hidden="true" />
-                  Proceed to Payment — {formatPrice(totalAmount)}
+                  Proceed to Payment — {formatPrice(chargedTotal)}
                 </>
               )}
             </button>

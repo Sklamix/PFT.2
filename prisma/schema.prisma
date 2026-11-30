@@ -601,6 +601,7 @@ model PromoCode {
   startsAt       DateTime?
   endsAt         DateTime?
   active         Boolean   @default(true)
+  appliesToBackup Boolean   @default(true)
   archivedAt     DateTime?
   createdById    String?
   createdAt      DateTime  @default(now())

@@ -38,6 +38,7 @@ export function PromoCodesManagement() {
   const [sizes, setSizes] = useState<number[]>([])
   const [challengeType, setChallengeType] = useState<'both' | '1-STEP' | '2-STEP'>('both')
   const [dailyLoss, setDailyLoss] = useState<'both' | 3 | 5>('both')
+  const [appliesToBackup, setAppliesToBackup] = useState(true)
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
 
@@ -73,6 +74,7 @@ export function PromoCodesManagement() {
           accountSizes: sizes,
           challengeTypes: challengeType === 'both' ? [] : [challengeType],
           dailyLossTypes: dailyLoss === 'both' ? [] : [dailyLoss],
+          appliesToBackup,
           startsAt: startsAt || null,
           endsAt: endsAt || null,
           active: true,
@@ -142,6 +144,10 @@ export function PromoCodesManagement() {
           <select className={inputClass} value={String(dailyLoss)} onChange={(e) => setDailyLoss(e.target.value === 'both' ? 'both' : Number(e.target.value) as 3 | 5)}>
             <option value="both">Both</option><option value="3">3%</option><option value="5">5%</option>
           </select>
+        </label>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input type="checkbox" checked={appliesToBackup} onChange={(e) => setAppliesToBackup(e.target.checked)} />
+          Applies to Frozen Backup
         </label>
         <div className="text-xs text-muted-foreground">Account sizes
           <div className="mt-1 flex flex-wrap gap-2">

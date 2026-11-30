@@ -8,6 +8,7 @@ const base: PromoRecord = {
   code: 'PFT-LAUNCH',
   kind: 'PERCENT',
   value: 10,
+  appliesToBackup: true,
   maxRedemptions: null,
   redeemedCount: 0,
   perUserLimit: 1,
@@ -45,12 +46,12 @@ test('every rejection reason is reachable in validation order', () => {
   assert.deepEqual(evaluatePromo(null, ctx, 43), { ok: false, reason: 'NOT_FOUND' })
   assert.deepEqual(evaluatePromo({ ...base, active: false }, ctx, 43), { ok: false, reason: 'INACTIVE' })
   assert.deepEqual(evaluatePromo({ ...base, archivedAt: new Date() }, ctx, 43), { ok: false, reason: 'INACTIVE' })
-  assert.deepEqual(evaluatePromo({ ...base, endsAt: new Date('2020-01-01') }, ctx, 43), { ok: false, reason: 'EXPIRED' })
+  assert.deepEqual(evaluatePromo({ ...base, endsAt: new Date('2020-01-01') }, ctx, 43), { ok: false, reason: 'EXPIRED', endsAt: new Date('2020-01-01') })
   assert.deepEqual(evaluatePromo({ ...base, startsAt: new Date('2099-01-01') }, ctx, 43), { ok: false, reason: 'EXPIRED' })
-  assert.deepEqual(evaluatePromo({ ...base, maxRedemptions: 1, redeemedCount: 1 }, ctx, 43), { ok: false, reason: 'EXHAUSTED' })
-  assert.deepEqual(evaluatePromo({ ...base, accountSizes: [25_000] }, ctx, 43), { ok: false, reason: 'SCOPE' })
-  assert.deepEqual(evaluatePromo({ ...base, challengeTypes: ['1-STEP'] }, ctx, 43), { ok: false, reason: 'SCOPE' })
-  assert.deepEqual(evaluatePromo({ ...base, dailyLossTypes: [5] }, ctx, 43), { ok: false, reason: 'SCOPE' })
+  assert.deepEqual(evaluatePromo({ ...base, maxRedemptions: 1, redeemedCount: 1 }, ctx, 43), { ok: false, reason: 'EXHAUSTED', redeemedCount: 1, maxRedemptions: 1 })
+  assert.deepEqual(evaluatePromo({ ...base, accountSizes: [25_000] }, ctx, 43), { ok: false, reason: 'SCOPE', scope: { accountSizes: [25_000], challengeTypes: [], dailyLossTypes: [] } })
+  assert.deepEqual(evaluatePromo({ ...base, challengeTypes: ['1-STEP'] }, ctx, 43), { ok: false, reason: 'SCOPE', scope: { accountSizes: [], challengeTypes: ['1-STEP'], dailyLossTypes: [] } })
+  assert.deepEqual(evaluatePromo({ ...base, dailyLossTypes: [5] }, ctx, 43), { ok: false, reason: 'SCOPE', scope: { accountSizes: [], challengeTypes: [], dailyLossTypes: [5] } })
   assert.deepEqual(evaluatePromo(base, ctx, 43, 1), { ok: false, reason: 'PER_USER' })
 })
 

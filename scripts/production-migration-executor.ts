@@ -648,6 +648,10 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     ],
   },
   {
+    file: 'promo-codes-backup.sql',
+    postconditions: [columnExists('PromoCode', 'appliesToBackup')],
+  },
+  {
     // Registered late on purpose: the table shipped in bootstrap-production.cjs
     // but was never added to this manifest, so production never got it and the
     // credentials email failed with "relation TerminalCredential does not exist".

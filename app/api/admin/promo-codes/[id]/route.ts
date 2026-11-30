@@ -62,6 +62,7 @@ export async function PATCH(request: Request, context: Context) {
   else if (body.maxRedemptions !== undefined) data.maxRedemptions = Number(body.maxRedemptions)
   if (body.perUserLimit !== undefined) data.perUserLimit = Number(body.perUserLimit)
   if (body.value !== undefined) data.value = Number(body.value)
+  if (body.appliesToBackup !== undefined) data.appliesToBackup = Boolean(body.appliesToBackup)
   if (body.endsAt !== undefined) data.endsAt = body.endsAt ? new Date(String(body.endsAt)) : null
 
   const updated = await prisma.promoCode.update({ where: { id }, data })

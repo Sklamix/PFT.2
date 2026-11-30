@@ -52,6 +52,7 @@ function parsePromoInput(body: Record<string, unknown>) {
       value,
       maxRedemptions,
       perUserLimit,
+      appliesToBackup: body.appliesToBackup !== false,
       startsAt: dateOrNull('startsAt'),
       endsAt: dateOrNull('endsAt'),
       active: body.active !== false,

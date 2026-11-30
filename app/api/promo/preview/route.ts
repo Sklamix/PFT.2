@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { STATIC_DRAWDOWN_PREMIUM, getCheckoutTotal } from '@/lib/challenges'
+import { FROZEN_BACKUP_RATE, STATIC_DRAWDOWN_PREMIUM, getCheckoutTotal } from '@/lib/challenges'
 import { prisma } from '@/lib/prisma'
 import { priceFromPricingRow } from '@/lib/pricing/preview-price'
 import { PROMO_REASON_MESSAGE, validatePromo } from '@/lib/promo/validate'
@@ -41,11 +41,23 @@ export async function POST(request: Request) {
   const base = priceFromPricingRow(row ? Number(row.price) : null)
   if (base == null) return NextResponse.json({ error: 'Dynamic challenge pricing is temporarily unavailable.' }, { status: 503 })
   const fee = Math.round(base * (body.drawdownMode === 'static' ? 1 + STATIC_DRAWDOWN_PREMIUM : 1))
-  const total = getCheckoutTotal(fee, body.hasFrozenBackup === true)
+  const hasFrozenBackup = body.hasFrozenBackup === true
+  const frozenBackupPrice = hasFrozenBackup ? Math.round(fee * FROZEN_BACKUP_RATE * 100) / 100 : 0
+  const total = getCheckoutTotal(fee, hasFrozenBackup)
 
-  const result = await validatePromo(code, { accountSize, challengeType, dailyLossType }, total)
+  const result = await validatePromo(code, { accountSize, challengeType, dailyLossType, backupAmount: frozenBackupPrice }, total)
   if (!result.ok) {
-    return NextResponse.json({ reason: result.reason, error: PROMO_REASON_MESSAGE[result.reason] }, { status: 400 })
+    return NextResponse.json(
+      {
+        reason: result.reason,
+        error: PROMO_REASON_MESSAGE[result.reason],
+        scope: result.scope,
+        endsAt: result.endsAt?.toISOString() ?? null,
+        redeemedCount: result.redeemedCount,
+        maxRedemptions: result.maxRedemptions,
+      },
+      { status: 400 },
+    )
   }
   return NextResponse.json({ amountOff: result.amountOff, totalAfter: result.totalAfter })
 }
