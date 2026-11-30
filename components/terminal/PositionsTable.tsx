@@ -29,20 +29,21 @@ export function PositionsTable() {
   const cancelPending = useTerminalBook((state) => state.cancelPending)
   const closeAll = useTerminalBook((state) => state.closeAll)
   const cancelAll = useTerminalBook((state) => state.cancelAll)
-  const updateProtection = useTerminalBook((state) => state.updateProtection)
   const closing = useTerminalBook((state) => state.closing)
   const cancelling = useTerminalBook((state) => state.cancelling)
   const selectedPositionId = useTerminalBook((state) => state.selectedPositionId)
-  const selectPosition = useTerminalBook((state) => state.selectPosition)
-  const setProtectionDraft = useTerminalBook((state) => state.setProtectionDraft)
+  const editingPositionId = useTerminalBook((state) => state.editingPositionId)
+  const editDraft = useTerminalBook((state) => state.editDraft)
+  const beginProtectionEdit = useTerminalBook((state) => state.beginProtectionEdit)
+  const updateEditDraft = useTerminalBook((state) => state.updateEditDraft)
+  const endProtectionEdit = useTerminalBook((state) => state.endProtectionEdit)
   const timeZone = useTimezoneStore((state) => state.timeZone)
   const [closeError, setCloseError] = useState<string | null>(null)
   const [bulkBusy, setBulkBusy] = useState<'close' | 'cancel' | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [slDraft, setSlDraft] = useState('')
-  const [tpDraft, setTpDraft] = useState('')
   const [savingProtection, setSavingProtection] = useState(false)
   const [flashId, setFlashId] = useState<string | null>(null)
+  const slDraft = editDraft?.stopLoss ?? ''
+  const tpDraft = editDraft?.takeProfit ?? ''
 
   async function close(id: string) {
     setCloseError(null)
@@ -56,39 +57,17 @@ export function PositionsTable() {
     if (!result.ok) setCloseError(result.error)
   }
 
-  function startEdit(positionId: string, stopLoss: number | null, takeProfit: number | null) {
+  function toggleEdit(positionId: string) {
     setCloseError(null)
-    setEditingId(positionId)
-    setSlDraft(stopLoss == null ? '' : String(stopLoss))
-    setTpDraft(takeProfit == null ? '' : String(takeProfit))
+    if (editingPositionId === positionId) void endProtectionEdit({ commit: true })
+    else beginProtectionEdit(positionId)
   }
 
-  function cancelEdit() {
-    setEditingId(null)
-    setSlDraft('')
-    setTpDraft('')
-  }
-
-  async function saveProtection(positionId: string) {
-    const stopLoss = slDraft.trim() === '' ? null : Number(slDraft)
-    const takeProfit = tpDraft.trim() === '' ? null : Number(tpDraft)
-    if (
-      (stopLoss != null && (!Number.isFinite(stopLoss) || stopLoss <= 0)) ||
-      (takeProfit != null && (!Number.isFinite(takeProfit) || takeProfit <= 0))
-    ) {
-      setCloseError('SL and TP must be positive prices or empty.')
-      return
-    }
-
+  async function saveProtection() {
     setSavingProtection(true)
     setCloseError(null)
     try {
-      const result = await updateProtection(positionId, { stopLoss, takeProfit })
-      if (!result.ok) {
-        setCloseError(result.error)
-        return
-      }
-      cancelEdit()
+      await endProtectionEdit({ commit: true })
     } finally {
       setSavingProtection(false)
     }
@@ -108,24 +87,6 @@ export function PositionsTable() {
 
   // A draft belongs to the position being edited; only selecting a *different*
   // row cancels it. Losing the selection (null) must not discard typed values.
-  useEffect(() => {
-    if (editingId === null) return
-    if (selectedPositionId === null || selectedPositionId === editingId) return
-    setEditingId(null)
-    setProtectionDraft(null)
-  }, [selectedPositionId, editingId, setProtectionDraft])
-
-  // The chart previews whatever is typed here; clearing the edit removes the preview.
-  useEffect(() => {
-    if (!editingId) {
-      setProtectionDraft(null)
-      return
-    }
-    setProtectionDraft({ positionId: editingId, stopLoss: slDraft, takeProfit: tpDraft })
-  }, [editingId, slDraft, tpDraft, setProtectionDraft])
-
-  useEffect(() => () => setProtectionDraft(null), [setProtectionDraft])
-
   // Notification deep-links flash the selected row for two seconds.
   useEffect(() => {
     if (!selectedPositionId) return
@@ -268,10 +229,7 @@ export function PositionsTable() {
                       flashId === position.id && 'ring-2 ring-primary',
                     )}
                     aria-selected={selectedPositionId === position.id}
-                    onClick={() => {
-                      if (editingId === position.id) return
-                      selectPosition(selectedPositionId === position.id ? null : position.id)
-                    }}
+                    onClick={() => toggleEdit(position.id)}
                   >
                     <TableCell>{getSymbol(position.symbol).displayName}</TableCell>
                     <TableCell className="min-w-[96px] whitespace-nowrap text-muted-foreground">{formatStamp(position.openedAt, timeZone)}</TableCell>
@@ -282,20 +240,20 @@ export function PositionsTable() {
                     <TableCell className="tabular-nums">{formatPrice(position.symbol, position.entryPrice)}</TableCell>
                     <TableCell className="tabular-nums">{formatPrice(position.symbol, position.currentPrice)}</TableCell>
                     <TableCell className="tabular-nums">
-                      {editingId === position.id ? (
+                      {editingPositionId === position.id ? (
                         <input
                           inputMode="decimal"
                           value={slDraft}
-                          onChange={(event) => setSlDraft(event.target.value)}
+                          onChange={(event) => updateEditDraft({ stopLoss: event.target.value })}
                           onPointerDown={(event) => event.stopPropagation()}
                           onClick={(event) => event.stopPropagation()}
                           onKeyDown={(event) => {
                             if (event.key === 'Escape') {
                               event.stopPropagation()
-                              cancelEdit()
+                              void endProtectionEdit({ commit: false })
                             } else if (event.key === 'Enter') {
                               event.preventDefault()
-                              void saveProtection(position.id)
+                              void saveProtection()
                             }
                           }}
                           placeholder="None"
@@ -309,20 +267,20 @@ export function PositionsTable() {
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      {editingId === position.id ? (
+                      {editingPositionId === position.id ? (
                         <input
                           inputMode="decimal"
                           value={tpDraft}
-                          onChange={(event) => setTpDraft(event.target.value)}
+                          onChange={(event) => updateEditDraft({ takeProfit: event.target.value })}
                           onPointerDown={(event) => event.stopPropagation()}
                           onClick={(event) => event.stopPropagation()}
                           onKeyDown={(event) => {
                             if (event.key === 'Escape') {
                               event.stopPropagation()
-                              cancelEdit()
+                              void endProtectionEdit({ commit: false })
                             } else if (event.key === 'Enter') {
                               event.preventDefault()
-                              void saveProtection(position.id)
+                              void saveProtection()
                             }
                           }}
                           placeholder="None"
@@ -339,14 +297,14 @@ export function PositionsTable() {
                       {formatUsd(position.floatingPnl, { signed: true })}
                     </TableCell>
                     <TableCell>
-                      {editingId === position.id ? (
+                      {editingPositionId === position.id ? (
                         <div className="flex items-center justify-end gap-0.5">
                           <Button
                             variant="ghost"
                             size="icon-xs"
                             aria-label={`Save SL/TP for ${position.symbol}`}
                             disabled={savingProtection}
-                            onClick={() => void saveProtection(position.id)}
+                            onClick={() => void saveProtection()}
                           >
                             {savingProtection ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5 text-primary" />}
                           </Button>
@@ -355,7 +313,7 @@ export function PositionsTable() {
                             size="icon-xs"
                             aria-label="Cancel SL/TP edit"
                             disabled={savingProtection}
-                            onClick={cancelEdit}
+                            onClick={() => void endProtectionEdit({ commit: false })}
                           >
                             <X className="size-3.5" />
                           </Button>
@@ -368,8 +326,7 @@ export function PositionsTable() {
                             aria-label={`Edit SL/TP for ${position.symbol}`}
                             onClick={(event) => {
                               event.stopPropagation()
-                              selectPosition(position.id)
-                              startEdit(position.id, position.stopLoss, position.takeProfit)
+                              beginProtectionEdit(position.id)
                             }}
                           >
                             <Pencil className="size-3" />

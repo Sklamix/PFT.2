@@ -69,7 +69,10 @@ type TerminalBook = {
   marks: Marks
   snapshot: TerminalAccountSnapshot
   selectedPositionId: string | null
-  /** Live SL/TP being edited in the positions table, so the chart can preview it. */
+  /** Exactly one position can be active: selection and SL/TP editing are the same state. */
+  editingPositionId: string | null
+  editDraft: { stopLoss: string; takeProfit: string } | null
+  /** Live SL/TP being edited, mirrored for the chart preview. */
   protectionDraft: { positionId: string; stopLoss: string; takeProfit: string } | null
   notice: TerminalNotice | null
   init: (accountId: string) => Promise<void>
@@ -93,6 +96,9 @@ type TerminalBook = {
   sync: () => Promise<void>
   selectPosition: (id: string | null) => void
   setProtectionDraft: (draft: { positionId: string; stopLoss: string; takeProfit: string } | null) => void
+  beginProtectionEdit: (positionId: string) => void
+  updateEditDraft: (patch: Partial<{ stopLoss: string; takeProfit: string }>) => void
+  endProtectionEdit: (options?: { commit?: boolean }) => Promise<void>
   dismissNotice: () => void
 }
 
@@ -334,11 +340,13 @@ export const useTerminalBook = create<TerminalBook>((set, get) => {
     marks: seedMarks(),
     snapshot: emptySnapshot(),
     selectedPositionId: null,
+    editingPositionId: null,
+    editDraft: null,
     protectionDraft: null,
     notice: null,
 
     init: async (accountId) => {
-      set({ accountId, loadState: 'loading', loadError: null, account: null, asOf: 0, positions: [], history: [], pending: [], closing: {}, cancelling: {}, snapshot: emptySnapshot(), selectedPositionId: null, notice: null })
+      set({ accountId, loadState: 'loading', loadError: null, account: null, asOf: 0, positions: [], history: [], pending: [], closing: {}, cancelling: {}, snapshot: emptySnapshot(), selectedPositionId: null, editingPositionId: null, editDraft: null, protectionDraft: null, notice: null })
       const { ok, body } = await call(`/api/trading/account?accountId=${encodeURIComponent(accountId)}`)
       if (get().accountId !== accountId) return
       if (!ok || !body.book) {
@@ -520,6 +528,62 @@ export const useTerminalBook = create<TerminalBook>((set, get) => {
     },
 
     setProtectionDraft: (protectionDraft) => set({ protectionDraft }),
+
+    beginProtectionEdit: (positionId) => {
+      const state = get()
+      const position = state.positions.find((item) => item.id === positionId)
+      if (!position) return
+      if (state.editingPositionId && state.editingPositionId !== positionId) {
+        void get().endProtectionEdit({ commit: true })
+      }
+      const draft = {
+        stopLoss: position.stopLoss == null ? '' : String(position.stopLoss),
+        takeProfit: position.takeProfit == null ? '' : String(position.takeProfit),
+      }
+      set({
+        selectedPositionId: positionId,
+        editingPositionId: positionId,
+        editDraft: draft,
+        protectionDraft: { positionId, ...draft },
+      })
+    },
+
+    updateEditDraft: (patch) => {
+      const state = get()
+      if (!state.editingPositionId || !state.editDraft) return
+      const editDraft = { ...state.editDraft, ...patch }
+      set({ editDraft, protectionDraft: { positionId: state.editingPositionId, ...editDraft } })
+    },
+
+    endProtectionEdit: async (options = {}) => {
+      const commit = options.commit !== false
+      const state = get()
+      const positionId = state.editingPositionId
+      const draft = state.editDraft
+      if (!positionId || !draft) return
+      const position = state.positions.find((item) => item.id === positionId)
+      if (!position) {
+        set({ editingPositionId: null, editDraft: null, protectionDraft: null, selectedPositionId: null })
+        return
+      }
+      const parse = (value: string) => (value.trim() === '' ? null : Number(value))
+      const stopLoss = parse(draft.stopLoss)
+      const takeProfit = parse(draft.takeProfit)
+      if (
+        commit &&
+        ((stopLoss != null && (!Number.isFinite(stopLoss) || stopLoss <= 0)) ||
+          (takeProfit != null && (!Number.isFinite(takeProfit) || takeProfit <= 0)))
+      ) {
+        set({ notice: { tone: 'danger', message: 'SL and TP must be positive prices or empty.', kind: 'rule' } })
+        return
+      }
+      const changed = stopLoss !== position.stopLoss || takeProfit !== position.takeProfit
+      // Clear synchronously so selecting another row cannot be clobbered by this async call.
+      set({ editingPositionId: null, editDraft: null, protectionDraft: null, selectedPositionId: null })
+      if (!commit || !changed) return
+      const result = await get().updateProtection(positionId, { stopLoss, takeProfit })
+      if (!result.ok) set({ notice: { tone: 'danger', message: result.error, kind: 'rule' } })
+    },
 
     dismissNotice: () => set({ notice: null }),
   }
