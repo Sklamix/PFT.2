@@ -91,6 +91,7 @@ const ALLOWED_SQL_FILES = [
   'observability-schema.sql',
   'promo-codes.sql',
   'terminal-password-cipher.sql',
+  'certificate-payout-link.sql',
 ]
 
 /**

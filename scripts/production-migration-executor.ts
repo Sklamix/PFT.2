@@ -664,6 +664,10 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       columnExists('TerminalCredential', 'passwordKeyVersion'),
     ],
   },
+  {
+    file: 'certificate-payout-link.sql',
+    postconditions: [columnExists('Certificate', 'payoutId')],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

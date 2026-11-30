@@ -7,6 +7,7 @@ const ACHIEVEMENT_ACTIONS = ['PHASE_PASSED', 'ACCOUNT_AUTO_FUNDED']
 
 type CertificateWithRelations = {
   id: string
+  userId: string
   publicId: string
   type: string
   status: string
@@ -41,6 +42,21 @@ export function payoutAmountValue(payout: { amount: Decimal; paidAmount: Decimal
   if (!payout) return null
   const value = Number(payout.paidAmount ?? payout.amount)
   return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+/**
+ * Legacy PAYOUT certificates were issued with `payoutId = NULL`. When the trader
+ * has exactly one DISBURSED/PAID payout, we can safely link the amount; with
+ * several payouts we refuse to guess and return null (no $0.00, no wrong number).
+ */
+export async function latestPayoutFor(userId: string): Promise<{ amount: Decimal; paidAmount: Decimal | null; network: string; requestedAt: Date; approvedAt: Date | null; paidAt: Date | null } | null> {
+  const payouts = await prisma.payout.findMany({
+    where: { userId, status: { in: ['DISBURSED', 'MANUALLY_PAID'] } },
+    select: { amount: true, paidAmount: true, network: true, requestedAt: true, approvedAt: true, paidAt: true },
+    orderBy: { requestedAt: 'desc' },
+  })
+  if (payouts.length !== 1) return null
+  return payouts[0]
 }
 
 /** Achievement date from the authoritative record, never the lazy issue timestamp. */
@@ -83,6 +99,7 @@ export function formatIssueDate(date: Date): string {
 
 const OWNER_SELECT = {
   id: true,
+  userId: true,
   publicId: true,
   type: true,
   status: true,
@@ -123,6 +140,7 @@ async function serializeOwner(
   const withUser = { ...cert, user }
   const showAmount = cert.type === 'PAYOUT' ? cert.showAmount : false
   const achievedAt = await resolveAchievementDate(withUser, auditDates)
+  const payout = cert.payout ?? (showAmount ? await latestPayoutFor(cert.userId) : null)
   return {
     publicId: cert.publicId,
     type: cert.type,
@@ -137,7 +155,7 @@ async function serializeOwner(
     showAmount,
     displayName: resolveDisplayName(withUser),
     accountLabel: accountLabel(cert.account),
-    amountLabel: showAmount ? payoutAmountValue(cert.payout) : null,
+    amountLabel: showAmount ? payoutAmountValue(payout) : null,
     issuedAt: achievedAt.toISOString(),
     achievedAt: achievedAt.toISOString(),
   }
@@ -154,6 +172,7 @@ export async function getPublicCertificate(publicId: string) {
   if (!cert) return null
   const showAmount = cert.type === 'PAYOUT' && cert.showAmount && cert.status === 'VERIFIED'
   const achievedAt = await resolveAchievementDate(cert)
+  const payout = cert.payout ?? (showAmount ? await latestPayoutFor(cert.userId) : null)
   return {
     publicId: cert.publicId,
     type: cert.type,
@@ -164,7 +183,7 @@ export async function getPublicCertificate(publicId: string) {
     symbol: cert.symbol,
     displayName: resolveDisplayName(cert),
     accountLabel: accountLabel(cert.account),
-    amountLabel: showAmount ? payoutAmountValue(cert.payout) : null,
+    amountLabel: showAmount ? payoutAmountValue(payout) : null,
     issuedAt: achievedAt.toISOString(),
     achievedAt: achievedAt.toISOString(),
     revokeReason: cert.revokeReason,

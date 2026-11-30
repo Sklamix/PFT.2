@@ -59,6 +59,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['promo-codes.sql', 'CREATE TABLE IF NOT EXISTS "PromoCode"'],
   ['terminal-credentials.sql', 'CREATE TABLE IF NOT EXISTS "TerminalCredential"'],
   ['terminal-password-cipher.sql', 'ADD COLUMN IF NOT EXISTS "passwordCipher"'],
+  ['certificate-payout-link.sql', 'UPDATE "Certificate" c'],
   ['commission-backfill.sql', 'SET "commissionConfigured" = true'],
   ['btcusd-instrument.sql', "'inst-btcusd'"],
 ]
@@ -100,6 +101,7 @@ function conditionOwner(sql: string): string | null {
   if (sql.includes('passwordCipher') || sql.includes('passwordKeyVersion')) return 'terminal-password-cipher.sql'
   // Only after the cipher rule: both files name the same table.
   if (sql.includes('TerminalCredential')) return 'terminal-credentials.sql'
+  if (sql.includes('payoutId') && sql.includes('"Certificate"')) return 'certificate-payout-link.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // Data-only migrations: their conditions read rows, so they can only hold
   // after that migration's own body has run. Both must be matched before the
@@ -302,6 +304,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'promo-codes.sql',
       'terminal-credentials.sql',
       'terminal-password-cipher.sql',
+      'certificate-payout-link.sql',
     ],
   )
   for (const migration of PRODUCTION_MIGRATIONS) {
