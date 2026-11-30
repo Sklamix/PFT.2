@@ -8,10 +8,10 @@ import {
   calculatePnlUsd,
   formatPrice,
   getSymbol,
-  lotsForMarginUsd,
   pipValueUsd,
   requiredMarginUsd,
 } from '@/lib/constants/symbols'
+import { orderSize } from '@/lib/trading/order-size'
 import { formatUsd } from '@/lib/dashboard-data'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 import { useNotifications } from '@/lib/stores/useNotifications'
@@ -76,10 +76,13 @@ export function OrderPanel() {
   const setField = useOrderTicketStore((state) => state.setField)
   const openPending = useOrderTicketStore((state) => state.openPending)
   const resetForSymbol = useOrderTicketStore((state) => state.resetForSymbol)
-  const [sizeSource, setSizeSource] = useState<'lots' | 'usd'>('lots')
-  const lots = useOrderTicketStore((state) => state.lots)
-  const setLots = useOrderTicketStore((state) => state.setLots)
-  const [usdAmount, setUsdAmount] = useState('500')
+  const sizeSource = useOrderTicketStore((state) => state.sizeSource)
+  const lotsText = useOrderTicketStore((state) => state.lotsText)
+  const marginBudget = useOrderTicketStore((state) => state.marginBudget)
+  const sizeLots = useOrderTicketStore((state) => state.sizeLots)
+  const setSizeLots = useOrderTicketStore((state) => state.setSizeLots)
+  const setLotsText = useOrderTicketStore((state) => state.setLotsText)
+  const setMarginBudget = useOrderTicketStore((state) => state.setMarginBudget)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error' | 'info'; text: string } | null>(null)
 
@@ -99,18 +102,14 @@ export function OrderPanel() {
   const referencePrice = Number.isFinite(entry) && entry > 0 ? entry : meta.mockBasePrice
   const priceDigits = priceIntegerDigits(referencePrice)
   const priceDecimals = meta.priceDecimals
-  const parsedUsd = usdAmount === '' ? null : Number(usdAmount)
-  const lotsFromMargin = lotsForMarginUsd(selectedSymbol, parsedUsd ?? 0, entry, leverage)
-  // USD input is a margin budget and must respect the broker's 0.01 lot step.
-  const sizeLots =
-    sizeSource === 'usd' ? Math.floor(lotsFromMargin * 100) / 100 : Number(lots)
+  const parsedUsd = marginBudget === '' ? null : Number(marginBudget)
   const validLots = Number.isFinite(sizeLots) && sizeLots >= MIN_ORDER_LOTS
   const lotsTooLarge = validLots && sizeLots > MAX_ORDER_LOTS
   const pipValue = validLots ? pipValueUsd(selectedSymbol, sizeLots, entry) : 0
   const margin = validLots ? requiredMarginUsd(selectedSymbol, sizeLots, entry, leverage) : 0
   const lotsFieldValue =
-    sizeSource === 'usd' ? (Number.isFinite(sizeLots) ? sizeLots.toFixed(2) : '') : lots
-  const usdFieldValue = sizeSource === 'lots' ? (validLots ? margin.toFixed(2) : '') : usdAmount
+    sizeSource === 'usd' ? (Number.isFinite(sizeLots) ? sizeLots.toFixed(2) : '') : lotsText
+  const usdFieldValue = sizeSource === 'lots' ? (validLots ? margin.toFixed(2) : '') : marginBudget
   const minMargin = requiredMarginUsd(selectedSymbol, MIN_ORDER_LOTS, entry, leverage)
   const usdInvalid =
     sizeSource === 'usd' && parsedUsd != null && (!Number.isFinite(parsedUsd) || parsedUsd <= 0)
@@ -126,6 +125,23 @@ export function OrderPanel() {
   useEffect(() => {
     resetForSymbol(selectedSymbol)
   }, [resetForSymbol, selectedSymbol])
+
+  // In USD mode the lot size follows the live quote: the store stays canonical
+  // so the chart and the ticket can never price different volumes.
+  useEffect(() => {
+    if (sizeSource !== 'usd') return
+    const next = orderSize({
+      source: 'usd',
+      lots: 0,
+      marginUsd: Number(marginBudget),
+      symbol: selectedSymbol,
+      price: referencePrice,
+      leverage,
+    })
+    if (Math.abs(next - useOrderTicketStore.getState().sizeLots) > 1e-9) {
+      useOrderTicketStore.getState().setSizeLots(next, 'usd')
+    }
+  }, [sizeSource, marginBudget, selectedSymbol, referencePrice, leverage])
 
   // Turning advanced order types off collapses STOP / STOP-LIMIT back to a plain limit order.
   useEffect(() => {
@@ -400,10 +416,7 @@ export function OrderPanel() {
               <input
                 inputMode="decimal"
                 value={lotsFieldValue}
-                onChange={(event) => {
-                  setSizeSource('lots')
-                  setLots(event.target.value)
-                }}
+                onChange={(event) => setLotsText(event.target.value)}
                 placeholder="0.10"
                 className={inputClass}
               />
@@ -413,8 +426,19 @@ export function OrderPanel() {
                 inputMode="decimal"
                 value={usdFieldValue}
                 onChange={(event) => {
-                  setSizeSource('usd')
-                  setUsdAmount(event.target.value)
+                  const text = event.target.value
+                  setMarginBudget(text)
+                  setSizeLots(
+                    orderSize({
+                      source: 'usd',
+                      lots: 0,
+                      marginUsd: Number(text),
+                      symbol: selectedSymbol,
+                      price: referencePrice,
+                      leverage,
+                    }),
+                    'usd',
+                  )
                 }}
                 placeholder="500"
                 className={inputClass}
@@ -428,10 +452,7 @@ export function OrderPanel() {
               <button
                 key={preset}
                 type="button"
-                onClick={() => {
-                  setSizeSource('lots')
-                  setLots(preset.toFixed(2))
-                }}
+                onClick={() => setSizeLots(preset, 'lots')}
                 className={cn(
                   'rounded-full border px-2 py-0.5 font-mono text-[10px]',
                   Math.abs(sizeLots - preset) < 1e-9
@@ -451,12 +472,22 @@ export function OrderPanel() {
                 key={preset}
                 type="button"
                 onClick={() => {
-                  setSizeSource('usd')
-                  setUsdAmount(String(preset))
+                  setMarginBudget(String(preset))
+                  setSizeLots(
+                    orderSize({
+                      source: 'usd',
+                      lots: 0,
+                      marginUsd: preset,
+                      symbol: selectedSymbol,
+                      price: referencePrice,
+                      leverage,
+                    }),
+                    'usd',
+                  )
                 }}
                 className={cn(
                   'rounded-full border px-2 py-0.5 font-mono text-[10px]',
-                  sizeSource === 'usd' && Number(usdAmount) === preset
+                  sizeSource === 'usd' && Number(marginBudget) === preset
                     ? 'border-primary/40 bg-primary/15 text-primary'
                     : 'border-border text-muted-foreground hover:text-foreground',
                 )}

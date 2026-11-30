@@ -560,7 +560,7 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
   const ticketStopPrice = useOrderTicketStore((state) => state.stopPrice)
   const ticketStopLoss = useOrderTicketStore((state) => state.stopLoss)
   const ticketTakeProfit = useOrderTicketStore((state) => state.takeProfit)
-  const ticketLots = useOrderTicketStore((state) => state.lots)
+  const ticketLots = useOrderTicketStore((state) => state.sizeLots)
   const protectionDraft = useTerminalBook((state) => state.protectionDraft)
   const setTicketField = useOrderTicketStore((state) => state.setField)
   const levels = useMemo(

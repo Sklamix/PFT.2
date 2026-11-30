@@ -17,15 +17,23 @@ type TicketState = {
   stopPrice: string
   stopLoss: string
   takeProfit: string
-  /** Ticket size in lots. Shared so the chart can price the SL/TP preview. */
-  lots: string
+  /** Canonical order size in lots. Every calculation and the chart read this. */
+  sizeLots: number
+  /** Which field the trader typed into last; drives the other input's display. */
+  sizeSource: 'lots' | 'usd'
+  /** Raw lot text so the field does not fight the trader while typing. */
+  lotsText: string
+  /** Raw text of the USD margin budget. */
+  marginBudget: string
   /** Show STOP / STOP-LIMIT in the order ticket. Synced with the trader's preferences. */
   advancedOrderTypes: boolean
   setOrderType: (type: OrderTicketType) => void
   setPendingType: (type: PendingTicketType) => void
   setSide: (side: OrderSide) => void
   setField: (field: TicketPriceField, value: string) => void
-  setLots: (value: string) => void
+  setSizeLots: (lots: number, source: 'lots' | 'usd') => void
+  setLotsText: (value: string) => void
+  setMarginBudget: (value: string) => void
   setAdvancedOrderTypes: (value: boolean) => void
   openPending: (symbol: string, side: OrderSide, entry: number, type?: PendingTicketType) => void
   resetForSymbol: (symbol: string) => void
@@ -82,14 +90,29 @@ export const useOrderTicketStore = create<TicketState>((set, get) => ({
   stopPrice: '',
   stopLoss: '',
   takeProfit: '',
-  lots: '0.10',
+  sizeLots: 0.1,
+  sizeSource: 'lots',
+  lotsText: '0.10',
+  marginBudget: '500',
   advancedOrderTypes: storedAdvancedOrderTypes,
 
   setOrderType: (orderType) => set({ orderType }),
   setPendingType: (pendingType) => set({ pendingType }),
   setSide: (side) => set({ side }),
   setField: (field, value) => set({ [field]: value } as Pick<TicketState, TicketPriceField>),
-  setLots: (lots) => set({ lots }),
+  setSizeLots: (sizeLots, sizeSource) => set({
+    sizeLots,
+    sizeSource,
+    lotsText: sizeSource === 'lots' ? sizeLots.toFixed(2) : get().lotsText,
+  }),
+  setLotsText: (lotsText) => {
+    const parsed = Number(lotsText)
+    set({
+      lotsText,
+      ...(Number.isFinite(parsed) ? { sizeLots: parsed, sizeSource: 'lots' as const } : {}),
+    })
+  },
+  setMarginBudget: (marginBudget) => set({ marginBudget }),
   setAdvancedOrderTypes: (value) => {
     set({ advancedOrderTypes: value })
     try {
