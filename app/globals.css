@@ -325,9 +325,44 @@
   animation: step-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Hover chips under the calculator cards. No height/margin animation: the
+   second grid reserves the space, so neighbouring cards never shift. */
+.step-chip {
+  --tilt: 0deg;
+  position: absolute;
+  left: 50%;
+  width: 118px;
+  transform-origin: top center;
+  transform: translateX(-50%) translateY(-10px) rotate(0deg) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.step-chip[data-open='true'] {
+  transform: translateX(-50%) translateY(0) rotate(var(--tilt)) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.step-chip[data-open='true']:nth-of-type(2) {
+  transition-delay: 55ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-step-in {
     animation: none;
+  }
+
+  .step-chip,
+  .step-chip[data-open='true'] {
+    transform: translateX(-50%) rotate(var(--tilt));
+    transition: opacity 120ms linear;
   }
 }
 

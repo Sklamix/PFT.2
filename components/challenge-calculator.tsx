@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { ArrowRight, Info, ShieldCheck, RotateCcw, Zap } from 'lucide-react'
+import { useEffect, useState, type CSSProperties, type FocusEvent } from 'react'
+import { ArrowRight, Check, Info, ShieldCheck, RotateCcw, Zap } from 'lucide-react'
 import { CheckoutModal } from '@/components/checkout-modal'
 import { SegmentedControl } from '@/components/segmented-control'
 import { SectionHeading } from '@/components/section-heading'
@@ -80,6 +80,7 @@ export function ChallengeCalculator({
   const [pricingError, setPricingError] = useState<string | null>(null)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [hoverTier, setHoverTier] = useState<AccountSize | null>(null)
 
   useEffect(() => {
     let active = true
@@ -109,13 +110,19 @@ export function ChallengeCalculator({
   }, [])
 
   const rules = CHALLENGES[type]
-  const pricingChallengeType = type === 'one-step' ? '1-STEP' : '2-STEP'
-  const basePrice = type === 'two-step'
-    ? pricing?.[`2-STEP-${size}-${dailyLossType}`]
-    : pricing?.[`1-STEP-${size}-4`]
-  const fee = basePrice == null
-    ? null
-    : Math.round(basePrice * (drawdownMode === 'static' ? 1 + STATIC_DRAWDOWN_PREMIUM : 1))
+  // One price calculation for the card, chip, sidebar and CTA — each tier can
+  // show either evaluation type, not just the currently selected one.
+  const priceFor = (tier: AccountSize, kind: ChallengeType) => {
+    const challengeType = kind === 'one-step' ? '1-STEP' : '2-STEP'
+    const loss = kind === 'two-step' ? dailyLossType : 4
+    const base = pricing?.[`${challengeType}-${tier}-${loss}`]
+    return base == null
+      ? null
+      : Math.round(base * (drawdownMode === 'static' ? 1 + STATIC_DRAWDOWN_PREMIUM : 1))
+  }
+  const fee = priceFor(size, type)
+  const openTier = hoverTier ?? size
+  const tiers = ACCOUNT_TIERS.filter((tier) => tier.isAvailable)
   const phase1Amount = (size * rules.phase1Target) / 100
   const phase2Amount = rules.phase2Target ? (size * rules.phase2Target) / 100 : null
   const activeDailyLoss = type === 'two-step' ? dailyLossType : rules.dailyDrawdown
@@ -130,8 +137,19 @@ export function ChallengeCalculator({
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  function handleTierSelect(nextSize: AccountSize) {
-    setSize(nextSize)
+  function selectType(nextSize: AccountSize, nextType: ChallengeType) {
+    if (nextSize !== size) {
+      setSize(nextSize)
+      trackEvent('account_tier_select', { tier: nextSize, fee: priceFor(nextSize, nextType) ?? 0 })
+    }
+    if (nextType !== type) {
+      setType(nextType)
+      trackEvent('evaluation_type_select', { type: nextType })
+    }
+  }
+
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoverTier(null)
   }
 
   function openCheckout() {
@@ -199,8 +217,9 @@ export function ChallengeCalculator({
           )}
         >
           <span className="pointer-events-none absolute inset-x-12 top-0 h-px bg-linear-to-r from-transparent via-primary/70 to-transparent" />
-          <div className="grid gap-6 border-b border-white/10 p-5 sm:p-7 lg:grid-cols-[1fr_auto]">
-            <div>
+          <div className="border-b border-white/10 p-5 sm:p-7">
+            {/* Both grids share the hover owner: moving from a card to its chips keeps the panel open. */}
+            <div onPointerLeave={() => setHoverTier(null)} onBlurCapture={handleBlur}>
               <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
                 Account size
               </p>
@@ -209,23 +228,18 @@ export function ChallengeCalculator({
                 aria-label="Account size"
                 className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
               >
-                {ACCOUNT_TIERS.filter((tier) => tier.isAvailable).map((tier) => {
+                {tiers.map((tier) => {
                   const selected = size === tier.size
-                  const selectedLoss = type === 'two-step' ? dailyLossType : 4
-                  const tierBasePrice = pricing?.[`${pricingChallengeType}-${tier.size}-${selectedLoss}`]
-                  const feeForTier = tierBasePrice == null
-                    ? null
-                    : Math.round(tierBasePrice * (drawdownMode === 'static' ? 1 + STATIC_DRAWDOWN_PREMIUM : 1))
+                  const tierFee = priceFor(tier.size, type)
                   return (
                     <button
                       key={tier.size}
                       type="button"
                       role="radio"
                       aria-checked={selected}
-                      onClick={() => {
-                        trackEvent('account_tier_select', { tier: tier.size, fee: feeForTier ?? 0 })
-                        handleTierSelect(tier.size)
-                      }}
+                      onPointerEnter={() => setHoverTier(tier.size)}
+                      onFocus={() => setHoverTier(tier.size)}
+                      onClick={() => selectType(tier.size, type)}
                       className={cn(
                         'home-price-card relative rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         selected
@@ -237,34 +251,82 @@ export function ChallengeCalculator({
                         {formatCompact(tier.size).replace('K', 'k')}
                       </span>
                       <span className="mt-1 block font-mono text-xs tabular-nums text-slate-500">
-                        {feeForTier == null ? 'Loading…' : formatPrice(feeForTier)}
+                        {tierFee == null ? 'Loading…' : formatPrice(tierFee)}
+                      </span>
+                      <span className="mt-1 block text-[10px] uppercase tracking-[0.14em] text-slate-600">
+                        {type === 'one-step' ? '1-step' : '2-step'}
                       </span>
                     </button>
                   )
                 })}
               </div>
-              <p className="mt-3 text-xs text-slate-500">
-                Larger accounts ($50k–$200k) are paused while we scale liquidity.{' '}
-                <a
-                  href="mailto:support@pft.trade?subject=Waitlist%20—%20larger%20accounts"
-                  className="text-primary underline-offset-4 transition hover:underline"
-                >
-                  Join the waitlist →
-                </a>
-              </p>
-            </div>
-            <div>
-              <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">Evaluation type</p>
+
               <SegmentedControl
                 label="Evaluation type"
                 options={TYPE_OPTIONS}
                 value={type}
-                onChange={(next) => {
-                  setType(next)
-                  trackEvent('evaluation_type_select', { type: next })
-                }}
+                onChange={(next) => selectType(size, next)}
+                className="mt-3 w-full max-w-sm lg:hidden"
               />
+
+              {/* Same five columns, reserved height: no layout shift and no JS measuring. */}
+              <div className="relative hidden h-[104px] lg:grid lg:grid-cols-5 lg:gap-2">
+                {tiers.map((tier) => {
+                  const open = openTier === tier.size
+                  return (
+                    <div key={tier.size} className="relative" onPointerEnter={() => setHoverTier(tier.size)}>
+                      <div
+                        role="group"
+                        aria-label={`Evaluation type for ${formatCurrency(tier.size)}`}
+                        aria-hidden={!open}
+                        inert={!open}
+                        className="relative h-full"
+                      >
+                        {TYPE_OPTIONS.map((option, index) => {
+                          const selected = type === option.value
+                          const chipFee = priceFor(tier.size, option.value)
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              aria-pressed={selected}
+                              tabIndex={open ? 0 : -1}
+                              onClick={() => selectType(tier.size, option.value)}
+                              data-open={open}
+                              style={{ '--tilt': index === 0 ? '-6deg' : '5deg' } as CSSProperties}
+                              className={cn(
+                                'step-chip rounded-[10px] border px-2.5 py-1.5 text-left shadow-[0_12px_30px_-14px_rgba(85,214,232,0.65)] focus-visible:ring-2 focus-visible:ring-highlight/70 focus-visible:outline-none',
+                                index === 0 ? 'top-2' : 'top-[55px]',
+                                selected
+                                  ? 'border-highlight/70 bg-highlight/15 text-white shadow-[0_12px_34px_-12px_rgba(85,214,232,0.85)]'
+                                  : 'border-highlight/30 bg-[#08111f]/95 text-highlight/90 hover:border-highlight/60 hover:bg-highlight/10',
+                              )}
+                            >
+                              <span className="flex items-center gap-1 text-[11px] leading-tight">
+                                {selected ? <Check className="size-3" aria-hidden="true" /> : null}
+                                {option.value === 'one-step' ? '1-Step' : '2-Step'}
+                              </span>
+                              <span className="block font-mono text-[11px] tabular-nums leading-tight opacity-80">
+                                {chipFee == null ? '—' : formatPrice(chipFee)}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Larger accounts ($50k–$200k) are paused while we scale liquidity.{' '}
+              <a
+                href="mailto:support@pft.trade?subject=Waitlist%20—%20larger%20accounts"
+                className="text-primary underline-offset-4 transition hover:underline"
+              >
+                Join the waitlist →
+              </a>
+            </p>
           </div>
 
           <div className="grid lg:grid-cols-[1fr_400px]">
