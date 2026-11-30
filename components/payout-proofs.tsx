@@ -126,7 +126,6 @@ export function PayoutProofs() {
     <section
       id="payouts"
       aria-labelledby="payouts-heading"
-      data-home-reveal
       className="relative overflow-hidden border-b border-white/5 py-16 sm:py-20"
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(37,99,235,0.18),transparent_58%)]" />
