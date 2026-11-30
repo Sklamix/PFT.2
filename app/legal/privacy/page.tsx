@@ -114,8 +114,8 @@ export default function PrivacyPage() {
                 understand how visitors use the site. It records anonymised interaction data —
                 clicks, scrolling, mouse movement and the structure of the page — and lets us
                 replay those sessions as heatmaps and recordings. It does not record the contents
-                of form fields, and it is not used on signed-in surfaces such as the terminal,
-                dashboard or admin area. Plerdy acts as our processor and is not permitted to use
+                of form fields, and it is never loaded inside the signed-in app — not on the
+                trading terminal, the dashboard or the admin area. Plerdy acts as our processor and is not permitted to use
                 this data for its own advertising.
               </p>
               <p>
