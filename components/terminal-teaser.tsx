@@ -29,7 +29,7 @@ export function TerminalTeaser() {
             The desk you actually trade on.
           </h2>
           <p className="mt-4 max-w-lg text-pretty text-sm leading-relaxed text-slate-400 sm:text-base">
-            Chart, ticket, live risk buffer and payout clock in one window — built in-house, and it installs on your phone.
+            Chart, ticket, live risk buffer and payout clock in one window — built in-house, with no white label.
           </p>
           <TrackedLink
             href="/terminal"

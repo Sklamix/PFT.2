@@ -21,7 +21,7 @@ const NAV_LINKS: ReadonlyArray<{ label: string; href: string; wide?: boolean }> 
   { label: 'FAQ', href: '#faq' },
 ]
 
-export function SiteHeader() {
+export function SiteHeader({ actions = true }: { actions?: boolean }) {
   const [open, setOpen] = useState(false)
   const [showStickyCta, setShowStickyCta] = useState(false)
   const { proofs, certificates } = usePublicStats()
@@ -82,65 +82,71 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <a
-              href="#challenges"
-              className="home-button hidden h-10 items-center justify-center rounded-full bg-primary px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_28px_-12px_rgba(59,130,246,0.9)] transition hover:brightness-110 lg:inline-flex"
-            >
-              Start challenge
-            </a>
-            <a
-              href="/auth/login"
-              className="home-button hidden h-10 items-center px-1 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-white lg:inline-flex"
-            >
-              Log in
-            </a>
-            <button
-              type="button"
-              onClick={() => setOpen((value) => !value)}
-              aria-expanded={open}
-              aria-controls="mobile-nav"
-              className="inline-flex size-9 items-center justify-center rounded-md border border-border text-foreground lg:hidden"
-            >
-              {open ? <X className="size-4" /> : <Menu className="size-4" />}
-              <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
-            </button>
-          </div>
+          {actions ? (
+            <div className="flex items-center gap-3">
+              <a
+                href="#challenges"
+                className="home-button hidden h-10 items-center justify-center rounded-full bg-primary px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_28px_-12px_rgba(59,130,246,0.9)] transition hover:brightness-110 lg:inline-flex"
+              >
+                Start challenge
+              </a>
+              <a
+                href="/auth/login"
+                className="home-button hidden h-10 items-center px-1 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-white lg:inline-flex"
+              >
+                Log in
+              </a>
+              <button
+                type="button"
+                onClick={() => setOpen((value) => !value)}
+                aria-expanded={open}
+                aria-controls="mobile-nav"
+                className="inline-flex size-9 items-center justify-center rounded-md border border-border text-foreground lg:hidden"
+              >
+                {open ? <X className="size-4" /> : <Menu className="size-4" />}
+                <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        <nav
-          id="mobile-nav"
-          aria-label="Mobile"
-          className={cn('border-t border-border bg-background lg:hidden', open ? 'block' : 'hidden')}
-        >
-          <ul className="mx-auto flex max-w-7xl flex-col px-4 py-3 sm:px-6 2xl:max-w-[1600px]">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {actions ? (
+          <nav
+            id="mobile-nav"
+            aria-label="Mobile"
+            className={cn('border-t border-border bg-background lg:hidden', open ? 'block' : 'hidden')}
+          >
+            <ul className="mx-auto flex max-w-7xl flex-col px-4 py-3 sm:px-6 2xl:max-w-[1600px]">
+              {navLinks.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
       </header>
-      <a
-        href="#challenges"
-        onClick={() => trackEvent('sticky_cta_click')}
-        aria-hidden={!showStickyCta}
-        tabIndex={showStickyCta ? 0 : -1}
-        className={cn(
-          // Price from ChallengePricing: 2-STEP / 10,000 / 3% = $43 (the default matrix selection).
-          'home-floating-cta group fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] inline-flex h-12 items-center gap-2 rounded-full border border-primary/40 bg-card/90 px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_8px_32px_-10px_rgba(59,130,246,0.9)] backdrop-blur-xl transition-all duration-300 hover:border-primary hover:bg-primary/15 lg:hidden',
-          showStickyCta ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0',
-        )}
-      >
-        $10k · $43 — Start <span className="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
-      </a>
+      {actions ? (
+        <a
+          href="#challenges"
+          onClick={() => trackEvent('sticky_cta_click')}
+          aria-hidden={!showStickyCta}
+          tabIndex={showStickyCta ? 0 : -1}
+          className={cn(
+            // Price from ChallengePricing: 2-STEP / 10,000 / 3% = $43 (the default matrix selection).
+            'home-floating-cta group fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] inline-flex h-12 items-center gap-2 rounded-full border border-primary/40 bg-card/90 px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_8px_32px_-10px_rgba(59,130,246,0.9)] backdrop-blur-xl transition-all duration-300 hover:border-primary hover:bg-primary/15 lg:hidden',
+            showStickyCta ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0',
+          )}
+        >
+          $10k · $43 — Start <span className="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+        </a>
+      ) : null}
     </>
   )
 }

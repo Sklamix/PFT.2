@@ -1,4 +1,4 @@
-import { ArrowRight, Download } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { TrackedLink } from '@/components/analytics/tracked-link'
 import { Phone } from './phone'
 
@@ -25,23 +25,15 @@ export function TerminalHero() {
           </h1>
           <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-slate-400 sm:text-lg">
             The terminal is what you actually trade on, so we built our own — chart, order ticket, live risk
-            buffers and payout clock in one window. No white-label, no plugin. It opens in the browser and
-            installs on your phone.
+            buffers and payout clock in one window. No white-label, no plugin.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <TrackedLink
-              href="/m"
+              href="/dashboard/terminal"
               event="terminal_open_cta_click"
               className="home-button inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_32px_-12px_rgba(67,136,255,0.9)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight"
             >
               Open the terminal <ArrowRight className="size-4" aria-hidden="true" />
-            </TrackedLink>
-            <TrackedLink
-              href="#mobile"
-              event="terminal_install_click"
-              className="home-button inline-flex h-12 items-center gap-2 rounded-full border border-white/15 px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-200 transition hover:border-white/30 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight"
-            >
-              <Download className="size-4" aria-hidden="true" /> Install on your phone
             </TrackedLink>
           </div>
           <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-white/10 pt-8 sm:grid-cols-4">
