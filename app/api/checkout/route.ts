@@ -18,7 +18,7 @@ import {
 import { isEmailConfigured } from '@/lib/email/resend'
 import { sendCheckoutInvoiceEmail, type CheckoutInvoiceDetails } from '@/lib/email/checkout-invoice'
 import { recordActivity } from '@/lib/admin/activity'
-import { PROMO_REASON_MESSAGE, validatePromo } from '@/lib/promo/validate'
+import { PROMO_REASON_MESSAGE, resolveBuyerId, validatePromo } from '@/lib/promo/validate'
 import { RULES_VERSION } from '@/lib/rules/version'
 import { getTraderSession } from '@/lib/trader/auth'
 import {
@@ -236,13 +236,16 @@ export async function POST(req: Request) {
     let appliedPromo: Awaited<ReturnType<typeof validatePromo>> | null = null
     let chargedAmount = amount
     if (promo) {
+      const buyerId = await resolveBuyerId(traderSession?.sub, traderEmail, async (normalized) =>
+        (await prisma.user.findFirst({ where: { email: { equals: normalized, mode: 'insensitive' } }, select: { id: true } }))?.id,
+      )
       const result = await validatePromo(
         promo,
         {
           accountSize: planSize,
           challengeType: evaluationType === 'one-step' ? '1-STEP' : '2-STEP',
           dailyLossType,
-          userId: traderSession?.sub,
+          userId: buyerId,
         },
         amount,
       )

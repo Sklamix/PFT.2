@@ -7,6 +7,20 @@ export type PromoContext = {
   userId?: string
 }
 
+/**
+ * Guests still resolve to the user row that will own the order (matched by email
+ * in persistPendingOrder). Resolving it before validation closes the per-user
+ * limit bypass where the same code was reused by checking out logged out.
+ */
+export async function resolveBuyerId(
+  sessionUserId: string | undefined,
+  email: string,
+  findByEmail: (normalizedEmail: string) => Promise<string | undefined>,
+): Promise<string | undefined> {
+  if (sessionUserId) return sessionUserId
+  return findByEmail(email.trim().toLowerCase())
+}
+
 export type PromoReason =
   | 'NOT_FOUND'
   | 'INACTIVE'
