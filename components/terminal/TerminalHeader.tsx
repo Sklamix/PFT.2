@@ -1,7 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { BarChart3, ChevronDown, Clock, Scale, ShieldAlert } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { BarChart3, ChevronDown, ChevronUp, Clock, Scale, ShieldAlert } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +38,22 @@ export function TerminalHeader() {
   const feedLabel = marketClosed ? 'Market closed' : live ? 'Live · indicative spread' : 'disconnected'
   const up = change >= 0
   const ddRatio = snapshot.dailyUsedRatio
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      return window.localStorage.getItem('pft:terminalMetricsCollapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('pft:terminalMetricsCollapsed', collapsed ? '1' : '0')
+    } catch {
+      // Storage unavailable: the choice still applies for this session.
+    }
+  }, [collapsed])
 
   return (
     <div className="flex min-w-0 flex-col">
@@ -73,13 +89,37 @@ export function TerminalHeader() {
         </div>
 
         <div className="flex w-full shrink-0 items-start justify-end gap-3 xl:ml-auto xl:w-auto">
+          <button
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-expanded={!collapsed}
+            aria-controls="terminal-metrics"
+            aria-label={collapsed ? 'Expand account metrics' : 'Collapse account metrics'}
+            title={collapsed ? 'Expand account metrics' : 'Collapse account metrics'}
+            className="inline-flex h-[52px] w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1224] text-[#8FA3C4] transition-colors hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#307DFD]/50"
+          >
+            {collapsed ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronUp className="size-4" aria-hidden="true" />}
+          </button>
           <NotificationCenter />
           <TimezoneClock />
         </div>
       </div>
 
+      {collapsed ? (
+        <p className="border-b border-white/[0.06] px-6 py-2 font-mono text-[11px] text-[#8FA3C4]">
+          Equity {formatUsd(snapshot.equity)} · DD {Math.round(ddRatio * 100)}% used
+        </p>
+      ) : null}
+      {/* grid-rows avoids the jump that max-height animations produce. */}
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
+          collapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
       {/* A description list: each Stat renders dt/dd, which must live inside a dl. */}
-      <dl className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-[26px]">
+      <dl id="terminal-metrics" className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-[26px]">
         {/* Zone A — how much money */}
         <MetricCard className="lg:basis-[42%] lg:shrink-0">
           {/* soft fill behind the planet limb */}
@@ -162,6 +202,8 @@ export function TerminalHeader() {
           </div>
         </MetricCard>
       </dl>
+        </div>
+      </div>
     </div>
   )
 }
