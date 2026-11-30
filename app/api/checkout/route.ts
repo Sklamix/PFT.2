@@ -246,6 +246,7 @@ export async function POST(req: Request) {
           challengeType: evaluationType === 'one-step' ? '1-STEP' : '2-STEP',
           dailyLossType,
           userId: buyerId,
+          backupAmount: frozenBackupPrice,
         },
         amount,
       )

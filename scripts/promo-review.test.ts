@@ -9,6 +9,7 @@ const promo: PromoRecord = {
   code: 'PFT-ONCE',
   kind: 'PERCENT',
   value: 10,
+  appliesToBackup: true,
   maxRedemptions: null,
   redeemedCount: 0,
   perUserLimit: 1,
