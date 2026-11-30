@@ -12,6 +12,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { HomeMotion } from '@/components/home-motion'
 import { ViewTracker } from '@/components/analytics/view-tracker'
 import { PlerdyScript } from '@/components/analytics/plerdy'
+import { SupportLaunchWidget } from '@/components/support/launch-widget'
 
 export default function Page() {
   return (
@@ -33,6 +34,7 @@ export default function Page() {
         </main>
         <SiteFooter />
       </HomeMotion>
+      <SupportLaunchWidget />
     </>
   )
 }
