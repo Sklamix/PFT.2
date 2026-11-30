@@ -401,28 +401,32 @@ function AccountBar({
 }) {
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-white/[0.06] px-6 py-2 text-xs">
-      {trader.accounts.length > 0 ? (
-        <label className="flex items-center gap-3">
-          <span className="text-[13px] font-semibold text-[#307DFD]">Account</span>
-          <span className="relative">
-            <select
-              value={accountId}
-              onChange={(event) => switchAccount(event.target.value)}
-              className="h-[38px] w-[300px] max-w-full appearance-none rounded-full border border-white/[0.08] bg-[#0B1224] pl-4 pr-10 font-mono text-[14px] text-[#F4F7FF] outline-none focus-visible:ring-2 focus-visible:ring-[#307DFD]/50"
-            >
-              {trader.accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.displayId} · {account.status.replace(/_/g, ' ').toLowerCase()}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#8FA3C4]" aria-hidden="true" />
-          </span>
-        </label>
-      ) : (
-        <span className="text-[13px] text-[#8FA3C4]">No linked trading accounts</span>
+      {!challengeViewOpen && (
+        trader.accounts.length > 0 ? (
+          <label className="flex items-center gap-3">
+            <span className="text-[13px] font-semibold text-[#307DFD]">Account</span>
+            <span className="relative">
+              <select
+                value={accountId}
+                onChange={(event) => switchAccount(event.target.value)}
+                className="h-[38px] w-[300px] max-w-full appearance-none rounded-full border border-white/[0.08] bg-[#0B1224] pl-4 pr-10 font-mono text-[14px] text-[#F4F7FF] outline-none focus-visible:ring-2 focus-visible:ring-[#307DFD]/50"
+              >
+                {trader.accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.displayId} · {account.status.replace(/_/g, ' ').toLowerCase()}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#8FA3C4]" aria-hidden="true" />
+            </span>
+          </label>
+        ) : (
+          <span className="text-[13px] text-[#8FA3C4]">No linked trading accounts</span>
+        )
       )}
-      <span className="ml-auto truncate text-[13px] text-[#8FA3C4]">{trader.trader.email}</span>
+      <span className={cn('truncate text-[13px] text-[#8FA3C4]', challengeViewOpen ? 'mr-auto' : 'ml-auto')}>
+        {trader.trader.email}
+      </span>
       <button
         type="button"
         onClick={challengeViewOpen ? onBackToTerminal : onNewChallenge}
