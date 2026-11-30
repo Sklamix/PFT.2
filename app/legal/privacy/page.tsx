@@ -104,11 +104,25 @@ export default function PrivacyPage() {
         {
           heading: '5. Cookies and local storage',
           body: (
-            <p>
-              We use strictly necessary cookies to keep you signed in and to protect admin and
-              API routes. These cannot be switched off without breaking the platform. We do not
-              use advertising cookies or cross-site tracking cookies.
-            </p>
+            <>
+              <p>
+                We use strictly necessary cookies to keep you signed in and to protect admin and
+                API routes. These cannot be switched off without breaking the platform.
+              </p>
+              <p>
+                On the public marketing pages we use Plerdy, a behavioural analytics tool, to
+                understand how visitors use the site. It records anonymised interaction data —
+                clicks, scrolling, mouse movement and the structure of the page — and lets us
+                replay those sessions as heatmaps and recordings. It does not record the contents
+                of form fields, and it is not used on signed-in surfaces such as the terminal,
+                dashboard or admin area. Plerdy acts as our processor and is not permitted to use
+                this data for its own advertising.
+              </p>
+              <p>
+                We do not use advertising cookies or cross-site tracking cookies. You can block
+                the analytics script with any content blocker without losing access to the site.
+              </p>
+            </>
           ),
         },
         {

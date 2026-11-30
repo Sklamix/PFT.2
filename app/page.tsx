@@ -11,10 +11,12 @@ import { FinalCta } from '@/components/final-cta'
 import { SiteFooter } from '@/components/site-footer'
 import { HomeMotion } from '@/components/home-motion'
 import { ViewTracker } from '@/components/analytics/view-tracker'
+import { PlerdyScript } from '@/components/analytics/plerdy'
 
 export default function Page() {
   return (
     <>
+      <PlerdyScript />
       <SiteHeader />
       <HomeMotion>
         <main>
