@@ -27,5 +27,12 @@ export function mockModule(
     ? pathToFileURL(path.resolve(SCRIPTS_DIR, specifier)).href
     : specifier
   const namedExports = options.exports ?? {}
-  return mock.module(target, { ...options, namedExports } as never)
+  // Newer Node releases moved from `namedExports` to `exports` and reject both
+  // together. Try the current API first and fall back on the legacy one.
+  try {
+    return mock.module(target, { ...options, exports: namedExports } as never)
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error
+    return mock.module(target, { ...options, namedExports } as never)
+  }
 }
