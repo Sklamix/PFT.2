@@ -629,6 +629,7 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       tableExists('PromoCode'),
       tableExists('PromoRedemption'),
       indexExists('PromoCode_code_key'),
+      indexExists('PromoCode_code_upper_key', true),
       indexExists('PromoRedemption_orderId_key', true),
       columnExists('Order', 'promoCodeId'),
       columnExists('Order', 'discountAmount'),

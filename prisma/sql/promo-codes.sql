@@ -20,7 +20,10 @@ CREATE TABLE IF NOT EXISTS "PromoCode" (
   "createdAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE UNIQUE INDEX IF NOT EXISTS "PromoCode_code_key" ON "PromoCode" (UPPER("code"));
+-- Prisma's @unique expects the plain column; the second index keeps codes
+-- case-insensitively unique for admin input and lookups.
+CREATE UNIQUE INDEX IF NOT EXISTS "PromoCode_code_key" ON "PromoCode" ("code");
+CREATE UNIQUE INDEX IF NOT EXISTS "PromoCode_code_upper_key" ON "PromoCode" (UPPER("code"));
 
 CREATE TABLE IF NOT EXISTS "PromoRedemption" (
   "id"        TEXT PRIMARY KEY,
