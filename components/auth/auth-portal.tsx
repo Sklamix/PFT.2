@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { ArrowRight, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { BrandLogo } from '@/components/brand-logo'
@@ -272,6 +273,14 @@ export function AuthPortal() {
 
             <p className="mt-9 flex items-center justify-center gap-2 text-xs text-muted-foreground/80">
               <ShieldCheck className="size-4 text-primary" /> Secure access for traders
+            </p>
+            <p className="mt-3 text-center">
+              <Link
+                href="/auth/login?switch=1"
+                className="text-xs text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+              >
+                Sign in with a different account
+              </Link>
             </p>
           </div>
         </section>
