@@ -4,7 +4,6 @@ import { FormEvent, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
-  Bitcoin,
   Check,
   Info,
   Loader2,
@@ -97,14 +96,6 @@ const COUNTRIES = [
   'Other',
 ] as const
 
-const PAY_CURRENCY_LABELS: Record<string, string> = {
-  usdttrc20: 'USDT TRC20',
-  usdterc20: 'USDT ERC20',
-  usdtton: 'USDT TON',
-  usdc: 'USDC',
-}
-
-const payCurrencyLabel = (code: string) => PAY_CURRENCY_LABELS[code] ?? code.toUpperCase()
 
 type PaymentMethod = 'crypto' | 'card'
 
@@ -148,8 +139,6 @@ export function CheckoutModal({
   const [promoCode, setPromoCode] = useState('')
   const [promoStatus, setPromoStatus] = useState<'idle' | 'applied' | 'invalid'>('idle')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto')
-  const [payCurrency, setPayCurrency] = useState<string | null>(null)
-  const [availableCurrencies, setAvailableCurrencies] = useState<string[]>([])
   const [agreed, setAgreed] = useState(false)
   const [hasFrozenBackup, setHasFrozenBackup] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -159,23 +148,7 @@ export function CheckoutModal({
     if (open) trackEvent('checkout_step_view', { step: 'details' })
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    let active = true
-    fetch('/api/payments/currencies', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { currencies?: unknown } | null) => {
-        if (active && Array.isArray(data?.currencies)) {
-          setAvailableCurrencies(data.currencies.filter((item): item is string => typeof item === 'string'))
-        }
-      })
-      .catch(() => {
-        // Keep the fail-closed server list; checkout still works.
-      })
-    return () => {
-      active = false
-    }
-  }, [open])
+
 
   // Synchronize derived form state during render instead of in an effect. This keeps
   // prefill/reset behaviour identical without cascading effect renders.
@@ -241,7 +214,7 @@ export function CheckoutModal({
         email: email.trim(),
         fullName: fullName.trim(),
         paymentMethod: 'crypto',
-        payCurrency,
+        payCurrency: null,
         country,
         promoCode: promoCode.trim() || undefined,
         drawdownMode,
@@ -481,48 +454,9 @@ export function CheckoutModal({
                           Recommended · Instant activation · 0% fee
                         </span>
                       </div>
-                      <div role="radiogroup" aria-label="Payment currency" className="mt-3 flex flex-wrap gap-2">
-                        {[
-                          { code: null, label: 'Any currency' },
-                          ...availableCurrencies.map((code) => ({ code, label: payCurrencyLabel(code) })),
-                        ].map((option, index, options) => {
-                          const selected = payCurrency === option.code
-                          const nextIndex = (index + 1) % options.length
-                          const prevIndex = (index - 1 + options.length) % options.length
-                          return (
-                            <button
-                              key={option.code ?? 'any'}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              tabIndex={selected ? 0 : -1}
-                              onClick={() => setPayCurrency(option.code)}
-                              onKeyDown={(event) => {
-                                if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) return
-                                event.preventDefault()
-                                const target = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? nextIndex : prevIndex
-                                setPayCurrency(options[target].code)
-                                event.currentTarget.parentElement
-                                  ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[target]
-                                  ?.focus()
-                              }}
-                              className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                selected
-                                  ? 'border-primary/50 bg-primary/10 text-primary'
-                                  : 'border-border bg-background text-foreground hover:border-primary/40',
-                              )}
-                            >
-                              {option.code === 'btc' ? (
-                                <Bitcoin className="size-3 text-highlight" aria-hidden="true" />
-                              ) : (
-                                <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-                              )}
-                              {option.label}
-                            </button>
-                          )
-                        })}
-                      </div>
+                      <p className="mt-3 text-[11px] text-muted-foreground">
+                        Currency chosen on the payment page.
+                      </p>
                     </div>
                   </div>
                 </label>
