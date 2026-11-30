@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Bitcoin,
+  Check,
   Info,
   Loader2,
   Lock,
@@ -481,48 +482,66 @@ export function CheckoutModal({
 
             <div
               className={cn(
-                'relative rounded-xl border p-3.5 transition-colors',
+                'relative overflow-hidden rounded-xl border bg-[linear-gradient(135deg,rgba(85,214,232,.10),rgba(59,130,246,.06))] p-4 transition-colors',
+                "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-highlight before:content-['']",
                 hasFrozenBackup
-                  ? 'border-primary/50 bg-primary/5 shadow-[0_0_24px_-16px] shadow-primary'
-                  : 'border-border bg-card/50 hover:border-primary/30',
+                  ? 'border-highlight shadow-[0_0_24px_-16px] shadow-highlight'
+                  : 'border-highlight/40 hover:border-highlight/70',
               )}
             >
-              <Tooltip>
-                <TooltipTrigger
-                  type="button"
-                  aria-label="Frozen Backup Rules"
-                  className="absolute top-3 right-3 rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Info className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </TooltipTrigger>
-                <TooltipContent
-                  side="left"
-                  align="start"
-                  className="flex max-w-[280px] flex-col items-start gap-2 border border-border bg-card px-3 py-2.5 text-left text-xs text-muted-foreground shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)]"
-                >
-                  <p className="font-semibold text-white">Frozen Backup Rules</p>
-                  <ul className="space-y-1.5 leading-relaxed">
-                    <li>• Standby mode: Sits dormant while you trade your main account.</li>
-                    <li>• Auto-activation: Automatically unlocks only if your main account breaches drawdown rules.</li>
-                    <li>• Success policy: If you pass your evaluation, this backup permanently expires.</li>
-                  </ul>
-                </TooltipContent>
-              </Tooltip>
+              <div className="absolute top-3 right-3 flex items-center gap-2">
+                <span className="rounded bg-highlight/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-highlight">
+                  Best value
+                </span>
+                <Tooltip>
+                  <TooltipTrigger
+                    type="button"
+                    aria-label="Frozen Backup Rules"
+                    className="rounded-md p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Info className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="left"
+                    align="start"
+                    className="flex max-w-[280px] flex-col items-start gap-2 border border-border bg-card px-3 py-2.5 text-left text-xs text-muted-foreground shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)]"
+                  >
+                    <p className="font-semibold text-white">Frozen Backup Rules</p>
+                    <ul className="space-y-1.5 leading-relaxed">
+                      <li>• Standby mode: Sits dormant while you trade your main account.</li>
+                      <li>• Auto-activation: Automatically unlocks only if your main account breaches drawdown rules.</li>
+                      <li>• Success policy: If you pass your evaluation, this backup permanently expires.</li>
+                    </ul>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
 
-              <label className="flex cursor-pointer items-start gap-3 pr-7">
+              <label className="flex cursor-pointer items-start gap-3 pr-32">
                 <input
                   type="checkbox"
                   checked={hasFrozenBackup}
                   onChange={(event) => setHasFrozenBackup(event.target.checked)}
-                  className="mt-0.5 size-4 accent-[var(--primary)]"
+                  className="peer sr-only"
                 />
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border-2 border-highlight/60 bg-background text-transparent transition-colors peer-checked:border-highlight peer-checked:bg-highlight peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                  <Check className="size-3.5" aria-hidden="true" />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-foreground">
-                    Add Frozen Backup Account (+50% OFF)
+                  <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+                    Add a Frozen Backup Account
+                    <span className="rounded bg-highlight/15 px-1.5 py-0.5 font-mono text-[10px] text-highlight">−50%</span>
                   </span>
+                  <span className="mt-2 flex flex-wrap items-baseline gap-2">
+                    <span className="font-mono text-lg font-semibold tabular-nums text-highlight">
+                      +{formatPrice(frozenBackupPrice)}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground line-through">
+                      {formatPrice(basePrice * FROZEN_BACKUP_RATE * 2)}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">50% off a second account</span>
                   <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                    Get an instant dormant backup account. Automatically unfreezes if you fail your main account. Expires
-                    if you pass. (+{(basePrice * FROZEN_BACKUP_RATE).toFixed(2)})
+                    A dormant backup that unfreezes if your main account breaches and expires when you pass.
                   </span>
                   {hasFrozenBackup && (
                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-muted-foreground">

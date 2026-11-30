@@ -1,7 +1,8 @@
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { TrackedLink } from '@/components/analytics/tracked-link'
+import { entryPriceLabel } from '@/lib/pricing/price-list'
 
-// Price anchor from ChallengePricing: 1-STEP / $1,000 / 4% = $15.
+// Price anchor is the minimum of ChallengePricing via lib/pricing/price-list.ts.
 export function FinalCta() {
   return (
     <section
@@ -31,7 +32,7 @@ export function FinalCta() {
               event="final_cta_click"
               className="home-button group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-linear-to-r from-primary to-highlight px-7 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_45px_-12px_rgba(59,130,246,0.9)] transition hover:brightness-110"
             >
-              Start challenge — from $15
+              Start challenge — {entryPriceLabel()}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </TrackedLink>
             <a

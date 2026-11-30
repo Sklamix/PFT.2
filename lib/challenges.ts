@@ -1,6 +1,11 @@
 export type ChallengeType = 'one-step' | 'two-step'
 export type DrawdownMode = 'trailing' | 'static'
 
+/**
+ * Registry of account sizes and availability only.
+ * @deprecated `price` on each tier is legacy: money comes from ChallengePricing
+ * via lib/pricing/price-list.ts. The field stays for scripts outside this repo.
+ */
 export const ACCOUNT_TIERS = [
   { size: 1_000, price: 9, isAvailable: true },
   { size: 3_000, price: 19, isAvailable: true },

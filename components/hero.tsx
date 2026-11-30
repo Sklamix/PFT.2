@@ -11,6 +11,7 @@ import { PlanetController } from '@/components/home/planet-controller'
 import { PlanetHotspots } from '@/components/home/planet-hotspots'
 import { PLANET_SPOTS, type PlanetMode, type PlanetSpotId } from '@/components/home/planet-spots'
 import { trackEvent } from '@/lib/analytics/track'
+import { entryPriceLabel } from '@/lib/pricing/price-list'
 import { cn } from '@/lib/utils'
 
 const HeroSpaceScene = dynamic(
@@ -254,7 +255,7 @@ export function Hero() {
 
           <p className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] max-w-xl text-pretty text-[clamp(1rem,1.15vw,1.35rem)] leading-[1.7] text-muted-foreground [@media(max-height:760px)]:hidden xl:max-w-2xl">
             Institutional-grade evaluations for disciplined traders. Trade at your own pace, get credentials instantly,
-            and request a reward every 7 days. Accounts from $15.
+            and request a reward every 7 days. Accounts {entryPriceLabel()}.
           </p>
 
           <ul className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] hidden flex-wrap gap-2.5 sm:flex [@media(max-height:760px)]:hidden">

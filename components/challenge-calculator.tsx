@@ -171,7 +171,7 @@ export function ChallengeCalculator({
       id={presentation === 'page' ? 'challenges' : undefined}
       aria-labelledby={presentation === 'page' ? 'challenges-heading' : undefined}
       data-home-reveal={presentation === 'page' ? true : undefined}
-      className={presentation === 'page' ? 'relative overflow-hidden border-b border-white/5 py-24 sm:py-32' : 'w-full py-3'}
+      className={presentation === 'page' ? 'relative overflow-hidden border-b border-white/5 pt-12 pb-20 sm:pt-16 sm:pb-24' : 'w-full py-3'}
     >
       {presentation === 'page' && (
         <>
@@ -296,13 +296,16 @@ export function ChallengeCalculator({
                 )}
                 <MetricRow
                   label="Max daily drawdown"
-                  hint="Measured from the higher of balance or equity at 00:00 server time (CE(S)T)."
+                  hint="Measured from the higher of balance or equity at 00:00 server time (CE(S)T). Same limit in both phases."
                   value={`${activeDailyLoss}%`}
                   subValue={formatCurrency(dailyAmount)}
                 />
                 {type === 'two-step' && (
                   <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-                    <span className="text-sm text-slate-400">Daily loss limit · 2-Step</span>
+                    <span className="text-sm text-slate-400">
+                      Daily loss limit
+                      <span className="block text-[11px] text-slate-500">applies to Phase 1 and Phase 2</span>
+                    </span>
                     <div className="flex gap-2" role="group" aria-label="Daily loss limit">
                       {([3, 5] as const).map((limit) => (
                         <button
@@ -395,11 +398,11 @@ export function ChallengeCalculator({
                 </p>
 
                 <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/[0.07] p-4">
-                  <p className="text-xs text-slate-400">Reward at Phase 1 target</p>
+                  <p className="text-xs text-slate-400">Potential reward on a funded account</p>
                   <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-highlight sm:text-xl">
                     {formatCurrency(phase1Amount)} profit → your 80% = {formatCurrency(phase1Reward)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1.5 text-xs text-slate-400">
                     Paid on a funded account, 7 days after your first trade
                   </p>
                 </div>

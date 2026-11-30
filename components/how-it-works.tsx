@@ -1,16 +1,17 @@
 import { ArrowRight, KeyRound, SlidersHorizontal, Wallet } from 'lucide-react'
 import { ViewTracker } from '@/components/analytics/view-tracker'
 import { SectionHeading } from '@/components/section-heading'
+import { entryPriceLabel } from '@/lib/pricing/price-list'
 
 // Steps describe the purchase-to-funding path; every figure comes from
-// lib/challenges.ts ($1,000–$25,000, 80% split) and ChallengePricing (from $15).
+// lib/challenges.ts ($1,000–$25,000, 80% split) and lib/pricing/price-list.ts.
 const STEPS = [
   {
     number: '01',
     icon: SlidersHorizontal,
     title: 'Pick your account',
     text: '$1,000 to $25,000. One-time fee, no subscription.',
-    meta: 'from $15',
+    meta: entryPriceLabel(),
   },
   {
     number: '02',
@@ -34,7 +35,7 @@ export function HowItWorks() {
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
       data-home-reveal
-      className="relative overflow-hidden border-b border-white/5 py-20 sm:py-24"
+      className="relative overflow-hidden border-b border-white/5 pt-20 pb-14 sm:pt-24 sm:pb-16"
     >
       <ViewTracker id="how-it-works" event="how_it_works_view" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(37,99,235,0.16),transparent_52%)]" />
