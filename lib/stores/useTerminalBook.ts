@@ -96,7 +96,7 @@ type TerminalBook = {
   sync: () => Promise<void>
   selectPosition: (id: string | null) => void
   setProtectionDraft: (draft: { positionId: string; stopLoss: string; takeProfit: string } | null) => void
-  beginProtectionEdit: (positionId: string) => void
+  beginProtectionEdit: (positionId: string, draft?: { stopLoss: string; takeProfit: string }) => void
   updateEditDraft: (patch: Partial<{ stopLoss: string; takeProfit: string }>) => void
   endProtectionEdit: (options?: { commit?: boolean }) => Promise<void>
   dismissNotice: () => void
@@ -529,29 +529,33 @@ export const useTerminalBook = create<TerminalBook>((set, get) => {
 
     setProtectionDraft: (protectionDraft) => set({ protectionDraft }),
 
-    beginProtectionEdit: (positionId) => {
+    beginProtectionEdit: (positionId, draft) => {
       const state = get()
       const position = state.positions.find((item) => item.id === positionId)
       if (!position) return
       if (state.editingPositionId && state.editingPositionId !== positionId) {
         void get().endProtectionEdit({ commit: true })
       }
-      const draft = {
-        stopLoss: position.stopLoss == null ? '' : String(position.stopLoss),
-        takeProfit: position.takeProfit == null ? '' : String(position.takeProfit),
-      }
+      const resolved =
+        draft ?? {
+          stopLoss: position.stopLoss == null ? '' : String(position.stopLoss),
+          takeProfit: position.takeProfit == null ? '' : String(position.takeProfit),
+        }
       set({
         selectedPositionId: positionId,
         editingPositionId: positionId,
-        editDraft: draft,
-        protectionDraft: { positionId, ...draft },
+        editDraft: resolved,
+        protectionDraft: { positionId, ...resolved },
       })
     },
 
     updateEditDraft: (patch) => {
       const state = get()
       if (!state.editingPositionId || !state.editDraft) return
-      const editDraft = { ...state.editDraft, ...patch }
+      const editDraft = {
+        stopLoss: patch.stopLoss ?? state.editDraft.stopLoss,
+        takeProfit: patch.takeProfit ?? state.editDraft.takeProfit,
+      }
       set({ editDraft, protectionDraft: { positionId: state.editingPositionId, ...editDraft } })
     },
 
