@@ -29,7 +29,7 @@ export type BillingData = {
 const round2 = (value: number) => Math.round(value * 100) / 100
 
 function providerLabel(provider: string): string {
-  if (provider === 'nowpayments') return 'NowPayments · Crypto'
+  if (provider === 'nowpayments') return 'NOWPayments · Crypto'
   if (provider === 'cryptomus') return 'Cryptomus · Crypto'
   return `${provider} · Crypto`
 }

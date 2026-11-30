@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ResetError, getResetEligibility, type ResetOrderPayload } from '@/lib/accounts/reset'
 import { jsonError, safeError } from '@/lib/admin/http'
-import { appUrl } from '@/lib/email/account-credentials'
-import { createInvoice } from '@/lib/payments/nowpayments'
+import { createNowPaymentsInvoice, PAY_CURRENCY } from '@/lib/payments/nowpayments-invoice'
 import { prisma } from '@/lib/prisma'
 import { RULES_VERSION } from '@/lib/rules/version'
 import { authorizeAccount } from '@/lib/trader/guard'
@@ -28,15 +27,13 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     })
 
     const orderId = `PFT-RESET-${Date.now()}`
-    const baseUrl = appUrl()
-    const invoice = await createInvoice({
+    const invoice = await createNowPaymentsInvoice({
       amount: eligibility.price,
       orderId,
       description: `PFT reset · ${account.displayId}`,
-      callbackUrl: `${baseUrl}/api/webhooks/payment-success`,
-      successUrl: `${baseUrl}/dashboard/terminal`,
-      cancelUrl: `${baseUrl}/dashboard/terminal`,
-      customerEmail: account.user.email,
+      email: account.user.email,
+      // Reset flow keeps the existing fixed USDT TRC20 behaviour.
+      payCurrency: PAY_CURRENCY,
     })
     if (!invoice.ok) return jsonError(invoice.error, 503)
 
@@ -58,7 +55,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
         provider: 'nowpayments',
         providerOrderId: orderId,
         providerInvoiceId: invoice.providerInvoiceId,
-        paymentUrl: invoice.invoiceUrl,
+        paymentUrl: invoice.url,
         amount: eligibility.price.toString(),
         currency: 'USD',
         status: 'PENDING',
@@ -85,7 +82,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     })
 
     return NextResponse.json({
-      url: invoice.invoiceUrl,
+      url: invoice.url,
       orderId,
       price: eligibility.price,
       discountPct: eligibility.discountPct,

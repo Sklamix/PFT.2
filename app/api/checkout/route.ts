@@ -20,7 +20,11 @@ import { sendCheckoutInvoiceEmail, type CheckoutInvoiceDetails } from '@/lib/ema
 import { recordActivity } from '@/lib/admin/activity'
 import { RULES_VERSION } from '@/lib/rules/version'
 import { getTraderSession } from '@/lib/trader/auth'
-import { PAY_CURRENCY, createNowPaymentsInvoice } from '@/lib/payments/nowpayments-invoice'
+import {
+  createNowPaymentsInvoice,
+  isSupportedPayCurrency,
+  type SupportedPayCurrency,
+} from '@/lib/payments/nowpayments-invoice'
 import {
   claimCheckoutIntent,
   checkoutIntentKey,
@@ -29,7 +33,17 @@ import {
   normalizeEmail,
 } from '@/lib/payments/checkout-intent'
 
-const PAY_CURRENCY_LABEL = 'USDT (TRC20)'
+const PAY_CURRENCY_LABELS: Record<string, string> = {
+  usdttrc20: 'USDT (TRC20)',
+  usdterc20: 'USDT (ERC20)',
+  usdtton: 'USDT (TON)',
+  btc: 'BTC',
+  eth: 'ETH',
+  ltc: 'LTC',
+  trx: 'TRX',
+  sol: 'SOL',
+  usdc: 'USDC',
+}
 
 function parsePlanSize(value: unknown): AccountSize | null {
   const size = typeof value === 'number' ? value : Number(value)
@@ -58,12 +72,13 @@ export async function POST(req: Request) {
   let claimedIntentKey: string | null = null
   try {
     const body = await req.json()
-    const { email, fullName, paymentMethod, country, promoCode } = body as {
+    const { email, fullName, paymentMethod, country, promoCode, payCurrency } = body as {
       email?: unknown
       fullName?: unknown
       paymentMethod?: unknown
       country?: unknown
       promoCode?: unknown
+      payCurrency?: unknown
     }
 
     const planSize = parsePlanSize(body.planSize)
@@ -95,6 +110,12 @@ export async function POST(req: Request) {
         { status: 400 },
       )
     }
+
+    if (payCurrency !== undefined && payCurrency !== null && !isSupportedPayCurrency(payCurrency)) {
+      return NextResponse.json({ error: 'Unsupported payment currency.' }, { status: 400 })
+    }
+    const selectedCurrency: SupportedPayCurrency | null =
+      payCurrency == null ? null : (payCurrency as SupportedPayCurrency)
 
     const dailyLossType = evaluationType === 'one-step'
       ? 4
@@ -219,6 +240,8 @@ export async function POST(req: Request) {
       amount,
       description: `PFT Challenge ${planSize / 1000}k (${evaluationLabel})`,
       email: traderEmail,
+      // No field when "Any currency" is selected: the hosted page lets the buyer choose.
+      ...(selectedCurrency ? { payCurrency: selectedCurrency } : {}),
     })
     if (!invoice.ok) {
       await failCheckoutIntent(prisma, intentKey)
@@ -227,7 +250,7 @@ export async function POST(req: Request) {
     const invoiceUrl = invoice.url
     const providerInvoiceId = invoice.providerInvoiceId
 
-    const invoiceDetails: CheckoutInvoiceDetails = {
+    const invoiceDetails: CheckoutInvoiceDetails & { payCurrency: SupportedPayCurrency | null } = {
       orderId,
       email: traderEmail,
       fullName: displayName,
@@ -239,7 +262,10 @@ export async function POST(req: Request) {
       basePrice: fee,
       frozenBackupPrice,
       totalAmount: amount,
-      payCurrencyLabel: PAY_CURRENCY_LABEL,
+      payCurrencyLabel: selectedCurrency
+        ? (PAY_CURRENCY_LABELS[selectedCurrency] ?? selectedCurrency.toUpperCase())
+        : 'Your choice at checkout',
+      payCurrency: selectedCurrency,
     }
 
     const persistedOrderId = await persistPendingOrder(
@@ -295,6 +321,7 @@ export async function POST(req: Request) {
 
 async function persistPendingOrder(
   order: CheckoutInvoiceDetails & {
+    payCurrency: SupportedPayCurrency | null
     dailyLossType: number | null
     providerInvoiceId: string | null
     countryCode?: string
@@ -365,7 +392,7 @@ async function persistPendingOrder(
             email: order.email,
             fullName: order.fullName,
             paymentMethod: 'crypto',
-            payCurrency: PAY_CURRENCY,
+            payCurrency: order.payCurrency,
             country: order.countryCode ?? null,
             promoCode: order.promo ?? null,
             drawdownMode: order.drawdownMode,

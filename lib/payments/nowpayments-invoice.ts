@@ -9,12 +9,67 @@ import { appUrl } from '@/lib/email/account-credentials'
  */
 export const PAY_CURRENCY = 'usdttrc20'
 const INVOICE_TIMEOUT_MS = 15_000
+const CURRENCIES_TIMEOUT_MS = 8_000
+const CURRENCIES_TTL_MS = 10 * 60_000
+
+/** Currencies we are willing to offer at checkout. */
+export const SUPPORTED_PAY_CURRENCIES = [
+  'usdttrc20',
+  'usdterc20',
+  'usdtton',
+  'btc',
+  'eth',
+  'ltc',
+  'trx',
+  'sol',
+  'usdc',
+] as const
+
+export type SupportedPayCurrency = (typeof SUPPORTED_PAY_CURRENCIES)[number]
+
+export function isSupportedPayCurrency(value: unknown): value is SupportedPayCurrency {
+  return typeof value === 'string' && (SUPPORTED_PAY_CURRENCIES as readonly string[]).includes(value)
+}
+
+let currencyCache: { at: number; currencies: string[] } | null = null
+
+/**
+ * Intersection of our whitelist with the merchant's enabled currencies.
+ * Fail-closed: when the provider cannot be reached, only USDT TRC20 is offered,
+ * so checkout keeps working without inventing a currency the merchant cannot receive.
+ */
+export async function getAvailablePayCurrencies(): Promise<string[]> {
+  const now = Date.now()
+  if (currencyCache && now - currencyCache.at < CURRENCIES_TTL_MS) return currencyCache.currencies
+
+  const apiKey = process.env.NOWPAYMENTS_API_KEY
+  if (!apiKey) return [PAY_CURRENCY]
+
+  try {
+    const response = await fetch('https://api.nowpayments.io/v1/currencies?fixed_rate=true', {
+      headers: { 'x-api-key': apiKey },
+      signal: AbortSignal.timeout(CURRENCIES_TIMEOUT_MS),
+    })
+    if (!response.ok) return [PAY_CURRENCY]
+    const data = (await response.json()) as { currencies?: unknown }
+    if (!Array.isArray(data.currencies)) return [PAY_CURRENCY]
+    const enabled = new Set(data.currencies.filter((item): item is string => typeof item === 'string'))
+    const currencies = SUPPORTED_PAY_CURRENCIES.filter((item) => enabled.has(item))
+    const result = currencies.length > 0 ? currencies : [PAY_CURRENCY]
+    currencyCache = { at: now, currencies: result }
+    return result
+  } catch {
+    return [PAY_CURRENCY]
+  }
+}
 
 export type InvoiceRequest = {
   orderId: string
   amount: number
   description: string
   email: string
+  /** Omit to let the hosted NOWPayments page offer every enabled currency. */
+  payCurrency?: string
 }
 
 export type InvoiceOutcome =
@@ -35,10 +90,9 @@ export async function createNowPaymentsInvoice(input: InvoiceRequest): Promise<I
   }
 
   const baseUrl = appUrl()
-  const payload = {
+  const payload: Record<string, unknown> = {
     price_amount: Number(input.amount.toFixed(2)),
     price_currency: 'usd',
-    pay_currency: PAY_CURRENCY,
     order_id: input.orderId,
     order_description: input.description,
     ipn_callback_url: `${baseUrl}/api/webhooks/payment-success`,
@@ -46,6 +100,7 @@ export async function createNowPaymentsInvoice(input: InvoiceRequest): Promise<I
     cancel_url: `${baseUrl}/dashboard/terminal`,
     customer_email: input.email,
   }
+  if (input.payCurrency) payload.pay_currency = input.payCurrency
 
   try {
     const response = await fetch('https://api.nowpayments.io/v1/invoice', {
