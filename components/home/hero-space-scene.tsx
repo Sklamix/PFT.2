@@ -249,19 +249,26 @@ function Earth({
         <meshBasicMaterial color="#38bdf8" transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
 
-      <mesh rotation={[0.18, 0, -0.08]}>
-        <torusGeometry args={[2.62, 0.014, 8, 160]} />
-        <meshStandardMaterial color={ringColor} emissive={ringColor} emissiveIntensity={2.4} toneMapped={false} />
-      </mesh>
-      <mesh rotation={[0.18, 0, -0.08]} scale={1.015}>
-        <torusGeometry args={[2.62, 0.045, 8, 160]} />
-        <meshBasicMaterial color={ringColor} transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
+      {/* The ring and its moon share one tilted frame. The moon used to sit at a
+          world position 0.47 units off the ring plane — 18% of the ring radius —
+          so perspective projected it outside the circle. In the ring's own plane
+          it cannot escape: r = 2.36 is exactly halfway between the planet
+          surface (2.1) and the ring (2.62). */}
+      <group rotation={[0.18, 0, -0.08]}>
+        <mesh>
+          <torusGeometry args={[2.62, 0.014, 8, 160]} />
+          <meshStandardMaterial color={ringColor} emissive={ringColor} emissiveIntensity={2.4} toneMapped={false} />
+        </mesh>
+        <mesh scale={1.015}>
+          <torusGeometry args={[2.62, 0.045, 8, 160]} />
+          <meshBasicMaterial color={ringColor} transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} />
+        </mesh>
 
-      <mesh position={[1.55, 1.75, 0.8]} scale={0.055}>
-        <sphereGeometry args={[1, 8, 8]} />
-        <meshBasicMaterial color="#fef3c7" toneMapped={false} />
-      </mesh>
+        <mesh position={[2.36 * Math.cos(0.62), 2.36 * Math.sin(0.62), 0]} scale={0.055}>
+          <sphereGeometry args={[1, 8, 8]} />
+          <meshBasicMaterial color="#fef3c7" toneMapped={false} />
+        </mesh>
+      </group>
     </group>
   )
 }

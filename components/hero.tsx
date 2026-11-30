@@ -9,7 +9,7 @@ import { PlanetAdvantageCard } from '@/components/home/planet-advantage-card'
 import { PlanetAdvantageSheet } from '@/components/home/planet-advantage-sheet'
 import { PlanetController } from '@/components/home/planet-controller'
 import { PlanetHotspots } from '@/components/home/planet-hotspots'
-import { PLANET_SPOTS, type PlanetMode, type PlanetSpotId } from '@/components/home/planet-spots'
+import { PLANET_SPOTS, type PlanetMode, type PlanetSpotId, type PlanetTarget } from '@/components/home/planet-spots'
 import { trackEvent } from '@/lib/analytics/track'
 import { entryPriceLabel } from '@/lib/pricing/price-list'
 import { cn } from '@/lib/utils'
@@ -153,12 +153,15 @@ export function Hero() {
   }, [])
 
   const navigateToSection = useCallback(
-    (href: `#${PlanetSpotId}`) => {
+    (href: PlanetTarget) => {
       trackEvent('advantage_card_cta', { spot: href.slice(1) })
       closeExplorer(false)
       const delay = reducedMotion ? 0 : 200
       scrollTimer.current = setTimeout(() => {
         document.querySelector(href)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+        // The card swallows the default anchor navigation, so without this the
+        // URL never changes and the target cannot be linked to.
+        window.history.replaceState(null, '', href)
       }, delay)
     },
     [closeExplorer, reducedMotion],

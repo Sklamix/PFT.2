@@ -1,16 +1,37 @@
 export type PlanetSpotId = 'challenges' | 'rules' | 'payouts' | 'platforms' | 'faq'
 export type PlanetMode = 'hero' | 'focus' | 'detail'
 
+/** An in-page target a marker card can scroll to. `#terminal` is not a marker. */
+export type PlanetTarget = `#${PlanetSpotId}` | '#terminal'
+
 export type PlanetSpot = {
   id: PlanetSpotId
   label: string
   heading: string
   body: string
   ctaLabel: string
-  href: `#${PlanetSpotId}`
+  href: PlanetTarget
   position: readonly [number, number, number]
 }
 
+/**
+ * Latitude/longitude in degrees → a unit vector in the planet's local frame.
+ * lat +90 is north, lon 0 faces the camera, lon +90 is the right limb.
+ *
+ * Hand-picked x/y/z triples used to drift into the same quadrant: challenges and
+ * payouts ended up 44° apart, both on the right half, which reads as a cluster.
+ * Lat/lon makes the spacing something you can actually reason about.
+ */
+function latLon(lat: number, lon: number): readonly [number, number, number] {
+  const phi = (lat * Math.PI) / 180
+  const theta = (lon * Math.PI) / 180
+  return [Math.cos(phi) * Math.sin(theta), Math.sin(phi), Math.cos(phi) * Math.cos(theta)]
+}
+
+/**
+ * Every pair is at least 60° apart (the current minimum is 67.2°), and three
+ * markers face the camera at rest. `scripts/planet-spots.test.ts` enforces both.
+ */
 export const PLANET_SPOTS: readonly PlanetSpot[] = [
   {
     id: 'challenges',
@@ -19,7 +40,7 @@ export const PLANET_SPOTS: readonly PlanetSpot[] = [
     body: 'Pass the evaluation, get the account. Up to $25,000 simulated capital and an 80% profit split on everything you earn.',
     ctaLabel: 'See the challenge',
     href: '#challenges',
-    position: [0.28, 0.42, 0.86],
+    position: latLon(38, 10),
   },
   {
     id: 'rules',
@@ -28,7 +49,7 @@ export const PLANET_SPOTS: readonly PlanetSpot[] = [
     body: 'Zero time limits and no calendar pressure. Daily loss resets at 00:00 server time; overall drawdown is static or trailing. On funded accounts no single day may exceed 20% of total profit in a payout cycle.',
     ctaLabel: 'Read the rules',
     href: '#rules',
-    position: [-0.64, 0.46, 0.61],
+    position: latLon(-20, -55),
   },
   {
     id: 'payouts',
@@ -37,7 +58,7 @@ export const PLANET_SPOTS: readonly PlanetSpot[] = [
     body: 'Weekly payout cycle, 1–3 day payout review, and published proof of every disbursement — not promises.',
     ctaLabel: 'See payout proof',
     href: '#payouts',
-    position: [0.68, -0.18, 0.68],
+    position: latLon(-30, 62),
   },
   {
     id: 'platforms',
@@ -45,8 +66,10 @@ export const PLANET_SPOTS: readonly PlanetSpot[] = [
     heading: 'Trade on PFT Web Terminal',
     body: 'Same charts, same execution, the same account. Instant credentials the moment your evaluation is passed.',
     ctaLabel: 'See the platform',
-    href: '#platforms',
-    position: [-0.3, -0.68, 0.66],
+    // #platforms is the chip row inside the hero, not a section — the terminal
+    // teaser is the thing this card is describing.
+    href: '#terminal',
+    position: latLon(5, 170),
   },
   {
     id: 'faq',
@@ -55,6 +78,6 @@ export const PLANET_SPOTS: readonly PlanetSpot[] = [
     body: 'Trading days, scaling, payouts and the rules of the challenge — the short answers to what traders ask most.',
     ctaLabel: 'Open the FAQ',
     href: '#faq',
-    position: [0.2, 0.75, -0.63],
+    position: latLon(50, -130),
   },
-] as const
+]

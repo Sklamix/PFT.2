@@ -15,13 +15,11 @@ import { KpiBar } from '@/components/admin/kpi-bar'
 import { KycDialog } from '@/components/admin/kyc-dialog'
 import { OrdersQueue } from '@/components/admin/orders-queue'
 import { PayoutQueue } from '@/components/admin/payout-queue'
-import { PayoutsManagement } from '@/components/admin/payouts-management'
 import { RiskTable } from '@/components/admin/risk-table'
 import { StaffMessages } from '@/components/admin/staff-messages'
 import { SupportDesk } from '@/components/admin/support-desk'
 import { DiagnosticsPanel } from '@/components/admin/diagnostics-panel'
 import { ActivityLog } from '@/components/admin/activity-log'
-import { TradingConditionsManagement } from '@/components/admin/trading-conditions-management'
 import { TelemetryController } from '@/components/admin/telemetry-controller'
 import { TradeHistoryModal } from '@/components/admin/trade-history-modal'
 import { Button } from '@/components/ui/button'
@@ -57,7 +55,7 @@ const FILTERS: { id: TraderFilter; label: string }[] = [
 const SECTIONS = [
   { id: 'monitor', label: 'Risk Monitor' },
   { id: 'reviews', label: 'Reviews & Approvals' },
-  { id: 'operations', label: 'Operations' },
+  { id: 'operations', label: 'Telemetry' },
   { id: 'support', label: 'Support' },
   { id: 'messages', label: 'Messages' },
   { id: 'activity', label: 'Activity log' },
@@ -542,13 +540,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
         </>
       ) : null}
 
-      {section === 'operations' ? (
-        <>
-          <TelemetryController state={telemetry} />
-          <PayoutsManagement canManage={user.role === 'ADMIN'} />
-          <TradingConditionsManagement canManage={user.role === 'ADMIN'} />
-        </>
-      ) : null}
+      {section === 'operations' ? <TelemetryController state={telemetry} /> : null}
 
       {section === 'messages' ? <StaffMessages /> : null}
       {section === 'support' ? <SupportDesk role={user.role} userId={user.sub} /> : null}
