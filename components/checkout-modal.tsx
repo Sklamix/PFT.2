@@ -30,6 +30,7 @@ import {
   type DrawdownMode,
 } from '@/lib/challenges'
 import { trackEvent } from '@/lib/analytics/track'
+import { promoAppliedNote, promoRejectionMessage } from '@/lib/promo/messages'
 import { cn } from '@/lib/utils'
 
 const CHECKOUT_STATUS_ATTEMPTS = 10
@@ -139,7 +140,7 @@ export function CheckoutModal({
   type PromoState =
     | { status: 'idle' }
     | { status: 'checking' }
-    | { status: 'applied'; code: string; amountOff: number; totalAfter: number }
+    | { status: 'applied'; code: string; amountOff: number; totalAfter: number; appliesToBackup: boolean }
     | { status: 'rejected'; reason?: string; message: string; scope?: { accountSizes: number[]; challengeTypes: string[]; dailyLossTypes: number[] }; endsAt?: string | null; redeemedCount?: number; maxRedemptions?: number | null }
   const [promoCode, setPromoCode] = useState('')
   const [promoState, setPromoState] = useState<PromoState>({ status: 'idle' })
@@ -152,30 +153,6 @@ export function CheckoutModal({
   useEffect(() => {
     if (open) trackEvent('checkout_step_view', { step: 'details' })
   }, [open])
-
-  const promoMessage = (state: Extract<PromoState, { status: 'rejected' }>) => {
-    if (state.reason === 'SCOPE' && state.scope) {
-      if (state.scope.accountSizes.length && !state.scope.accountSizes.includes(accountSize)) {
-        const allowed = state.scope.accountSizes.map((s) => `$${s / 1000}k`).join(' and ')
-        return `Valid only for ${allowed} accounts — your plan is $${accountSize / 1000}k.`
-      }
-      if (state.scope.challengeTypes.length && !state.scope.challengeTypes.includes(evaluationType === 'one-step' ? '1-STEP' : '2-STEP')) {
-        return 'Valid for 1-Step evaluations only.'
-      }
-      if (state.scope.dailyLossTypes.length && !state.scope.dailyLossTypes.includes(dailyLossType)) {
-        return 'Valid only for the 3% daily-loss plan.'
-      }
-    }
-    if (state.reason === 'EXPIRED' && state.endsAt) {
-      return `This code expired on ${new Date(state.endsAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}.`
-    }
-    if (state.reason === 'EXHAUSTED') {
-      return `This code has reached its limit${state.maxRedemptions ? ` (${state.redeemedCount ?? 0}/${state.maxRedemptions})` : ''}.`
-    }
-    if (state.reason === 'PER_USER') return 'You have already used this code.'
-    if (state.reason === 'MIN_TOTAL') return 'This code cannot reduce the total below $1.'
-    return state.message || 'This code is not valid for this plan.'
-  }
 
   const applyPromo = async (overrideCode?: string) => {
     const code = (overrideCode ?? promoCode).trim()
@@ -197,6 +174,7 @@ export function CheckoutModal({
       const data = (await res.json().catch(() => null)) as {
         amountOff?: number
         totalAfter?: number
+        appliesToBackup?: boolean
         reason?: string
         error?: string
         scope?: { accountSizes: number[]; challengeTypes: string[]; dailyLossTypes: number[] }
@@ -216,7 +194,13 @@ export function CheckoutModal({
         })
         return
       }
-      setPromoState({ status: 'applied', code, amountOff: data?.amountOff ?? 0, totalAfter: data?.totalAfter ?? totalAmount })
+      setPromoState({
+        status: 'applied',
+        code,
+        amountOff: data?.amountOff ?? 0,
+        totalAfter: data?.totalAfter ?? totalAmount,
+        appliesToBackup: data?.appliesToBackup ?? true,
+      })
     } catch {
       setPromoState({ status: 'rejected', message: 'Unable to check this code.' })
     }
@@ -520,6 +504,7 @@ export function CheckoutModal({
                   </button>
                 </div>
                 {promoState.status === 'applied' ? (
+                  <>
                   <div className="mt-1.5 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                     <span>Code applied · −{formatPrice(promoState.amountOff)} with {promoState.code}</span>
                     <button
@@ -534,9 +519,21 @@ export function CheckoutModal({
                       ×
                     </button>
                   </div>
+                  {promoAppliedNote(promoState.appliesToBackup, hasFrozenBackup) ? (
+                    <p className="mt-1.5 text-xs text-highlight">
+                      {promoAppliedNote(promoState.appliesToBackup, hasFrozenBackup)}
+                    </p>
+                  ) : null}
+                  </>
                 ) : null}
                 {promoState.status === 'rejected' ? (
-                  <p className="mt-1.5 text-xs text-destructive">{promoMessage(promoState)}</p>
+                  <p className="mt-1.5 text-xs text-destructive">
+                    {promoRejectionMessage(promoState, {
+                      accountSize,
+                      challengeType: evaluationType === 'one-step' ? '1-STEP' : '2-STEP',
+                      dailyLossType,
+                    })}
+                  </p>
                 ) : null}
                 <p className="mt-1.5 text-xs text-muted-foreground">
                   Codes are applied on the invoice if active — the exact total is confirmed by the payment provider
