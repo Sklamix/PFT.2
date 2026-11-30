@@ -11,14 +11,20 @@ const SCRIPTS_DIR = path.resolve(process.cwd(), 'scripts')
  * `mock.module` compatibility shim.
  *
  * Two problems it solves:
- * 1. Node 22.14+ replaced the `exports` option with `namedExports`; on newer runtimes an
- *    `exports`-only mock silently becomes an EMPTY module, so the code under test sees
- *    `undefined` instead of the fake and every assertion fails for the wrong reason.
- *    Passing both keys keeps one test file working on either release line.
+ * 1. Node 22.14 renamed the `exports` option to `namedExports`. The rename is not
+ *    additive: the old key is silently ignored on newer lines, so an `exports`-only
+ *    mock becomes an EMPTY module and the code under test sees `undefined` instead
+ *    of the fake. A try/catch cannot detect that — nothing throws — so the key is
+ *    chosen from the running version instead.
  * 2. `mock.module` resolves a relative specifier against the module that CALLS it, which
  *    is this file. Resolving against `scripts/` keeps `'../lib/prisma'` meaning the same
  *    thing it means in the test file.
  */
+function usesNamedExports(): boolean {
+  const [major, minor] = process.versions.node.split('.').map((part) => Number.parseInt(part, 10))
+  return major > 22 || (major === 22 && minor >= 14)
+}
+
 export function mockModule(
   specifier: string,
   options: { exports?: MockExports; defaultExport?: unknown },
@@ -27,12 +33,8 @@ export function mockModule(
     ? pathToFileURL(path.resolve(SCRIPTS_DIR, specifier)).href
     : specifier
   const namedExports = options.exports ?? {}
-  // Newer Node releases moved from `namedExports` to `exports` and reject both
-  // together. Try the current API first and fall back on the legacy one.
-  try {
-    return mock.module(target, { ...options, exports: namedExports } as never)
-  } catch (error) {
-    if (!(error instanceof TypeError)) throw error
-    return mock.module(target, { ...options, namedExports } as never)
-  }
+  return mock.module(
+    target,
+    (usesNamedExports() ? { ...options, namedExports } : { ...options, exports: namedExports }) as never,
+  )
 }
