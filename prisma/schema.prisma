@@ -483,6 +483,9 @@ model Order {
   status           OrderStatus @default(PENDING)
   /** Rulebook version accepted when the order was created. */
   rulesVersion     String?
+  /** Promo discount applied at checkout, mirrored from the migration. */
+  promoCodeId      String?
+  discountAmount   Decimal     @default(0) @db.Decimal(12, 2)
   rawPayload       Json?
   paymentUrl          String?
   providerInvoiceId   String?
@@ -496,7 +499,8 @@ model Order {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
-  paymentRecovery PaymentRecovery?
+  paymentRecovery   PaymentRecovery?
+  promoRedemptions  PromoRedemption[]
 
   @@index([status])
   @@index([checkoutIntentKey])
@@ -581,6 +585,45 @@ model PromoOfferEvent {
   // One PURCHASE per order. CLICK rows keep orderId NULL, and Postgres treats
   // NULLs as distinct, so repeated clicks are unaffected.
   @@unique([orderId, kind])
+}
+
+model PromoCode {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  kind           String
+  value          Decimal   @db.Decimal(12, 2)
+  maxRedemptions Int?
+  redeemedCount  Int       @default(0)
+  perUserLimit   Int       @default(1)
+  accountSizes   Int[]
+  challengeTypes String[]
+  dailyLossTypes Int[]
+  startsAt       DateTime?
+  endsAt         DateTime?
+  active         Boolean   @default(true)
+  archivedAt     DateTime?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  redemptions PromoRedemption[]
+
+  @@index([active, archivedAt])
+}
+
+model PromoRedemption {
+  id        String   @id @default(cuid())
+  promoId   String
+  orderId   String   @unique
+  userId    String
+  amountOff Decimal  @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+
+  promo PromoCode @relation(fields: [promoId], references: [id], onDelete: Restrict)
+  order Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([promoId])
+  @@index([userId])
 }
 
 model PaymentRecovery {

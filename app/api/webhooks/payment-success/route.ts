@@ -178,6 +178,29 @@ async function handlePaid(order: Order, payload: Prisma.JsonObject, paymentStatu
       if (claim.count === 0) return null
 
       const fresh = await tx.order.findUniqueOrThrow({ where: { id: order.id } })
+      // One redemption per order, in the same transaction as provisioning.
+      // A repeated IPN finds the existing row and never increments twice.
+      const raw = order.rawPayload as Record<string, unknown> | null
+      const promoId = raw?.promoCodeId
+      const amountOff = raw?.discountAmount
+      if (typeof promoId === 'string' && typeof amountOff === 'number') {
+        const existing = await tx.promoRedemption.findUnique({ where: { orderId: order.id } })
+        if (!existing) {
+          await tx.promoRedemption.create({
+            data: {
+              id: `pr-${order.id}`,
+              promoId,
+              orderId: order.id,
+              userId: order.userId,
+              amountOff,
+            },
+          })
+          await tx.promoCode.update({
+            where: { id: promoId },
+            data: { redeemedCount: { increment: 1 } },
+          })
+        }
+      }
       return provisionOrderAccountsInTx(tx, fresh, payload)
     })
   } catch (error) {

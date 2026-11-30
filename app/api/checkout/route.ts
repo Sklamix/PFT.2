@@ -18,6 +18,7 @@ import {
 import { isEmailConfigured } from '@/lib/email/resend'
 import { sendCheckoutInvoiceEmail, type CheckoutInvoiceDetails } from '@/lib/email/checkout-invoice'
 import { recordActivity } from '@/lib/admin/activity'
+import { PROMO_REASON_MESSAGE, validatePromo } from '@/lib/promo/validate'
 import { RULES_VERSION } from '@/lib/rules/version'
 import { getTraderSession } from '@/lib/trader/auth'
 import {
@@ -228,8 +229,34 @@ export async function POST(req: Request) {
     const frozenBackupPrice = hasFrozenBackup ? getFrozenBackupPrice(fee) : 0
     const totalAmount = getCheckoutTotal(fee, hasFrozenBackup)
     const amount = Number(totalAmount.toFixed(2))
-    const countryCode = typeof country === 'string' ? country : undefined
+
     const promo = typeof promoCode === 'string' ? promoCode : undefined
+
+    // Validate against the full amount (base + frozen backup) before creating an invoice.
+    let appliedPromo: Awaited<ReturnType<typeof validatePromo>> | null = null
+    let chargedAmount = amount
+    if (promo) {
+      const result = await validatePromo(
+        promo,
+        {
+          accountSize: planSize,
+          challengeType: evaluationType === 'one-step' ? '1-STEP' : '2-STEP',
+          dailyLossType,
+          userId: traderSession?.sub,
+        },
+        amount,
+      )
+      if (!result.ok) {
+        return NextResponse.json(
+          { error: PROMO_REASON_MESSAGE[result.reason], reason: result.reason },
+          { status: 400 },
+        )
+      }
+      appliedPromo = result
+      chargedAmount = result.totalAfter
+    }
+
+    const countryCode = typeof country === 'string' ? country : undefined
     const displayName = typeof fullName === 'string' && fullName.trim() ? fullName.trim() : traderEmail.split('@')[0]
 
     // Collision-resistant: providerOrderId is unique and is the webhook's only lookup key.
@@ -237,7 +264,7 @@ export async function POST(req: Request) {
     const orderId = `PFT-${Date.now()}-${randomUUID().slice(0, 8)}`
     const invoice = await createNowPaymentsInvoice({
       orderId,
-      amount,
+      amount: chargedAmount,
       description: `PFT Challenge ${planSize / 1000}k (${evaluationLabel})`,
       email: traderEmail,
       // No field when "Any currency" is selected: the hosted page lets the buyer choose.
@@ -250,7 +277,12 @@ export async function POST(req: Request) {
     const invoiceUrl = invoice.url
     const providerInvoiceId = invoice.providerInvoiceId
 
-    const invoiceDetails: CheckoutInvoiceDetails & { payCurrency: SupportedPayCurrency | null } = {
+    const invoiceDetails: CheckoutInvoiceDetails & {
+      payCurrency: SupportedPayCurrency | null
+      promoId: string | null
+      promoCode: string | null
+      discountAmount: number
+    } = {
       orderId,
       email: traderEmail,
       fullName: displayName,
@@ -261,7 +293,10 @@ export async function POST(req: Request) {
       hasFrozenBackup,
       basePrice: fee,
       frozenBackupPrice,
-      totalAmount: amount,
+      totalAmount: chargedAmount,
+      promoId: appliedPromo?.promoId ?? null,
+      promoCode: appliedPromo?.code ?? (promo ?? null),
+      discountAmount: appliedPromo?.amountOff ?? 0,
       payCurrencyLabel: selectedCurrency
         ? (PAY_CURRENCY_LABELS[selectedCurrency] ?? selectedCurrency.toUpperCase())
         : 'Your choice at checkout',
@@ -322,6 +357,9 @@ export async function POST(req: Request) {
 async function persistPendingOrder(
   order: CheckoutInvoiceDetails & {
     payCurrency: SupportedPayCurrency | null
+    promoId: string | null
+    promoCode: string | null
+    discountAmount: number
     dailyLossType: number | null
     providerInvoiceId: string | null
     countryCode?: string
@@ -384,6 +422,8 @@ async function persistPendingOrder(
           amount: order.totalAmount.toString(),
           currency: 'USD',
           status: 'PENDING',
+          promoCodeId: order.promoId,
+          discountAmount: order.discountAmount,
           rulesVersion: RULES_VERSION,
           invoiceEmailStatus: isEmailConfigured() ? 'PENDING' : 'SKIPPED',
           rawPayload: {
@@ -394,7 +434,9 @@ async function persistPendingOrder(
             paymentMethod: 'crypto',
             payCurrency: order.payCurrency,
             country: order.countryCode ?? null,
-            promoCode: order.promo ?? null,
+            promoCode: order.promoCode,
+            promoCodeId: order.promoId,
+            discountAmount: order.discountAmount,
             drawdownMode: order.drawdownMode,
             dailyLossType: order.dailyLossType,
             hasFrozenBackup: order.hasFrozenBackup,

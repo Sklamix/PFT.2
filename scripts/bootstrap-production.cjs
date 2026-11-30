@@ -89,6 +89,7 @@ const ALLOWED_SQL_FILES = [
   'account-ledger-baseline.sql',
   'ai-support-idempotency.sql',
   'observability-schema.sql',
+  'promo-codes.sql',
 ]
 
 /**
