@@ -24,7 +24,8 @@ export default function AdminLoginPage() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Login failed')
-      router.replace('/admin')
+      const requested = new URLSearchParams(window.location.search).get('next')
+      router.replace(requested === '/staff' ? '/staff' : '/admin')
       router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
