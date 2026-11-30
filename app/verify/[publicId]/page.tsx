@@ -117,6 +117,11 @@ export default async function VerifyPage({ params }: { params: Promise<{ publicI
         <span>
           Issued <span className="font-mono text-slate-400">{formatIssueDate(new Date(cert.achievedAt))}</span>
         </span>
+        {cert.amountLabel ? (
+          <span>
+            Amount <span className="font-mono text-slate-400">{cert.amountLabel}</span>
+          </span>
+        ) : null}
         <span>
           Certificate ID <span className="font-mono text-slate-400">{cert.publicId}</span>
         </span>
