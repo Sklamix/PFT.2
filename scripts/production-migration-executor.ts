@@ -562,12 +562,24 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
         ) AS ok`,
       },
       {
+        // A zero `commissionPerLot` is not automatically a free tariff: crypto is
+        // priced as a percentage of notional through an active CommissionPlan, so
+        // the per-lot column stays 0 by design. Only a zero-rate instrument with no
+        // priced plan behind it is a misconfiguration.
         label: 'every zero-rate instrument carries an explicit zero-fee approval',
         sql: `SELECT NOT EXISTS (
-          SELECT 1 FROM "TradingInstrument"
-          WHERE "commissionConfigured" = true
-            AND "commissionPerLot" = 0
-            AND "zeroFeeApproved" = false
+          SELECT 1 FROM "TradingInstrument" i
+          WHERE i."isActive" = true
+            AND i."commissionConfigured" = true
+            AND i."commissionPerLot" = 0
+            AND i."zeroFeeApproved" = false
+            AND NOT EXISTS (
+              SELECT 1 FROM "CommissionPlan" p
+              WHERE p."instrumentId" = i."id"
+                AND p."isActive" = true
+                AND p."model" = 'PERCENT_NOTIONAL'
+                AND (p."entryRate" > 0 OR p."exitRate" > 0)
+            )
         ) AS ok`,
       },
     ],
