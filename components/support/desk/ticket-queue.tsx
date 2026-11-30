@@ -216,10 +216,10 @@ export function DeskQueue({
                     </span>
 
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2">
+                      <span className="flex items-start gap-2">
                         <span
                           className={cn(
-                            'min-w-0 flex-1 truncate text-[13px] leading-5',
+                            'line-clamp-2 min-w-0 flex-1 text-[13px] leading-5',
                             isNew ? 'font-semibold text-foreground' : 'font-medium text-foreground/90',
                           )}
                         >
@@ -229,25 +229,24 @@ export function DeskQueue({
                           {ageLabel(ticket.updatedAt)}
                         </span>
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                         <span className={cn('size-1.5 shrink-0 rounded-full', PRIORITY_DOT[ticket.priority] ?? PRIORITY_DOT.NORMAL)} aria-hidden="true" />
                         <span className="truncate">{ticket.trader.name || ticket.trader.email}</span>
                         <span className="text-muted-foreground/50">·</span>
                         <span className="shrink-0 font-mono text-[10px] uppercase tracking-wide">{ticket.category}</span>
-                      </span>
-                    </span>
-
-                    <span className="mt-0.5 flex shrink-0 flex-col items-end gap-1">
-                      <span
-                        className={cn(
-                          'rounded-full border px-1.5 py-px font-mono text-[9px] uppercase tracking-wide',
-                          STATUS_CHIP[ticket.status] ?? STATUS_CHIP.CLOSED,
-                        )}
-                      >
-                        {STATUS_TEXT[ticket.status] ?? ticket.status}
+                        <span
+                          className={cn(
+                            'ml-auto shrink-0 rounded-full border px-1.5 py-px font-mono text-[9px] uppercase tracking-wide',
+                            STATUS_CHIP[ticket.status] ?? STATUS_CHIP.CLOSED,
+                          )}
+                        >
+                          {STATUS_TEXT[ticket.status] ?? ticket.status}
+                        </span>
                       </span>
                       {ticket.assignedTo ? (
-                        <span className="font-mono text-[9px] text-muted-foreground/70">{initials(ticket.assignedTo.name, ticket.assignedTo.email)}</span>
+                        <span className="mt-0.5 block font-mono text-[9px] text-muted-foreground/70">
+                          Assigned {initials(ticket.assignedTo.name, ticket.assignedTo.email)}
+                        </span>
                       ) : null}
                     </span>
                   </button>

@@ -55,7 +55,6 @@ graphify-out/
 .email-preview/
 
 # One-off worker scratch files: probes, seed helpers and copied prompts
-.tmp-seed.ts
-.tmp-cleanup.ts
+.tmp-*.ts
 s.txt
 tmp-probe/
