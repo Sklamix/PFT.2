@@ -9,6 +9,7 @@ import { formatPrice, getSymbol } from '@/lib/constants/symbols'
 import { formatPct, formatUsd } from '@/lib/dashboard-data'
 import { LEVEL_CLASS } from '@/lib/terminal/level-tone'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
+import { defaultPendingPrices } from '@/lib/stores/useOrderTicketStore'
 import { useTimezoneStore } from '@/lib/stores/useTimezoneStore'
 import type { CloseReason, OrderSide } from '@/lib/types/terminal'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,14 @@ export function PositionsTable() {
   const beginProtectionEdit = useTerminalBook((state) => state.beginProtectionEdit)
   const updateEditDraft = useTerminalBook((state) => state.updateEditDraft)
   const endProtectionEdit = useTerminalBook((state) => state.endProtectionEdit)
+  const defaultLevels = (position: { symbol: string; side: 'BUY' | 'SELL'; entryPrice: number }) => {
+    const defaults = defaultPendingPrices(position.symbol, position.side, position.entryPrice, 'LIMIT')
+    const decimals = getSymbol(position.symbol).priceDecimals
+    return {
+      stopLoss: defaults.stopLoss.toFixed(decimals),
+      takeProfit: defaults.takeProfit.toFixed(decimals),
+    }
+  }
   const timeZone = useTimezoneStore((state) => state.timeZone)
   const [closeError, setCloseError] = useState<string | null>(null)
   const [bulkBusy, setBulkBusy] = useState<'close' | 'cancel' | null>(null)
@@ -247,6 +256,7 @@ export function PositionsTable() {
                           onChange={(event) => updateEditDraft({ stopLoss: event.target.value })}
                           onPointerDown={(event) => event.stopPropagation()}
                           onClick={(event) => event.stopPropagation()}
+                          onFocus={(event) => event.currentTarget.select()}
                           onKeyDown={(event) => {
                             if (event.key === 'Escape') {
                               event.stopPropagation()
@@ -261,7 +271,17 @@ export function PositionsTable() {
                           className={tableInputClass}
                         />
                       ) : position.stopLoss == null ? (
-                        <span className="text-muted-foreground">—</span>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            beginProtectionEdit(position.id, defaultLevels(position))
+                          }}
+                          className="text-muted-foreground transition hover:text-primary"
+                          aria-label={`Set default stop loss for ${position.symbol}`}
+                        >
+                          —
+                        </button>
                       ) : (
                         <span className={LEVEL_CLASS.sl.text}>{formatPrice(position.symbol, position.stopLoss)}</span>
                       )}
@@ -274,6 +294,7 @@ export function PositionsTable() {
                           onChange={(event) => updateEditDraft({ takeProfit: event.target.value })}
                           onPointerDown={(event) => event.stopPropagation()}
                           onClick={(event) => event.stopPropagation()}
+                          onFocus={(event) => event.currentTarget.select()}
                           onKeyDown={(event) => {
                             if (event.key === 'Escape') {
                               event.stopPropagation()
@@ -288,7 +309,17 @@ export function PositionsTable() {
                           className={tableInputClass}
                         />
                       ) : position.takeProfit == null ? (
-                        <span className="text-muted-foreground">—</span>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            beginProtectionEdit(position.id, defaultLevels(position))
+                          }}
+                          className="text-muted-foreground transition hover:text-primary"
+                          aria-label={`Set default take profit for ${position.symbol}`}
+                        >
+                          —
+                        </button>
                       ) : (
                         <span className={LEVEL_CLASS.tp.text}>{formatPrice(position.symbol, position.takeProfit)}</span>
                       )}

@@ -440,7 +440,8 @@ function DrawingShape({ symbol, drawing, timeScale, series, width, height, draft
 
 function levelBadge(level: ChartLevel, price: number) {
   if (level.kind === 'entry') {
-    return { title: level.position?.side ?? level.label, price: '', detail: '' }
+    const symbol = level.position?.symbol ?? level.symbol ?? 'EURUSD'
+    return { title: level.position?.side ?? level.label, price: formatPrice(symbol, price), detail: '' }
   }
   if (level.muted) {
     return {
@@ -530,6 +531,8 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
   const updateProtection = useTerminalBook((state) => state.updateProtection)
   const selectedPositionId = useTerminalBook((state) => state.selectedPositionId)
   const selectPosition = useTerminalBook((state) => state.selectPosition)
+  const beginProtectionEdit = useTerminalBook((state) => state.beginProtectionEdit)
+  const endProtectionEdit = useTerminalBook((state) => state.endProtectionEdit)
   const accountStatus = useTerminalBook((state) => state.account?.status)
   const openPositions = useTerminalBook((state) => state.positions)
   const pendingOrders = useTerminalBook((state) => state.pending)
@@ -995,7 +998,9 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
   })
 
   function selectLevel(level: ChartLevel) {
-    if (level.position) selectPosition(level.position.id)
+    // A click on any line of an open position opens the SL/TP editor immediately.
+    if (level.position) beginProtectionEdit(level.position.id)
+    else selectPosition(null)
   }
 
   function startDrag(event: React.PointerEvent<HTMLDivElement>, level: ChartLevel) {
@@ -1050,9 +1055,13 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
     const price = preview?.key === drag.level.key ? preview.price : drag.level.price
     if (!drag.moved || price === drag.level.price) {
       setDragPreview(null)
-      // A click without a drag is a selection, not a no-op. Levels without a
-      // position are ignored by selectLevel, so this is safe for pending orders.
-      selectLevel(drag.level)
+      // Clicking a SL/TP badge/line finishes the current edit; clicking the entry
+      // line opens the editor for that position.
+      if (drag.level.kind === 'sl' || drag.level.kind === 'tp') {
+        void endProtectionEdit({ commit: true })
+      } else {
+        selectLevel(drag.level)
+      }
       return
     }
     void commitLevel(drag.level, price)
@@ -1240,7 +1249,7 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
           const target = event.target
           if (!(target instanceof Element)) return
           if (target.closest('[data-chart-ui]') || target.closest('[data-chart-level]')) return
-          selectPosition(null)
+          void endProtectionEdit({ commit: true })
         }}
         onKeyDown={(event) => {
           if (
@@ -1250,7 +1259,7 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
             !dragPreviewRef.current &&
             event.target === wrapperRef.current
           ) {
-            selectPosition(null)
+            void endProtectionEdit({ commit: true })
           }
         }}
       >
