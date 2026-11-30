@@ -106,9 +106,11 @@ export function PositionsTable() {
     }
   }
 
-  // A draft belongs to the position being edited; never carry it to another selection.
+  // A draft belongs to the position being edited; only selecting a *different*
+  // row cancels it. Losing the selection (null) must not discard typed values.
   useEffect(() => {
-    if (editingId === null || editingId === selectedPositionId) return
+    if (editingId === null) return
+    if (selectedPositionId === null || selectedPositionId === editingId) return
     setEditingId(null)
     setProtectionDraft(null)
   }, [selectedPositionId, editingId, setProtectionDraft])
@@ -266,7 +268,10 @@ export function PositionsTable() {
                       flashId === position.id && 'ring-2 ring-primary',
                     )}
                     aria-selected={selectedPositionId === position.id}
-                    onClick={() => selectPosition(selectedPositionId === position.id ? null : position.id)}
+                    onClick={() => {
+                      if (editingId === position.id) return
+                      selectPosition(selectedPositionId === position.id ? null : position.id)
+                    }}
                   >
                     <TableCell>{getSymbol(position.symbol).displayName}</TableCell>
                     <TableCell className="text-muted-foreground">{formatStamp(position.openedAt, timeZone)}</TableCell>
@@ -282,6 +287,17 @@ export function PositionsTable() {
                           inputMode="decimal"
                           value={slDraft}
                           onChange={(event) => setSlDraft(event.target.value)}
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                              event.stopPropagation()
+                              cancelEdit()
+                            } else if (event.key === 'Enter') {
+                              event.preventDefault()
+                              void saveProtection(position.id)
+                            }
+                          }}
                           placeholder="None"
                           aria-label="Stop loss"
                           className={tableInputClass}
@@ -298,6 +314,17 @@ export function PositionsTable() {
                           inputMode="decimal"
                           value={tpDraft}
                           onChange={(event) => setTpDraft(event.target.value)}
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                              event.stopPropagation()
+                              cancelEdit()
+                            } else if (event.key === 'Enter') {
+                              event.preventDefault()
+                              void saveProtection(position.id)
+                            }
+                          }}
                           placeholder="None"
                           aria-label="Take profit"
                           className={tableInputClass}

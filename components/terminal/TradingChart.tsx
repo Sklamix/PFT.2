@@ -1050,6 +1050,9 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
     const price = preview?.key === drag.level.key ? preview.price : drag.level.price
     if (!drag.moved || price === drag.level.price) {
       setDragPreview(null)
+      // A click without a drag is a selection, not a no-op. Levels without a
+      // position are ignored by selectLevel, so this is safe for pending orders.
+      selectLevel(drag.level)
       return
     }
     void commitLevel(drag.level, price)
