@@ -78,6 +78,8 @@ export const MOBILE_COPY = {
     marketOrder: 'Market order',
     limitOrder: 'Limit order',
     resetMode: 'Clear order mode',
+    close: 'Close',
+    clearLevels: 'Clear preview levels',
     chooseSymbol: 'Choose symbol',
     chooseTimeframe: 'Choose timeframe',
     loadingChart: 'Loading chart…',

@@ -334,6 +334,33 @@
   background: rgba(2, 4, 10, 0.14);
 }
 
+/* ---------- Bottom-sheet scroll surface (keyboard-safe) ---------- */
+
+.m-sheet-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.m-sheet-close {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #8fa3c4;
+}
+
+.m-sheet-close:active {
+  background: rgba(67, 136, 255, 0.12);
+  color: #dbe8ff;
+}
+
 /* ---------- Order mode indicator ---------- */
 
 .m-mode-hint {
