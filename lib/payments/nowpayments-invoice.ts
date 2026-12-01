@@ -119,7 +119,7 @@ export type InvoiceRequest = {
   amount: number
   description: string
   email: string
-  /** Omit to let the hosted NOWPayments page offer every enabled currency. */
+  /** Overrides the default USDT TRC20 settlement asset. */
   payCurrency?: string
 }
 
@@ -157,7 +157,10 @@ export async function createNowPaymentsInvoice(input: InvoiceRequest): Promise<I
     // keeps the full $9 net, so the minimum is met without changing our prices.
     is_fee_paid_by_user: true,
   }
-  if (input.payCurrency) payload.pay_currency = input.payCurrency
+  // Lock the currency server-side. Leaving it out makes the hosted page pick the
+  // first asset in its list (currently BTC), which may be unavailable even when
+  // USDT TRC20 is fine — buyers saw "This currency is currently unavailable".
+  payload.pay_currency = input.payCurrency ?? PAY_CURRENCY
 
   try {
     const response = await fetch('https://api.nowpayments.io/v1/invoice', {

@@ -59,7 +59,7 @@ test('invoice keeps the full net amount by shifting the fee to the buyer', async
     assert.equal(result[0].body.price_amount, 9)
     assert.equal(result[0].body.price_currency, 'usd')
     assert.equal(result[0].body.is_fee_paid_by_user, true)
-    assert.equal(result[0].body.pay_currency, undefined)
+    assert.equal(result[0].body.pay_currency, 'usdttrc20')
     assert.equal(
       result[0].body.ipn_callback_url,
       'https://pft.test/api/webhooks/payment-success',
@@ -70,7 +70,7 @@ test('invoice keeps the full net amount by shifting the fee to the buyer', async
   }
 })
 
-test('an explicitly selected currency is passed through', async () => {
+test('an explicitly selected currency overrides the default', async () => {
   setUp()
   try {
     const calls = await withFetch(
