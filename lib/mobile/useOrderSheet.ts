@@ -9,6 +9,8 @@ export type OrderIntent = {
   symbol: string
   side: OrderSide
   quote: QuoteSnapshot
+  /** MARKET by default; LIMIT routes the same ticket to /api/trading/pending. */
+  mode?: 'market' | 'limit'
   /** Generated once when the sheet opens and kept across retries. */
   idempotencyKey: string
 }

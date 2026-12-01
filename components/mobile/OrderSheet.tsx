@@ -11,6 +11,7 @@ import { hapticSelection } from '@/lib/mobile/haptics'
 import { useMobileBook } from '@/lib/mobile/useMobileBook'
 import { useOrderSheet } from '@/lib/mobile/useOrderSheet'
 import { useOrderSubmit } from '@/lib/mobile/useOrderSubmit'
+import { usePendingOrderSubmit } from '@/lib/mobile/usePendingOrderSubmit'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 import { defaultPendingPrices, useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
 
@@ -36,12 +37,16 @@ export function OrderSheet() {
   const takeProfit = useOrderTicketStore((state) => state.takeProfit)
   const setField = useOrderTicketStore((state) => state.setField)
 
-  const submit = useOrderSubmit(intent ?? {
+  const emptyIntent = {
     symbol: '',
-    side: 'BUY',
+    side: 'BUY' as const,
     quote: null,
     idempotencyKey: '',
-  })
+  }
+  const marketSubmit = useOrderSubmit(intent ?? emptyIntent)
+  const pendingSubmit = usePendingOrderSubmit(intent ?? emptyIntent)
+  const isLimit = intent?.mode === 'limit'
+  const activeSubmit = isLimit ? pendingSubmit : marketSubmit
 
   const preview = useMemo(() => {
     if (!intent) return null
@@ -84,7 +89,7 @@ export function OrderSheet() {
         ? MOBILE_COPY.order.exceedsDaily
         : null
 
-  const busy = submit.status === 'submitting'
+  const busy = activeSubmit.status === 'submitting'
 
   useEffect(() => {
     if (!intent) return
@@ -121,8 +126,10 @@ export function OrderSheet() {
 
   const sell = intent.side === 'SELL'
   const sideColor = sell ? '#fb7185' : '#4ae3b4'
+  const limit = Number(limitPrice)
+  const validLimit = !isLimit || (Number.isFinite(limit) && limit > 0)
   const confirmDisabled =
-    !preview?.validLots || marginExceeds || exceedsDaily || busy || submit.status === 'unknown'
+    !preview?.validLots || !validLimit || marginExceeds || exceedsDaily || busy || activeSubmit.status === 'unknown'
   const afterPct = Math.min(100, Math.max(0, afterSlRatio * 100))
 
   return (
@@ -293,11 +300,11 @@ export function OrderSheet() {
           </dl>
 
           {riskReason && <p role="alert" className="text-sm text-[#fb7185]">{riskReason}</p>}
-          {submit.error && <p role="alert" className="text-sm text-[#fb7185]">{submit.error}</p>}
-          {submit.status === 'unknown' && (
+          {activeSubmit.error && <p role="alert" className="text-sm text-[#fb7185]">{activeSubmit.error}</p>}
+          {activeSubmit.status === 'unknown' && (
             <div role="alert" className="m-panel p-3 text-sm">
               <p>{MOBILE_COPY.order.unknown}</p>
-              <button type="button" onClick={submit.refresh} className="mt-2 min-h-12 rounded-[10px] border border-border px-4 text-sm">
+              <button type="button" onClick={activeSubmit.refresh} className="mt-2 min-h-12 rounded-[10px] border border-border px-4 text-sm">
                 {MOBILE_COPY.order.refresh}
               </button>
             </div>
@@ -308,13 +315,15 @@ export function OrderSheet() {
           <button
             type="button"
             disabled={confirmDisabled}
-            onClick={() =>
-              void submit.submit({
+            onClick={() => {
+              const draft = {
                 lots: preview?.lots ?? 0,
                 stopLoss: preview?.sl ?? null,
                 takeProfit: preview?.tp ?? null,
-              })
-            }
+              }
+              if (isLimit) void pendingSubmit.submit({ ...draft, limitPrice: limit })
+              else void marketSubmit.submit(draft)
+            }}
             className={`m-confirm ${sell ? 'sell' : 'buy'}`}
           >
             {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}

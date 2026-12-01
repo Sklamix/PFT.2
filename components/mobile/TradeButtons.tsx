@@ -41,7 +41,7 @@ export function TradeButtons({ symbol, status }: { symbol: string; status: Conne
       setField('stopLoss', defaults.stopLoss.toFixed(decimals))
       setField('takeProfit', defaults.takeProfit.toFixed(decimals))
     }
-    openOrder({ symbol, side, quote: { bid, ask } })
+    openOrder({ symbol, side, quote: { bid, ask }, mode: mode === 'limit' ? 'limit' : 'market' })
   }
 
   function clearMode() {

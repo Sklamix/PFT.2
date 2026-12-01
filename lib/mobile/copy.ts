@@ -107,6 +107,7 @@ export const MOBILE_COPY = {
     confirmBuy: (lots: string, symbol: string) => `Buy ${lots} ${symbol}`,
     submitting: 'Placing order…',
     filled: 'Order filled',
+    placed: 'Order placed',
     unknown: 'Order status unknown — check Positions',
     refresh: 'Refresh',
     none: 'None',
