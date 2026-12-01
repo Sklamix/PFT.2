@@ -179,20 +179,6 @@ export function SupportLaunchWidget() {
           <header className="shrink-0 bg-[#0b1f4b] px-4 pb-5 pt-4">
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold tracking-wide">PFT <span className="font-normal text-white/60">SUPPORT</span></span>
-              <div className="ml-auto flex items-center">
-                {['A', 'M', 'P'].map((initial, index) => (
-                  <span
-                    key={initial}
-                    className="-ml-2 grid size-7 place-items-center rounded-full border-2 border-[#0b1f4b] text-[10px] font-bold text-[#0b1f4b]"
-                    style={{ background: ['#ffd9a8', '#bfe3d0', '#ffffff'][index] }}
-                  >
-                    {initial}
-                  </span>
-                ))}
-              </div>
-              <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="ml-2 text-white/70 hover:text-white">
-                <X className="size-5" />
-              </button>
             </div>
             <p className="mt-4 whitespace-pre-line text-xl font-semibold leading-tight">{t.greeting}</p>
             <button

@@ -785,7 +785,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [21],
     cites: [{ section: 21, contains: 'government ID' }, { section: 21, contains: 'selfie/liveness' }],
     answer: {
-      uk: 'Потрібні government ID, selfie/liveness і, за потреби, proof of address. Документи мають бути на одну особу — одна особа, один KYC-профіль.',
+      uk: 'Потрібні government ID, selfie/liveness і, за потреби, proof of address. Усі документи мають належати одній людині: один KYC-профіль на особу.',
       ru: 'Нужны government ID, selfie/liveness и, при необходимости, proof of address. Документы должны быть на одно лицо — одно лицо, один KYC-профиль.',
       en: 'You need a government ID, a selfie/liveness check and, if requested, proof of address. They must all belong to one person — one person, one KYC profile.',
     },
