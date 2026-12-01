@@ -19,6 +19,10 @@ import {
 
 type Tab = 'home' | 'ask' | 'faqs' | 'messages'
 type Turn = { role: 'user' | 'bot'; content: string; cites?: string[] }
+
+export function toApiTurn(turn: Turn): { role: 'user' | 'assistant'; content: string } {
+  return { role: turn.role === 'user' ? 'user' : 'assistant', content: turn.content }
+}
 type Faq = { id: string; category: string; question: string; intent: string; answer: string | null; cites: { section: number; contains: string }[] }
 type Ticket = { publicId: string; subject: string; status: string; updatedAt?: string }
 
@@ -131,7 +135,7 @@ export function SupportLaunchWidget() {
         body: JSON.stringify({
           message,
           sessionToken: visitor.current,
-          history: turns.slice(-6).map((turn) => ({ role: turn.role, content: turn.content })),
+          history: turns.slice(-6).map(toApiTurn),
           idempotencyKey: crypto.randomUUID(),
         }),
       })
