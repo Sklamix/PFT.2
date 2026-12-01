@@ -334,6 +334,14 @@
   background: rgba(2, 4, 10, 0.14);
 }
 
+/* ---------- Chart preview level hit area ---------- */
+
+.m-chart-level-hit {
+  height: 26px;
+  touch-action: none;
+  user-select: none;
+}
+
 /* ---------- Bottom-sheet scroll surface (keyboard-safe) ---------- */
 
 .m-sheet-scroll {

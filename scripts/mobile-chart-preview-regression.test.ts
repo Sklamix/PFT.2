@@ -51,3 +51,29 @@ test('empty-plot clear runs only on a deliberate tap, never on pan/zoom', () => 
   assert.match(source, /onPointerCancelCapture=\{cancelEmptyPointer\}/)
   assert.match(source, /void endProtectionEdit\(\{ commit: true \}\)/)
 })
+
+test('dragging a preview level updates the store instead of pan/zoom', () => {
+  const chart = read('components/terminal/TradingChart.tsx')
+  const css = read('components/mobile/mobile-design.css')
+  const orderSheet = read('components/mobile/OrderSheet.tsx')
+
+  assert.match(chart, /m-chart-level-hit/)
+  assert.match(chart, /compact \? 'm-chart-level-hit h-7' : 'h-3'/)
+  assert.doesNotMatch(chart, /pointer-events-none absolute top-1\/2 flex/)
+  assert.match(css, /height: 26px/)
+  assert.match(chart, /useOrderTicketStore\.getState\(\)/)
+  assert.match(chart, /useTradingStore\.getState\(\)/)
+  assert.match(chart, /hapticImpact\('light'\)/)
+  assert.doesNotMatch(chart, /commitLevel[\s\S]*?fetch\(/)
+  const commitLevel = /async function commitLevel\(level: ChartLevel, price: number\) \{[\s\S]*?\n  \}/.exec(chart)?.[0] ?? ''
+  assert.ok(commitLevel.length > 0)
+  const draftBranch = commitLevel.split("setLevelNotice({ tone: 'ok', text: 'Updating…' })")[0] ?? ''
+  assert.match(draftBranch, /level\.draftField/)
+  assert.doesNotMatch(draftBranch, /modifyPending\(/)
+  assert.doesNotMatch(draftBranch, /fetch\(/)
+  assert.match(chart, /if \(!changed\) \{[\s\S]*?setDragPreview\(null\)[\s\S]*?return/)
+  assert.match(orderSheet, /value=\{stopLoss\}/)
+  assert.match(orderSheet, /value=\{takeProfit\}/)
+  assert.match(orderSheet, /value=\{lotsText\}/)
+  assert.doesNotMatch(orderSheet, /useState\('0\.10'\)/)
+})

@@ -6,6 +6,7 @@ import { formatUsd } from '@/lib/dashboard-data'
 import { LEVEL_HEX } from '@/lib/terminal/level-tone'
 import { applyTick, parseTimeframe, TIMEFRAMES, type Candle } from '@/lib/terminal/candles'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
+import { hapticImpact } from '@/lib/mobile/haptics'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 import { useTimezoneStore } from '@/lib/stores/useTimezoneStore'
 import { loadStoredTimeframes, useTimeframeStore } from '@/lib/stores/useTimeframeStore'
@@ -578,6 +579,12 @@ export function TradingChart({
   const lastRightClickRef = useRef<number>(0)
   const emptyTapRef = useRef<{ x: number; y: number; at: number; pointerId: number } | null>(null)
   const pointerCountRef = useRef(0)
+  const windowDragCleanupRef = useRef<(() => void) | null>(null)
+
+  function cleanupWindowDrag() {
+    windowDragCleanupRef.current?.()
+    windowDragCleanupRef.current = null
+  }
 
   function noteEmptyPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     pointerCountRef.current += 1
@@ -616,6 +623,8 @@ export function TradingChart({
     pointerCountRef.current = Math.max(0, pointerCountRef.current - 1)
     emptyTapRef.current = null
   }
+
+  useEffect(() => () => cleanupWindowDrag(), [])
 
   const tradable = accountStatus === 'ACTIVE' && getSymbol(selectedSymbol).available
   const quickEnabled = tradable && connectionStatus === 'CONNECTED' && !quickBusy
@@ -944,15 +953,27 @@ export function TradingChart({
       }
     }
 
-    if (level.draftField && (level.kind === 'sl' || level.kind === 'tp') && level.draftEntry && level.draftSide) {
-      if (level.kind === 'sl') {
-        price = level.draftSide === 'BUY'
-          ? Math.min(price, level.draftEntry - step)
-          : Math.max(price, level.draftEntry + step)
-      } else {
-        price = level.draftSide === 'BUY'
-          ? Math.max(price, level.draftEntry + step)
-          : Math.min(price, level.draftEntry - step)
+    if (level.draftField && (level.kind === 'sl' || level.kind === 'tp') && level.draftSide) {
+      // Use the live quote (or the current limit price) instead of the entry
+      // snapshotted when this level was rendered.
+      const ticket = useOrderTicketStore.getState()
+      const live = useTradingStore.getState()
+      const entry =
+        ticket.orderType === 'pending'
+          ? Number(ticket.limitPrice) || level.draftEntry || 0
+          : level.draftSide === 'BUY'
+            ? live.ask
+            : live.bid
+      if (Number.isFinite(entry) && entry > 0) {
+        if (level.kind === 'sl') {
+          price = level.draftSide === 'BUY'
+            ? Math.min(price, entry - step)
+            : Math.max(price, entry + step)
+        } else {
+          price = level.draftSide === 'BUY'
+            ? Math.max(price, entry + step)
+            : Math.min(price, entry - step)
+        }
       }
     }
 
@@ -1073,7 +1094,7 @@ export function TradingChart({
       if (level.position) selectPosition(level.position.id)
       return
     }
-    if (event.button !== 0) return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
     const series = seriesRef.current
     const node = containerRef.current
     if (!series || !node) return
@@ -1082,13 +1103,30 @@ export function TradingChart({
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
     } catch {
-      // Synthetic or already-released pointers may not support capture; the drag still works.
+      // Synthetic or already-released pointers may not support capture.
     }
     dragRef.current = {
       level,
       pointerId: event.pointerId,
       startY: event.clientY,
       moved: false,
+    }
+    // Fallback for touch pointers whose capture is lost when the gesture starts
+    // on a badge offset from the line. The element handlers also run, but the
+    // first endDrag clears dragRef so a commit can never happen twice.
+    const onWindowMove = (native: PointerEvent) =>
+      moveDrag(native as unknown as React.PointerEvent<HTMLDivElement>)
+    const onWindowUp = (native: PointerEvent) =>
+      endDrag(native as unknown as React.PointerEvent<HTMLDivElement>)
+    const onWindowCancel = () => cancelDrag()
+    cleanupWindowDrag()
+    window.addEventListener('pointermove', onWindowMove)
+    window.addEventListener('pointerup', onWindowUp)
+    window.addEventListener('pointercancel', onWindowCancel)
+    windowDragCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onWindowMove)
+      window.removeEventListener('pointerup', onWindowUp)
+      window.removeEventListener('pointercancel', onWindowCancel)
     }
     const raw = series.candle.coordinateToPrice(event.clientY - node.getBoundingClientRect().top)
     if (raw != null) setDragPreview({ key: level.key, price: clampDragPrice(level, raw) })
@@ -1103,7 +1141,7 @@ export function TradingChart({
     event.preventDefault()
     const raw = series.candle.coordinateToPrice(event.clientY - node.getBoundingClientRect().top)
     if (raw == null) return
-    if (Math.abs(event.clientY - drag.startY) > 1) drag.moved = true
+    if (Math.abs(event.clientY - drag.startY) >= 3) drag.moved = true
     setDragPreview({ key: drag.level.key, price: clampDragPrice(drag.level, raw) })
   }
 
@@ -1111,20 +1149,23 @@ export function TradingChart({
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) return
     dragRef.current = null
+    cleanupWindowDrag()
     try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
     } catch {
       // Pointer capture can already be gone after the browser cancels a gesture.
     }
     const preview = dragPreviewRef.current
     const price = preview?.key === drag.level.key ? preview.price : drag.level.price
-    if (!drag.moved || price === drag.level.price) {
+    const changed = Math.abs(event.clientY - drag.startY) >= 3 || price !== drag.level.price
+    if (!changed) {
       setDragPreview(null)
-      // Clicking a SL/TP badge/line finishes the current edit; clicking the entry
-      // line opens the editor for that position.
-      if (drag.level.kind === 'sl' || drag.level.kind === 'tp') {
+      // A draft level is a preview: a plain tap must not commit protection edits.
+      if (!drag.level.draftField && (drag.level.kind === 'sl' || drag.level.kind === 'tp')) {
         void endProtectionEdit({ commit: true })
-      } else {
+      } else if (!drag.level.draftField) {
         selectLevel(drag.level)
       }
       return
@@ -1132,10 +1173,9 @@ export function TradingChart({
     void commitLevel(drag.level, price)
   }
 
-  function cancelDrag(event: React.PointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
+  function cancelDrag(_event?: React.PointerEvent<HTMLDivElement>) {
     dragRef.current = null
+    cleanupWindowDrag()
     setDragPreview(null)
   }
 
@@ -1164,6 +1204,7 @@ export function TradingChart({
   async function commitLevel(level: ChartLevel, price: number) {
     if (level.draftField) {
       setTicketField(level.draftField, price.toFixed(getSymbol(selectedSymbol).priceDecimals))
+      hapticImpact('light')
       setLevelNotice({
         tone: 'ok',
         text: `${level.kind === 'sl' ? 'Stop loss' : level.kind === 'tp' ? 'Take profit' : 'Order price'} preview updated`,
@@ -1403,14 +1444,15 @@ export function TradingChart({
                   nudgeLevel(event, level)
                 }}
                 className={cn(
-                  'pointer-events-auto absolute inset-x-0 top-0 h-3 -translate-y-1/2 touch-none select-none outline-none focus-visible:bg-white/5',
+                  'pointer-events-auto absolute inset-x-0 top-0 -translate-y-1/2 touch-none select-none outline-none focus-visible:bg-white/5',
+                  compact ? 'm-chart-level-hit h-7' : 'h-3',
                   interactive ? 'cursor-ns-resize' : 'cursor-pointer',
                 )}
                 style={{ top: y }}
               >
                 <span
                   className={cn(
-                    'pointer-events-none absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border bg-[#0b1122]/95 px-2 py-1 font-mono text-[10px] leading-none shadow-[0_4px_18px_rgba(0,0,0,0.45)]',
+                    'absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border bg-[#0b1122]/95 px-2 py-1 font-mono text-[10px] leading-none shadow-[0_4px_18px_rgba(0,0,0,0.45)]',
                     level.kind === 'entry' && 'rounded-full px-2.5 py-0.5',
                     level.order ? 'left-2' : 'right-2',
                   )}
