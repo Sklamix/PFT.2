@@ -9,6 +9,7 @@ import { TradingChart } from '@/components/terminal/TradingChart'
 import { useMarketData } from '@/hooks/useMarketData'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatPercent, formatPips, formatPrice } from '@/lib/mobile/format'
+import { LAST_SYMBOL_KEY } from '@/app/m/chart/page'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
 
 export function ChartScreen({ symbol }: { symbol: string }) {
@@ -18,6 +19,11 @@ export function ChartScreen({ symbol }: { symbol: string }) {
 
   useEffect(() => {
     setSelectedSymbol(symbol)
+    try {
+      window.localStorage.setItem(LAST_SYMBOL_KEY, symbol)
+    } catch {
+      // Remembering the symbol is best-effort.
+    }
   }, [setSelectedSymbol, symbol])
 
   const spread = Number.isFinite(bid) && Number.isFinite(ask) ? ask - bid : null
