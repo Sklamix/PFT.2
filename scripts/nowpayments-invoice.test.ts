@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createNowPaymentsInvoice } from '@/lib/payments/nowpayments-invoice'
+
+type Captured = { url: string; body: Record<string, unknown>; headers: Record<string, string> }
+
+function withFetch<T>(
+  impl: (url: string, init: RequestInit) => Promise<Response>,
+  fn: (captured: Captured[]) => Promise<T>,
+): Promise<T> {
+  const originalFetch = globalThis.fetch
+  const captured: Captured[] = []
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : {}
+    captured.push({
+      url: String(url),
+      body,
+      headers: (init?.headers ?? {}) as Record<string, string>,
+    })
+    return impl(String(url), init ?? {})
+  }) as typeof fetch
+  return fn(captured).finally(() => {
+    globalThis.fetch = originalFetch
+  })
+}
+
+const envBackup = { key: process.env.NOWPAYMENTS_API_KEY, appUrl: process.env.NEXT_PUBLIC_APP_URL }
+
+function setUp() {
+  process.env.NOWPAYMENTS_API_KEY = 'test-key'
+  process.env.NEXT_PUBLIC_APP_URL = 'https://pft.test'
+}
+
+function tearDown() {
+  if (envBackup.key === undefined) delete process.env.NOWPAYMENTS_API_KEY
+  else process.env.NOWPAYMENTS_API_KEY = envBackup.key
+  if (envBackup.appUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+  else process.env.NEXT_PUBLIC_APP_URL = envBackup.appUrl
+}
+
+test('invoice keeps the full net amount by shifting the fee to the buyer', async () => {
+  setUp()
+  try {
+    const result = await withFetch(
+      async () => new Response(JSON.stringify({ id: 42, invoice_url: 'https://nowpayments.io/payment/?iid=42' }), { status: 200 }),
+      async (calls) => {
+        const outcome = await createNowPaymentsInvoice({
+          orderId: 'PFT-1',
+          amount: 9,
+          description: 'PFT Challenge 1k',
+          email: 'trader@example.com',
+        })
+        assert.deepEqual(outcome, { ok: true, url: 'https://nowpayments.io/payment/?iid=42', providerInvoiceId: '42' })
+        return calls
+      },
+    )
+    assert.equal(result.length, 1)
+    assert.equal(result[0].url, 'https://api.nowpayments.io/v1/invoice')
+    assert.equal(result[0].body.price_amount, 9)
+    assert.equal(result[0].body.price_currency, 'usd')
+    assert.equal(result[0].body.is_fee_paid_by_user, true)
+    assert.equal(result[0].body.pay_currency, undefined)
+    assert.equal(
+      result[0].body.ipn_callback_url,
+      'https://pft.test/api/webhooks/payment-success',
+    )
+    assert.equal(result[0].headers['x-api-key'], 'test-key')
+  } finally {
+    tearDown()
+  }
+})
+
+test('an explicitly selected currency is passed through', async () => {
+  setUp()
+  try {
+    const calls = await withFetch(
+      async () => new Response(JSON.stringify({ id: 1, invoice_url: 'https://nowpayments.io/payment/?iid=1' }), { status: 200 }),
+      async (captured) => {
+        await createNowPaymentsInvoice({
+          orderId: 'PFT-2', amount: 43, description: 'x', email: 't@example.com', payCurrency: 'usdttrc20',
+        })
+        return captured
+      },
+    )
+    assert.equal(calls[0].body.pay_currency, 'usdttrc20')
+    assert.equal(calls[0].body.is_fee_paid_by_user, true)
+  } finally {
+    tearDown()
+  }
+})
+
+test('a provider error is reported without leaking the response body', async () => {
+  setUp()
+  try {
+    const outcome = await withFetch(
+      async () => new Response(JSON.stringify({ message: 'invalid key' }), { status: 403 }),
+      () => createNowPaymentsInvoice({ orderId: 'PFT-3', amount: 9, description: 'x', email: 't@example.com' }),
+    )
+    assert.equal(outcome.ok, false)
+    if (!outcome.ok) assert.equal(outcome.error, 'invalid key')
+  } finally {
+    tearDown()
+  }
+})

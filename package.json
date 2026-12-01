@@ -47,7 +47,7 @@
     "test:order-size": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/order-size.test.ts",
     "test:protection-edit": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/protection-edit.test.ts",
     "test:finance": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/finance-core.test.ts scripts/breach-event.test.ts scripts/payout-integrity.test.ts scripts/f0-payout-trailing-regression.test.ts",
-    "test:payments": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/payment-recovery.test.ts scripts/payout-integrity.test.ts",
+    "test:payments": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/payment-recovery.test.ts scripts/payout-integrity.test.ts scripts/nowpayments-invoice.test.ts",
     "test:hardening": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/hardening-175.test.ts",
     "test:gate-readiness": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/gate-readiness-178.test.ts",
     "test:preflight": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/preflight-183.test.ts",

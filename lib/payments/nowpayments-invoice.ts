@@ -99,6 +99,12 @@ export async function createNowPaymentsInvoice(input: InvoiceRequest): Promise<I
     success_url: `${baseUrl}/dashboard/terminal`,
     cancel_url: `${baseUrl}/dashboard/terminal`,
     customer_email: input.email,
+    // NOWPayments enforces its per-currency minimum on the amount WE receive,
+    // not on the amount the buyer sends. With the fee taken out of the payment,
+    // a $9 invoice arrives as ~$8.98 and the hosted page rejects it with
+    // "Crypto amount ... is less than minimal". Shifting the fee to the buyer
+    // keeps the full $9 net, so the minimum is met without changing our prices.
+    is_fee_paid_by_user: true,
   }
   if (input.payCurrency) payload.pay_currency = input.payCurrency
 
