@@ -65,17 +65,17 @@ describe('appUrl resolution', () => {
   test('5. production runtime ignores VERCEL_URL (no preview leak into production)', async () => {
     const { appUrl } = await import('../lib/app-url')
     await withEnv({ NEXT_PUBLIC_APP_URL: undefined, VERCEL_URL: 'preview-abc.vercel.app', VERCEL_ENV: 'production' }, async () => {
-      assert.equal(appUrl(), 'https://pft-app-prod.vercel.app')
+      assert.equal(appUrl(), 'https://professionalfundedtrader.com')
     })
     await withEnv({ NEXT_PUBLIC_APP_URL: undefined, VERCEL_URL: 'preview-abc.vercel.app', VERCEL_ENV: undefined, NODE_ENV: 'production' }, async () => {
-      assert.equal(appUrl(), 'https://pft-app-prod.vercel.app')
+      assert.equal(appUrl(), 'https://professionalfundedtrader.com')
     })
   })
 
   test('6. no configuration and unknown runtime -> canonical production URL', async () => {
     const { appUrl } = await import('../lib/app-url')
     await withEnv({ NEXT_PUBLIC_APP_URL: undefined, VERCEL_URL: undefined, VERCEL_ENV: undefined, NODE_ENV: undefined }, async () => {
-      assert.equal(appUrl(), 'https://pft-app-prod.vercel.app')
+      assert.equal(appUrl(), 'https://professionalfundedtrader.com')
     })
   })
 
@@ -103,7 +103,7 @@ describe('appUrl resolution', () => {
     }
     // Quote-wrapped-but-empty value is treated as unset -> normal fallback.
     await withEnv({ NEXT_PUBLIC_APP_URL: '"  "', VERCEL_URL: undefined, VERCEL_ENV: undefined, NODE_ENV: undefined }, async () => {
-      assert.equal(appUrl(), 'https://pft-app-prod.vercel.app')
+      assert.equal(appUrl(), 'https://professionalfundedtrader.com')
     })
   })
 

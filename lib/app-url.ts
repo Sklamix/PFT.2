@@ -23,7 +23,7 @@
  * cross-environment, for recipients).
  */
 
-const DEFAULT_APP_URL = 'https://pft-app-prod.vercel.app'
+const DEFAULT_APP_URL = 'https://professionalfundedtrader.com'
 const DEV_APP_URL = 'http://localhost:3000'
 
 function trimTrailingSlashes(value: string): string {

@@ -69,7 +69,7 @@ export function FaqSection() {
             align="left"
           />
           <a
-            href="mailto:support@pft.trade"
+            href="mailto:support@professionalfundedtrader.com"
             className="home-button mt-6 inline-flex h-11 items-center rounded-full border border-white/15 bg-white/[0.035] px-5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:border-primary/50 hover:bg-primary/10"
           >
             Contact support

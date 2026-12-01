@@ -50,7 +50,7 @@ export function LegalDocument({
 
       <div className="mt-14 border-t border-border pt-6 text-xs text-muted-foreground">
         <p>
-          Professional Funded Trader Ltd · <a href="mailto:support@pft.trade" className="text-highlight underline-offset-2 hover:underline">support@pft.trade</a>
+          Professional Funded Trader Ltd · <a href="mailto:support@professionalfundedtrader.com" className="text-highlight underline-offset-2 hover:underline">support@professionalfundedtrader.com</a>
         </p>
       </div>
     </main>

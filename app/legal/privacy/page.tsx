@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               Professional Funded Trader Ltd is the data controller for personal data processed
-              through this platform. Our privacy contact is support@pft.trade. Identity and
+              through this platform. Our privacy contact is support@professionalfundedtrader.com. Identity and
               verification data is handled under the AML / KYC Policy.
             </p>
           ),
@@ -149,7 +149,7 @@ export default function PrivacyPage() {
               </p>
               <p>
                 To make a request that we cannot fulfil from the interface, contact
-                support@pft.trade. We will verify your identity before acting on the request. You
+                support@professionalfundedtrader.com. We will verify your identity before acting on the request. You
                 also have the right to complain to your local data protection authority.
               </p>
             </>

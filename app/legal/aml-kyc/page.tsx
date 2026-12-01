@@ -128,7 +128,7 @@ export default function AmlKycPage() {
           heading: '8. Contact',
           body: (
             <p>
-              Verification questions can be sent to support@pft.trade. Please do not send
+              Verification questions can be sent to support@professionalfundedtrader.com. Please do not send
               identity documents by email.
             </p>
           ),

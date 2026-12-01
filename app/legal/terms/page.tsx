@@ -6,7 +6,7 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
-const UPDATED = '21 November 2026'
+const UPDATED = '1 December 2026'
 
 export default function TermsPage() {
   return (
@@ -137,7 +137,134 @@ export default function TermsPage() {
           ),
         },
         {
-          heading: '8. Limitation of liability',
+          heading: '8. Service availability',
+          body: (
+            <>
+              <p>
+                The platform is provided on an as-is and as-available basis. We do not warrant that
+                the platform, the terminal, the price feed or any related service will be
+                uninterrupted, timely or error-free, that defects will be corrected, or that the
+                service will be available at any particular time. Access may be suspended,
+                restricted or interrupted for maintenance, upgrades, capacity limits, failures of
+                third-party infrastructure such as hosting, market-data or payment providers, or
+                for causes beyond our reasonable control.
+              </p>
+              <p>
+                You acknowledge that simulated trading depends on software, networks and
+                third-party data, and that interruptions, delays and inaccurate prices can occur.
+                You are responsible for checking that the platform is functioning correctly before
+                you open, modify or close a position, and for keeping your own record of your
+                activity.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '9. Technical issues and your duty to report them',
+          body: (
+            <>
+              <p>
+                If you experience a technical issue, defect, delay or pricing error, you must report
+                it to us promptly at support@professionalfundedtrader.com, identifying your account, the instrument,
+                and the date and time of the issue. We will acknowledge the report and investigate
+                it.
+              </p>
+              <p>
+                You must take reasonable steps to limit your exposure while an issue is unresolved,
+                including refraining from opening new positions or increasing exposure on the
+                affected account.
+              </p>
+              <p>
+                If you continue trading, or open new positions, after observing an issue and before
+                we have confirmed that it is resolved, you accept responsibility for the outcome of
+                those trades, including any loss, missed target, drawdown breach or rule violation
+                caused by the issue. We are not liable for consequences that a reasonable trader
+                could have avoided by not trading on a platform they knew or suspected to be
+                malfunctioning.
+              </p>
+              <p>
+                Where a technical failure on our side prevents a purchase from being fulfilled, we
+                will repair the purchase or refund it in full. That is the extent of our obligation
+                in respect of a technical failure.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '10. Complaints',
+          body: (
+            <>
+              <p>
+                If you are dissatisfied with any aspect of the service, you must contact us first at
+                support@professionalfundedtrader.com and give us the opportunity to resolve it. We will confirm receipt
+                in writing and aim to respond within 30 calendar days.
+              </p>
+              <p>
+                A complaint does not suspend your obligations under these terms, and does not
+                entitle you to withhold payment, to continue trading on an affected account, or to
+                open a payment dispute before we have responded.
+              </p>
+              <p>
+                If you are a consumer resident in the European Union, you may also refer a dispute
+                to a competent out-of-court dispute resolution body. We will tell you which body is
+                competent for us on request, and we will respond to any request from that body
+                within 20 working days. Using out-of-court dispute resolution does not prevent you
+                from bringing proceedings before a court.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '11. Chargebacks and payment disputes',
+          body: (
+            <>
+              <p>
+                If you dispute a payment with your bank or payment provider — a chargeback,
+                reversal or similar procedure — in respect of a fee that is non-refundable under
+                these terms and the Refund Policy, we may suspend or close your account, cancel any
+                pending payout, and decline to provide services to you in future, in addition to any
+                other remedy available to us.
+              </p>
+              <p>
+                You agree to reimburse the fees, charges and costs we incur as a result of a
+                chargeback that is resolved against you, including the payment provider dispute fee.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '12. Consumers in the European Union',
+          body: (
+            <>
+              <p>
+                If you are a consumer resident in the European Union, you have the right to
+                withdraw from the contract for an evaluation within 14 calendar days of the date of
+                purchase, without giving a reason.
+              </p>
+              <p>
+                That right ends when you open your first simulated trade on the purchased
+                evaluation. By opening that trade you ask us to begin performance immediately, and
+                you acknowledge that you lose the right of withdrawal once the service has been
+                provided in full. If you wish to keep the right of withdrawal, do not open a trade
+                within the 14-day period.
+              </p>
+              <p>
+                To withdraw, email support@professionalfundedtrader.com from the address registered to your account
+                within the 14-day period, stating the order reference. We will refund the fee, and
+                any other payment made for that order, within 14 calendar days of the withdrawal,
+                using the same means of payment you used.
+              </p>
+              <p>
+                Nothing in these terms or in the Refund Policy limits any right you have as a
+                consumer that cannot be excluded by agreement. If any provision of these terms is
+                found to be unfair or unenforceable, that provision is severed to the minimum extent
+                necessary and the remaining provisions stay in force.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '13. Limitation of liability',
           body: (
             <>
               <p>
@@ -147,6 +274,11 @@ export default function TermsPage() {
                 with an evaluation is limited to the amount you paid for that evaluation.
               </p>
               <p>
+                Where you are dissatisfied with the platform or with these terms, your remedy is to
+                stop using the platform; the amount described in the previous paragraph is the
+                maximum we owe you.
+              </p>
+              <p>
                 Nothing in these terms excludes liability that cannot lawfully be excluded, and
                 nothing in these terms limits your statutory rights as a consumer.
               </p>
@@ -154,7 +286,43 @@ export default function TermsPage() {
           ),
         },
         {
-          heading: '9. Changes to these terms',
+          heading: '14. Indemnity',
+          body: (
+            <>
+              <p>
+                You agree to indemnify and hold us harmless against any loss, liability, cost or
+                expense, including reasonable legal fees, arising from your breach of these terms or
+                of the Evaluation Rules, your misuse of the platform, any claim by a third party
+                relating to your account, your identity documents or your payment method, including
+                any chargeback, and any statement you publish about us that is untrue or misleading.
+              </p>
+              <p>
+                We may take over the defence of any such claim at your expense, and you may not
+                settle it without our written consent.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '15. Time limit for claims',
+          body: (
+            <>
+              <p>
+                To the extent permitted by applicable law, any claim arising out of or in
+                connection with these terms or with an evaluation must be brought within 24 months
+                of the date on which you first knew, or ought reasonably to have known, of the facts
+                giving rise to it.
+              </p>
+              <p>
+                This clause does not shorten any period that the law applicable to you requires us
+                to allow, and it does not apply to a consumer where the law of the consumer's
+                country of residence does not permit a contractual time limit of this kind.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '16. Changes to these terms',
           body: (
             <>
               <p>
@@ -167,13 +335,25 @@ export default function TermsPage() {
           ),
         },
         {
-          heading: '10. Governing law and contact',
+          // TODO(counsel): replace the bracketed placeholder with the registered jurisdiction and
+          // add the company number and registered office. Until that is done this clause names no
+          // counterparty and no forum, which is worse than having no clause at all.
+          heading: '17. Governing law, jurisdiction and dispute resolution',
           body: (
             <>
               <p>
-                These terms are governed by the laws of the jurisdiction in which PFT Ltd is
-                incorporated. Questions about these terms can be sent to support@pft.trade.
+                These terms are governed by the laws of [jurisdiction of incorporation of PFT Ltd],
+                and any dispute arising out of or in connection with them is subject to the
+                exclusive jurisdiction of the courts of that jurisdiction, subject to the next
+                paragraph.
               </p>
+              <p>
+                Nothing in this clause affects your right, as a consumer, to bring proceedings in
+                the courts of the country in which you reside, or to use out-of-court dispute
+                resolution under clause 10. We do not require you to submit any dispute to
+                arbitration, and no dispute under these terms is subject to mandatory arbitration.
+              </p>
+              <p>Questions about these terms can be sent to support@professionalfundedtrader.com.</p>
             </>
           ),
         },

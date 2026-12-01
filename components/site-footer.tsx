@@ -24,7 +24,7 @@ const COLUMNS = [
       { label: 'Terminal', href: '/terminal' },
       { label: 'Trader Portal', href: '/dashboard' },
       { label: 'Risk disclaimer', href: '#disclaimer' },
-      { label: 'Contact', href: 'mailto:support@pft.trade' },
+      { label: 'Contact', href: 'mailto:support@professionalfundedtrader.com' },
     ],
   },
   {

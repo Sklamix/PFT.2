@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'PFT Support',
   webDir: 'public',
   server: {
-    url: process.env.CAPACITOR_SERVER_URL || 'https://pft-app-prod.vercel.app/staff',
+    url: process.env.CAPACITOR_SERVER_URL || 'https://professionalfundedtrader.com/staff',
     cleartext: false,
   },
   android: {

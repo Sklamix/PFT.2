@@ -321,7 +321,7 @@ export function ChallengeCalculator({
             <p className="mt-3 text-xs text-slate-500">
               Larger accounts ($50k–$200k) are paused while we scale liquidity.{' '}
               <a
-                href="mailto:support@pft.trade?subject=Waitlist%20—%20larger%20accounts"
+                href="mailto:support@professionalfundedtrader.com?subject=Waitlist%20—%20larger%20accounts"
                 className="text-primary underline-offset-4 transition hover:underline"
               >
                 Join the waitlist →

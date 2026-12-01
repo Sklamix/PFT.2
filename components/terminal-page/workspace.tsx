@@ -30,7 +30,7 @@ function WindowBar() {
         <span className="size-2.5 rounded-full bg-cyan-400/80" />
       </span>
       <p className="min-w-0 flex-1 truncate text-center font-mono text-[10px] text-slate-500">
-        portal.pft.trade/m/trade?account={DEMO.accountId}
+        portal.professionalfundedtrader.com/m/trade?account={DEMO.accountId}
       </p>
       <span className="w-12" aria-hidden="true" />
     </div>

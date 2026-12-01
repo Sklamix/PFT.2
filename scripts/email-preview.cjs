@@ -56,7 +56,7 @@ for (const id of CARD_IDS) {
   const options = { values, rows }
   if (id === '14-code-registration' || id === '15-code-signin' || id === '16-code-verification') options.code = values.code
   if (id === '07-rules-update' || id === '12-account-closed' || id === '27-rule-violation-warning') {
-    options.legal = 'No acquired rights are created by this message. Full rules: https://pft-app-prod.vercel.app/rules'
+    options.legal = 'No acquired rights are created by this message. Full rules: https://professionalfundedtrader.com/rules'
   }
   if (id === '19-account-ready') {
     options.rowSections = [

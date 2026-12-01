@@ -6,7 +6,7 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
-const UPDATED = '21 November 2026'
+const UPDATED = '1 December 2026'
 
 export default function RefundPolicyPage() {
   return (
@@ -21,8 +21,9 @@ export default function RefundPolicyPage() {
             <>
               <p>
                 The evaluation fee is a one-time purchase of access to a simulated evaluation. It
-                is non-refundable. This applies to the evaluation itself and to every optional
-                add-on: backup accounts, account resets, and any other paid feature.
+                is non-refundable, subject to the statutory right of withdrawal described in
+                section 2. This applies to the evaluation itself and to every optional add-on:
+                backup accounts, account resets, and any other paid feature.
               </p>
               <p>
                 The reason is straightforward. An evaluation is consumed the moment it is issued —
@@ -33,7 +34,29 @@ export default function RefundPolicyPage() {
           ),
         },
         {
-          heading: '2. When we do refund',
+          heading: '2. Your right of withdrawal in the European Union',
+          body: (
+            <>
+              <p>
+                If you are a consumer resident in the European Union, you have the right to
+                withdraw from the purchase within 14 calendar days of the date of purchase, without
+                giving a reason, provided you have not opened a simulated trade on that evaluation.
+              </p>
+              <p>
+                Opening the first trade starts the service and ends the right of withdrawal. If you
+                want to keep that right, do not open a trade within the 14-day period.
+              </p>
+              <p>
+                To withdraw, email support@professionalfundedtrader.com from the address registered to your account
+                within the 14 days, stating the order reference. We refund the fee, and any other
+                payment made for that order, within 14 calendar days of the withdrawal, using the
+                same means of payment you used.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: '3. When we do refund',
           body: (
             <>
               <p>We refund in the following circumstances:</p>
@@ -64,7 +87,7 @@ export default function RefundPolicyPage() {
           ),
         },
         {
-          heading: '3. When we do not refund',
+          heading: '4. When we do not refund',
           body: (
             <>
               <ul className="list-disc space-y-1 pl-5">
@@ -83,7 +106,7 @@ export default function RefundPolicyPage() {
           ),
         },
         {
-          heading: '4. The first payout',
+          heading: '5. The first payout',
           body: (
             <p>
               The evaluation fee is not returned with your first payout, and it is not deducted
@@ -93,11 +116,11 @@ export default function RefundPolicyPage() {
           ),
         },
         {
-          heading: '5. How to request a refund',
+          heading: '6. How to request a refund',
           body: (
             <>
               <p>
-                Send a request to support@pft.trade from the email address registered to the
+                Send a request to support@professionalfundedtrader.com from the email address registered to the
                 account, stating the order reference and the reason. We aim to respond within
                 five business days.
               </p>
@@ -111,7 +134,7 @@ export default function RefundPolicyPage() {
           ),
         },
         {
-          heading: '6. Chargebacks',
+          heading: '7. Chargebacks',
           body: (
             <p>
               Filing a chargeback for an evaluation that has been used and where the fee is

@@ -3,6 +3,14 @@ const SEND_TIMEOUT_MS = 8_000
 const DEFAULT_FROM = 'PFT Challenges <onboarding@resend.dev>'
 
 /**
+ * Every transactional message is sent from a no-reply address, so a plain "Reply"
+ * would reach a mailbox nobody reads. Point replies at the support inbox instead:
+ * traders answer payout, KYC and breach notices, and those answers must land
+ * somewhere a human will see them.
+ */
+const REPLY_TO = 'support@professionalfundedtrader.com'
+
+/**
  * Production-like runtimes (deployed build or Vercel production scope). In these
  * environments the Resend sandbox sender is NOT acceptable: Resend restricts it
  * to the account owner's own address and rejects every other recipient with
@@ -122,6 +130,7 @@ async function sendViaMailpit(apiRoot: string, message: EmailMessage): Promise<E
       body: JSON.stringify({
         From: from.name ? { Name: from.name, Email: from.email } : { Email: from.email },
         To: [message.to].map((email) => ({ Email: email })),
+        ReplyTo: [{ Email: REPLY_TO }],
         Subject: message.subject,
         HTML: message.html,
         Text: message.text,
@@ -197,6 +206,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
       body: JSON.stringify({
         from: sender.from,
         to: [message.to],
+        reply_to: REPLY_TO,
         subject: message.subject,
         html: message.html,
         text: message.text,
