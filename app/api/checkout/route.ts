@@ -24,6 +24,8 @@ import { getTraderSession } from '@/lib/trader/auth'
 import {
   createNowPaymentsInvoice,
   isSupportedPayCurrency,
+  PAY_CURRENCY,
+  resolveInvoiceAmount,
   type SupportedPayCurrency,
 } from '@/lib/payments/nowpayments-invoice'
 import {
@@ -266,9 +268,13 @@ export async function POST(req: Request) {
     // Collision-resistant: providerOrderId is unique and is the webhook's only lookup key.
     // A millisecond-only id could collide and strand a paid invoice without an order.
     const orderId = `PFT-${Date.now()}-${randomUUID().slice(0, 8)}`
+    const { invoiceAmount, networkTopUp } = await resolveInvoiceAmount(
+      chargedAmount,
+      selectedCurrency ?? PAY_CURRENCY,
+    )
     const invoice = await createNowPaymentsInvoice({
       orderId,
-      amount: chargedAmount,
+      amount: invoiceAmount,
       description: `PFT Challenge ${planSize / 1000}k (${evaluationLabel})`,
       email: traderEmail,
       // No field when "Any currency" is selected: the hosted page lets the buyer choose.
@@ -286,6 +292,7 @@ export async function POST(req: Request) {
       promoId: string | null
       promoCode: string | null
       discountAmount: number
+      networkTopUp: number
     } = {
       orderId,
       email: traderEmail,
@@ -297,7 +304,8 @@ export async function POST(req: Request) {
       hasFrozenBackup,
       basePrice: fee,
       frozenBackupPrice,
-      totalAmount: chargedAmount,
+      totalAmount: invoiceAmount,
+      networkTopUp,
       promoId: appliedPromo?.promoId ?? null,
       promoCode: appliedPromo?.code ?? (promo ?? null),
       discountAmount: appliedPromo?.amountOff ?? 0,

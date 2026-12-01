@@ -149,9 +149,26 @@ export function CheckoutModal({
   const [hasFrozenBackup, setHasFrozenBackup] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [networkMinUsd, setNetworkMinUsd] = useState<number | null>(null)
 
   useEffect(() => {
     if (open) trackEvent('checkout_step_view', { step: 'details' })
+  }, [open])
+
+  // NOWPayments enforces a dynamic per-currency minimum. Read it server-side so
+  // the buyer sees the real total before paying, not a broken hosted page.
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    fetch('/api/payments/min-amount?currency=usdttrc20', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { minAmountUsd?: unknown } | null) => {
+        if (!active) return
+        const value = Number(data?.minAmountUsd)
+        setNetworkMinUsd(Number.isFinite(value) && value > 0 ? value : null)
+      })
+      .catch(() => setNetworkMinUsd(null))
+    return () => { active = false }
   }, [open])
 
   const applyPromo = async (overrideCode?: string) => {
@@ -240,6 +257,11 @@ export function CheckoutModal({
   const frozenBackupPrice = getFrozenBackupPrice(basePrice)
   const totalAmount = getCheckoutTotal(basePrice, hasFrozenBackup)
   const chargedTotal = promoState.status === 'applied' ? promoState.totalAfter : totalAmount
+  const effectiveTotal =
+    networkMinUsd != null && chargedTotal < networkMinUsd
+      ? Math.ceil((networkMinUsd + 0.05) * 100) / 100
+      : chargedTotal
+  const networkTopUp = Math.round((effectiveTotal - chargedTotal) * 100) / 100
   const tierBadge = useMemo(
     () => `${formatCurrency(accountSize)} · ${rules.label}`,
     [accountSize, rules.label],
@@ -376,23 +398,23 @@ export function CheckoutModal({
               </span>
               <p className="text-right">
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total due</span>
-                {promoState.status === 'applied' ? (
-                  <>
-                    <span className="block font-mono text-sm tabular-nums text-muted-foreground line-through">
-                      {formatPrice(totalAmount)} USD
-                    </span>
-                    <span className="font-mono text-2xl font-semibold tabular-nums text-highlight">
-                      {formatPrice(chargedTotal)}
-                      <span className="ml-1 text-sm font-medium text-muted-foreground">USD</span>
-                    </span>
-                    <span className="block text-[11px] text-emerald-400">−{formatPrice(promoState.amountOff)} with {promoState.code}</span>
-                  </>
-                ) : (
-                  <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
-                    {formatPrice(totalAmount)}
-                    <span className="ml-1 text-sm font-medium text-muted-foreground">USD</span>
+                {chargedTotal !== totalAmount ? (
+                  <span className="block font-mono text-sm tabular-nums text-muted-foreground line-through">
+                    {formatPrice(totalAmount)} USD
                   </span>
-                )}
+                ) : null}
+                <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                  {formatPrice(effectiveTotal)}
+                  <span className="ml-1 text-sm font-medium text-muted-foreground">USD</span>
+                </span>
+                {promoState.status === 'applied' ? (
+                  <span className="block text-[11px] text-emerald-400">−{formatPrice(promoState.amountOff)} with {promoState.code}</span>
+                ) : null}
+                {networkTopUp > 0 ? (
+                  <span className="block text-[11px] text-highlight">
+                    Includes {formatPrice(networkTopUp)} network minimum · provider requires ≥{formatPrice(networkMinUsd ?? 0)}
+                  </span>
+                ) : null}
               </p>
             </div>
           </DialogHeader>
@@ -649,7 +671,7 @@ export function CheckoutModal({
                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-muted-foreground">
                       <span>Base {formatPrice(basePrice)}</span>
                       <span>+ Backup {formatPrice(frozenBackupPrice)}</span>
-                      <span className="text-primary">Total {formatPrice(chargedTotal)}</span>
+                      <span className="text-primary">Total {formatPrice(effectiveTotal)}</span>
                     </span>
                   )}
                 </span>
@@ -711,7 +733,7 @@ export function CheckoutModal({
               ) : (
                 <>
                   <Lock className="size-4" aria-hidden="true" />
-                  Proceed to Payment — {formatPrice(chargedTotal)}
+                  Proceed to Payment — {formatPrice(effectiveTotal)}
                 </>
               )}
             </button>

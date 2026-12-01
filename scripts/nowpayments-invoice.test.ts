@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createNowPaymentsInvoice, getMinPayAmount } from '@/lib/payments/nowpayments-invoice'
+import { createNowPaymentsInvoice, getMinPayAmount, resolveInvoiceAmount } from '@/lib/payments/nowpayments-invoice'
 
 type Captured = { url: string; body: Record<string, unknown>; headers: Record<string, string> }
 
@@ -116,6 +116,43 @@ test('the provider minimum is read from min-amount and fails soft', async () => 
       () => getMinPayAmount('usdttrc20'),
     )
     assert.equal(failed, null)
+  } finally {
+    tearDown()
+  }
+})
+
+
+test('a small stablecoin invoice is topped up to the provider minimum', async () => {
+  setUp()
+  try {
+    const resolved = await withFetch(
+      async () => new Response(JSON.stringify({ min_amount: '9.872554' }), { status: 200 }),
+      () => resolveInvoiceAmount(9, 'usdttrc20'),
+    )
+    assert.equal(resolved.minAmountUsd, 9.872554)
+    assert.equal(resolved.invoiceAmount, 9.93)
+    assert.equal(resolved.networkTopUp, 0.93)
+  } finally {
+    tearDown()
+  }
+})
+
+test('no top-up when the price already clears the minimum or the coin is not USD-denominated', async () => {
+  setUp()
+  try {
+    const above = await withFetch(
+      async () => new Response(JSON.stringify({ min_amount: '9.872554' }), { status: 200 }),
+      () => resolveInvoiceAmount(19, 'usdttrc20'),
+    )
+    assert.equal(above.invoiceAmount, 19)
+    assert.equal(above.networkTopUp, 0)
+    let fetches = 0
+    const btc = await withFetch(
+      async () => { fetches += 1; return new Response('{}', { status: 200 }) },
+      () => resolveInvoiceAmount(9, 'btc'),
+    )
+    assert.equal(btc.invoiceAmount, 9)
+    assert.equal(fetches, 0)
   } finally {
     tearDown()
   }

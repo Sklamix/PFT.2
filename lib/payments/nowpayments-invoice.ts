@@ -85,6 +85,35 @@ export async function getMinPayAmount(currency: string): Promise<number | null> 
   }
 }
 
+/** Stablecoins whose provider minimum is reported in USD, comparable to our price. */
+const USD_DENOMINATED_CURRENCIES = new Set(['usdttrc20', 'usdterc20', 'usdtton', 'usdc'])
+
+/**
+ * NOWPayments rejects an invoice whose net amount is below its dynamic minimum.
+ * For USD-denominated stablecoins we top the invoice up to that minimum (plus a
+ * small buffer for rate movement) and report the difference so checkout can
+ * disclose it. Other coins report their minimum in coin units — leave them alone.
+ */
+export async function resolveInvoiceAmount(amountUsd: number, currency: string): Promise<{
+  invoiceAmount: number
+  networkTopUp: number
+  minAmountUsd: number | null
+}> {
+  if (!USD_DENOMINATED_CURRENCIES.has(currency)) {
+    return { invoiceAmount: amountUsd, networkTopUp: 0, minAmountUsd: null }
+  }
+  const min = await getMinPayAmount(currency)
+  if (min == null || amountUsd >= min) {
+    return { invoiceAmount: amountUsd, networkTopUp: 0, minAmountUsd: min }
+  }
+  const invoiceAmount = Math.ceil((min + 0.05) * 100) / 100
+  return {
+    invoiceAmount,
+    networkTopUp: Math.round((invoiceAmount - amountUsd) * 100) / 100,
+    minAmountUsd: min,
+  }
+}
+
 export type InvoiceRequest = {
   orderId: string
   amount: number
