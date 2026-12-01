@@ -53,8 +53,7 @@ export function TradeButtons({ symbol, status }: { symbol: string; status: Conne
   }
 
   function clearMode() {
-    setField('stopLoss', '')
-    setField('takeProfit', '')
+    // reset() clears the whole draft through the shared helper.
     resetMode()
     hapticSelection()
   }

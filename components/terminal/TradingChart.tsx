@@ -516,7 +516,30 @@ function dailyStats(candles: Candle[], price: number) {
   }
 }
 
-export function TradingChart({ compact = false, showToolbar = true, onEmptyPlotPointerDown }: { compact?: boolean; showToolbar?: boolean; onEmptyPlotPointerDown?: () => void } = {}) {
+export type ChartPreviewMode = 'none' | 'market' | 'limit'
+
+function draftLevelsForMode(
+  mode: ChartPreviewMode | undefined,
+  args: Parameters<typeof buildDraftLevels>[0],
+): ChartLevel[] {
+  const levels = buildDraftLevels(args)
+  // Undefined keeps the existing web behaviour exactly as before.
+  if (mode === 'none') return []
+  if (mode === 'market') return levels.filter((level) => level.kind !== 'limit' && level.kind !== 'stop')
+  return levels
+}
+
+export function TradingChart({
+  compact = false,
+  showToolbar = true,
+  onEmptyPlotPointerDown,
+  previewMode,
+}: {
+  compact?: boolean
+  showToolbar?: boolean
+  onEmptyPlotPointerDown?: () => void
+  previewMode?: ChartPreviewMode
+} = {}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const selectedSymbol = useTradingStore((state) => state.selectedSymbol)
@@ -569,7 +592,7 @@ export function TradingChart({ compact = false, showToolbar = true, onEmptyPlotP
   const levels = useMemo(
     () => [
       ...buildChartLevels(selectedSymbol, pendingOrders, openPositions, selectedPositionId, protectionDraft),
-      ...buildDraftLevels({
+      ...draftLevelsForMode(previewMode, {
         symbol: selectedSymbol,
         draftSymbol: ticketOrderType === 'market' ? selectedSymbol : ticketSymbol,
         orderType: ticketOrderType,
@@ -600,6 +623,7 @@ export function TradingChart({ compact = false, showToolbar = true, onEmptyPlotP
       ticketTakeProfit,
       ticketLots,
       protectionDraft,
+      previewMode,
     ],
   )
   const drawingTool = useChartLayoutStore((state) => state.tool)

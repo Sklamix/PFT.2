@@ -36,6 +36,8 @@ type TicketState = {
   setMarginBudget: (value: string) => void
   setAdvancedOrderTypes: (value: boolean) => void
   openPending: (symbol: string, side: OrderSide, entry: number, type?: PendingTicketType) => void
+  /** Clears only the draft prices/type; size, side and symbol are preserved. */
+  clearDraft: () => void
   resetForSymbol: (symbol: string) => void
 }
 
@@ -136,16 +138,18 @@ export const useOrderTicketStore = create<TicketState>((set, get) => ({
     })
   },
 
+  clearDraft: () => set({
+    limitPrice: '',
+    stopPrice: '',
+    stopLoss: '',
+    takeProfit: '',
+    orderType: 'market',
+    pendingType: 'LIMIT',
+  }),
+
   resetForSymbol: (symbol) => {
-    if (get().symbol === symbol) return
-    set({
-      symbol,
-      orderType: 'market',
-      pendingType: 'LIMIT',
-      limitPrice: '',
-      stopPrice: '',
-      stopLoss: '',
-      takeProfit: '',
-    })
+    // Explicit calls must always clear the draft, including for the same symbol.
+    get().clearDraft()
+    set({ symbol })
   },
 }))

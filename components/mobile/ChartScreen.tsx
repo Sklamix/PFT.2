@@ -25,9 +25,9 @@ export function ChartScreen({ symbol }: { symbol: string }) {
   const positionId = params.get('positionId')
   const intent = params.get('intent')
   const setSelectedSymbol = useTradingStore((state) => state.setSelectedSymbol)
+  const mode = useOrderMode((state) => state.mode)
   const resetMode = useOrderMode((state) => state.reset)
   const resetForSymbol = useOrderTicketStore((state) => state.resetForSymbol)
-  const setField = useOrderTicketStore((state) => state.setField)
   const beginProtectionEdit = useTerminalBook((state) => state.beginProtectionEdit)
   const endProtectionEdit = useTerminalBook((state) => state.endProtectionEdit)
   const selectPosition = useTerminalBook((state) => state.selectPosition)
@@ -35,24 +35,27 @@ export function ChartScreen({ symbol }: { symbol: string }) {
   const { state } = useMobileConnection()
   const [protectionOpen, setProtectionOpen] = useState(false)
 
-  useEffect(() => {
-    setSelectedSymbol(symbol)
+  const resetDraft = useCallback(() => {
     resetMode()
     resetForSymbol(symbol)
+  }, [resetForSymbol, resetMode, symbol])
+
+  useEffect(() => {
+    setSelectedSymbol(symbol)
+    resetDraft()
     try {
       window.localStorage.setItem(LAST_SYMBOL_KEY, symbol)
     } catch {
       // Remembering the symbol is best-effort.
     }
-  }, [resetForSymbol, resetMode, setSelectedSymbol, symbol])
+  }, [resetDraft, setSelectedSymbol, symbol])
 
   useEffect(() => {
     let disposed = false
     async function applyIntent() {
       if (intent === 'new') {
         await endProtectionEdit({ commit: false })
-        resetMode()
-        resetForSymbol(symbol)
+        resetDraft()
         if (!disposed) setProtectionOpen(false)
         return
       }
@@ -82,15 +85,14 @@ export function ChartScreen({ symbol }: { symbol: string }) {
     }
     void applyIntent()
     return () => { disposed = true }
-  }, [endProtectionEdit, intent, positionId, resetForSymbol, resetMode, selectPosition, beginProtectionEdit, showToast, symbol])
+  }, [endProtectionEdit, intent, positionId, resetDraft, selectPosition, beginProtectionEdit, showToast, symbol])
 
   // A tap on empty chart space clears only the new-order draft levels.
   const clearPreview = useCallback(() => {
     // Position protection lines are committed on exit (web behaviour), not cleared.
     if (useOrderMode.getState().mode === 'none') return
-    setField('stopLoss', '')
-    setField('takeProfit', '')
-  }, [setField])
+    useOrderTicketStore.getState().clearDraft()
+  }, [])
 
   const spread = Number.isFinite(bid) && Number.isFinite(ask) ? ask - bid : null
   const mid = Number.isFinite(bid) && Number.isFinite(ask) ? (bid + ask) / 2 : null
@@ -116,7 +118,7 @@ export function ChartScreen({ symbol }: { symbol: string }) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col border-t border-[#223052]/60">
-        <TradingChart compact showToolbar={false} onEmptyPlotPointerDown={clearPreview} />
+        <TradingChart compact showToolbar={false} previewMode={mode} onEmptyPlotPointerDown={clearPreview} />
       </div>
       <TradeButtons symbol={symbol} status={state} />
       <ProtectionSheet open={protectionOpen} symbol={symbol} onOpenChange={setProtectionOpen} />

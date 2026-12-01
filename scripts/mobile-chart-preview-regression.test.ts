@@ -18,3 +18,23 @@ test('symbol sheet is keyboard-safe, scrollable and closable', () => {
   assert.match(source, /window\.addEventListener\('popstate', onBack\)/)
   assert.match(css, /\.m-sheet-scroll \{[\s\S]*?touch-action: pan-y/)
 })
+
+test('leaving market/limit clears the whole order draft', () => {
+  const store = read('lib/stores/useOrderTicketStore.ts')
+  const mode = read('lib/mobile/useOrderMode.ts')
+  const chart = read('components/mobile/ChartScreen.tsx')
+  const chartComponent = read('components/terminal/TradingChart.tsx')
+
+  assert.match(store, /clearDraft: \(\) => set\(\{[\s\S]*?limitPrice: ''[\s\S]*?takeProfit: ''[\s\S]*?orderType: 'market'/)
+  const clearDraftBody = /clearDraft: \(\) => set\(\{([\s\S]*?)\}\),/.exec(store)?.[1] ?? ''
+  assert.ok(clearDraftBody.length > 0)
+  assert.doesNotMatch(clearDraftBody, /sizeLots:|side:|symbol:/)
+  assert.match(store, /resetForSymbol: \(symbol\) => \{[\s\S]*?get\(\)\.clearDraft\(\)/)
+  assert.doesNotMatch(store, /if \(get\(\)\.symbol === symbol\) return/)
+  assert.match(mode, /reset: \(\) => \{[\s\S]*?clearDraft\(\)/)
+  assert.match(mode, /setMode: \(mode\) => \{[\s\S]*?clearDraft\(\)/)
+  assert.match(chart, /previewMode=\{mode\}/)
+  assert.match(chartComponent, /previewMode\?: ChartPreviewMode/)
+  assert.match(chartComponent, /if \(mode === 'none'\) return \[\]/)
+  assert.match(chartComponent, /mode === 'market'[\s\S]*?level\.kind !== 'limit'/)
+})
