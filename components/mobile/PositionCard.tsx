@@ -5,16 +5,32 @@ import { X } from 'lucide-react'
 
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatLots, formatMoney, formatPrice } from '@/lib/mobile/format'
-import { hapticSelection } from '@/lib/mobile/haptics'
+import { hapticImpact, hapticSelection } from '@/lib/mobile/haptics'
 import type { Position } from '@/lib/types/terminal'
 
 const REVEAL_PX = 72
+const LONG_PRESS_MS = 450
 
-export function PositionCard({ position, onClose }: { position: Position; onClose: () => void }) {
+export function PositionCard({
+  position,
+  onClose,
+  onLongPress,
+}: {
+  position: Position
+  onClose: () => void
+  onLongPress?: (position: Position) => void
+}) {
   const [offset, setOffset] = useState(0)
   const start = useRef<{ x: number; y: number; active: boolean } | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const suppressClick = useRef(false)
   const profit = position.floatingPnl >= 0
   const buy = position.side === 'BUY'
+
+  function clearTimer() {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = undefined
+  }
 
   return (
     <div className={`m-position ${buy ? 'buy' : 'sell'}`}>
@@ -37,25 +53,52 @@ export function PositionCard({ position, onClose }: { position: Position; onClos
         className="m-position-front relative flex min-h-[92px] items-center gap-3 px-4 py-3 transition-transform duration-150"
         style={{ transform: `translateX(${offset}px)` }}
         onPointerDown={(event) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return
           start.current = { x: event.clientX, y: event.clientY, active: false }
+          suppressClick.current = false
+          clearTimer()
+          if (onLongPress) {
+            timer.current = setTimeout(() => {
+              suppressClick.current = true
+              setOffset(0)
+              hapticImpact('medium')
+              onLongPress(position)
+            }, LONG_PRESS_MS)
+          }
         }}
         onPointerMove={(event) => {
           const origin = start.current
           if (!origin) return
           const dx = event.clientX - origin.x
           const dy = event.clientY - origin.y
-          if (!origin.active && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) origin.active = true
+          if (!origin.active && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+            origin.active = true
+            clearTimer()
+          }
           if (origin.active) setOffset(Math.max(-REVEAL_PX, Math.min(0, dx)))
         }}
         onPointerUp={() => {
+          clearTimer()
           setOffset((current) => (current <= -REVEAL_PX / 2 ? -REVEAL_PX : 0))
           start.current = null
         }}
         onPointerCancel={() => {
+          clearTimer()
           setOffset(0)
           start.current = null
         }}
+        onPointerLeave={clearTimer}
+        onContextMenu={(event) => {
+          if (!onLongPress) return
+          event.preventDefault()
+          clearTimer()
+          onLongPress(position)
+        }}
         onClick={() => {
+          if (suppressClick.current) {
+            suppressClick.current = false
+            return
+          }
           if (offset < 0) setOffset(0)
         }}
         onKeyDown={(event) => {

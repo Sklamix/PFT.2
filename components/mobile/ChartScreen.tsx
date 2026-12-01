@@ -1,26 +1,39 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 
 import { useMobileConnection } from '@/components/mobile/MobileGuard'
+import { ProtectionSheet } from '@/components/mobile/ProtectionSheet'
 import { QuoteHeader } from '@/components/mobile/QuoteHeader'
 import { TradeButtons } from '@/components/mobile/TradeButtons'
 import { TradingChart } from '@/components/terminal/TradingChart'
 import { useMarketData } from '@/hooks/useMarketData'
+import { LAST_SYMBOL_KEY } from '@/app/m/chart/page'
+import { getSymbol } from '@/lib/constants/symbols'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatPercent, formatPips, formatPrice } from '@/lib/mobile/format'
-import { LAST_SYMBOL_KEY } from '@/app/m/chart/page'
+import { useMobileToast } from '@/lib/mobile/useMobileToast'
 import { useOrderMode } from '@/lib/mobile/useOrderMode'
-import { useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
+import { useTerminalBook } from '@/lib/stores/useTerminalBook'
+import { defaultPendingPrices, useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
 
 export function ChartScreen({ symbol }: { symbol: string }) {
   const { bid, ask, priceChangePercent24h } = useMarketData()
+  const params = useSearchParams()
+  const positionId = params.get('positionId')
+  const intent = params.get('intent')
   const setSelectedSymbol = useTradingStore((state) => state.setSelectedSymbol)
   const resetMode = useOrderMode((state) => state.reset)
   const resetForSymbol = useOrderTicketStore((state) => state.resetForSymbol)
   const setField = useOrderTicketStore((state) => state.setField)
+  const beginProtectionEdit = useTerminalBook((state) => state.beginProtectionEdit)
+  const endProtectionEdit = useTerminalBook((state) => state.endProtectionEdit)
+  const selectPosition = useTerminalBook((state) => state.selectPosition)
+  const showToast = useMobileToast((state) => state.show)
   const { state } = useMobileConnection()
+  const [protectionOpen, setProtectionOpen] = useState(false)
 
   useEffect(() => {
     setSelectedSymbol(symbol)
@@ -32,6 +45,44 @@ export function ChartScreen({ symbol }: { symbol: string }) {
       // Remembering the symbol is best-effort.
     }
   }, [resetForSymbol, resetMode, setSelectedSymbol, symbol])
+
+  useEffect(() => {
+    let disposed = false
+    async function applyIntent() {
+      if (intent === 'new') {
+        await endProtectionEdit({ commit: false })
+        resetMode()
+        resetForSymbol(symbol)
+        if (!disposed) setProtectionOpen(false)
+        return
+      }
+      if (intent !== 'modify' || !positionId) return
+
+      const position = useTerminalBook.getState().positions.find((item) => item.id === positionId)
+      if (!position || position.status !== 'OPEN') {
+        if (!disposed) {
+          setProtectionOpen(false)
+          showToast(MOBILE_COPY.trade.positionGone)
+        }
+        return
+      }
+      const editing = useTerminalBook.getState().editingPositionId
+      if (editing && editing !== positionId) await endProtectionEdit({ commit: false })
+      if (disposed) return
+
+      const decimals = getSymbol(position.symbol).priceDecimals
+      const defaults = defaultPendingPrices(position.symbol, position.side, position.entryPrice, 'LIMIT')
+      beginProtectionEdit(position.id, {
+        stopLoss: position.stopLoss == null ? defaults.stopLoss.toFixed(decimals) : String(position.stopLoss),
+        takeProfit: position.takeProfit == null ? defaults.takeProfit.toFixed(decimals) : String(position.takeProfit),
+      })
+      // Fix the selection explicitly after beginProtectionEdit.
+      selectPosition(position.id)
+      if (!disposed) setProtectionOpen(true)
+    }
+    void applyIntent()
+    return () => { disposed = true }
+  }, [endProtectionEdit, intent, positionId, resetForSymbol, resetMode, selectPosition, beginProtectionEdit, showToast, symbol])
 
   // A tap on empty chart space clears only the new-order draft levels.
   const clearPreview = useCallback(() => {
@@ -68,6 +119,7 @@ export function ChartScreen({ symbol }: { symbol: string }) {
         <TradingChart compact showToolbar={false} onEmptyPlotPointerDown={clearPreview} />
       </div>
       <TradeButtons symbol={symbol} status={state} />
+      <ProtectionSheet open={protectionOpen} symbol={symbol} onOpenChange={setProtectionOpen} />
     </div>
   )
 }

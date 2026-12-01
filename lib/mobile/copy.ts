@@ -130,6 +130,20 @@ export const MOBILE_COPY = {
     closeBody: (symbol: string, pnl: string) => `Close ${symbol} at ${pnl}?`,
     sl: 'SL',
     tp: 'TP',
+    actionsTitle: 'Position actions',
+    closePosition: 'Close position',
+    modifyPosition: 'Modify position',
+    newOrder: 'New order',
+    groupOperations: 'Group operations',
+    opened: 'Opened',
+    swap: 'Swap',
+    positionGone: 'Position is no longer open',
+  },
+
+  protection: {
+    title: 'Modify protection',
+    save: 'Save',
+    cancel: 'Cancel',
   },
 
   history: {

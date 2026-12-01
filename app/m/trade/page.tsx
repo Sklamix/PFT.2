@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 
 import { useMobileConnection } from '@/components/mobile/MobileGuard'
+import { PositionActionsSheet } from '@/components/mobile/PositionActionsSheet'
 import { PositionCard } from '@/components/mobile/PositionCard'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
@@ -32,6 +33,8 @@ export default function MobileTradePage() {
   const closing = useTerminalBook((state) => state.closing)
   const cancelling = useTerminalBook((state) => state.cancelling)
   const [toClose, setToClose] = useState<Position | null>(null)
+  const [actionsFor, setActionsFor] = useState<Position | null>(null)
+  const [_groupOpen, setGroupOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
@@ -122,6 +125,7 @@ export default function MobileTradePage() {
                 key={position.id}
                 position={position}
                 onClose={() => setToClose(position)}
+                onLongPress={setActionsFor}
               />
             ))}
           </div>
@@ -157,6 +161,13 @@ export default function MobileTradePage() {
           </div>
         )}
       </section>
+
+      <PositionActionsSheet
+        position={actionsFor}
+        onClose={() => setActionsFor(null)}
+        onCloseRequested={(position) => setToClose(position)}
+        onGroupOperations={() => setGroupOpen(true)}
+      />
 
       <Sheet open={toClose != null} onOpenChange={(open) => { if (!open && !busy) setToClose(null) }}>
         <SheetContent side="bottom" showCloseButton={false} className="rounded-t-[20px] border-t border-border bg-card p-5 text-foreground">
