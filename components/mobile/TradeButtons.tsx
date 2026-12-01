@@ -28,18 +28,26 @@ export function TradeButtons({ symbol, status }: { symbol: string; status: Conne
   function open(side: OrderSide) {
     if (disabled) return
     hapticImpact('medium')
+    // OrderModeBar already planted defaults when the trader chose Market/Limit.
+    // Re-seeding them here would throw away SL/TP lines the trader dragged on the
+    // chart, so only do it when the side or symbol actually changed (the levels
+    // are side-relative and must flip).
+    const ticket = useOrderTicketStore.getState()
+    const needsSeed = ticket.side !== side || ticket.symbol !== symbol
     setSide(side)
     const price = side === 'BUY' ? ask : bid
     const entry = Number.isFinite(price) && price > 0 ? price : getSymbol(symbol).mockBasePrice
     if (mode === 'limit') {
-      openPending(symbol, side, entry, 'LIMIT')
+      if (needsSeed || ticket.orderType !== 'pending') openPending(symbol, side, entry, 'LIMIT')
     } else {
       setOrderType('market')
       setField('limitPrice', '')
-      const defaults = defaultPendingPrices(symbol, side, entry, 'LIMIT')
-      const decimals = getSymbol(symbol).priceDecimals
-      setField('stopLoss', defaults.stopLoss.toFixed(decimals))
-      setField('takeProfit', defaults.takeProfit.toFixed(decimals))
+      if (needsSeed) {
+        const defaults = defaultPendingPrices(symbol, side, entry, 'LIMIT')
+        const decimals = getSymbol(symbol).priceDecimals
+        setField('stopLoss', defaults.stopLoss.toFixed(decimals))
+        setField('takeProfit', defaults.takeProfit.toFixed(decimals))
+      }
     }
     openOrder({ symbol, side, quote: { bid, ask }, mode: mode === 'limit' ? 'limit' : 'market' })
   }

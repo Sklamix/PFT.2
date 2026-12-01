@@ -22,18 +22,26 @@ export function OrderModeBar({ timeframe, symbol }: { timeframe: string; symbol:
   const openPending = useOrderTicketStore((state) => state.openPending)
 
   function choose(next: Exclude<OrderMode, 'none'>) {
+    const firstPick = mode === 'none'
+    const switchingType = mode !== 'none' && mode !== next
     setMode(next)
     const price = side === 'BUY' ? ask : bid
     const entry = Number.isFinite(price) && price > 0 ? price : getSymbol(symbol).mockBasePrice
     if (next === 'market') {
       setOrderType('market')
       setField('limitPrice', '')
-      const defaults = defaultPendingPrices(symbol, side, entry, 'LIMIT')
-      const decimals = getSymbol(symbol).priceDecimals
-      setField('stopLoss', defaults.stopLoss.toFixed(decimals))
-      setField('takeProfit', defaults.takeProfit.toFixed(decimals))
-    } else {
+      // Re-seed only on a fresh pick or a real mode switch. Tapping the active
+      // segment again must not wipe SL/TP lines the trader already dragged.
+      if (firstPick || switchingType) {
+        const defaults = defaultPendingPrices(symbol, side, entry, 'LIMIT')
+        const decimals = getSymbol(symbol).priceDecimals
+        setField('stopLoss', defaults.stopLoss.toFixed(decimals))
+        setField('takeProfit', defaults.takeProfit.toFixed(decimals))
+      }
+    } else if (firstPick || switchingType) {
       openPending(symbol, side, entry, 'LIMIT')
+    } else {
+      setOrderType('pending')
     }
   }
 
