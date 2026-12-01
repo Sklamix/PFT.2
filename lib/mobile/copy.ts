@@ -73,6 +73,14 @@ export const MOBILE_COPY = {
     sell: 'SELL',
     buy: 'BUY',
     change: 'Change',
+    market: 'Market',
+    limit: 'Limit',
+    marketOrder: 'Market order',
+    limitOrder: 'Limit order',
+    resetMode: 'Clear order mode',
+    chooseSymbol: 'Choose symbol',
+    chooseTimeframe: 'Choose timeframe',
+    loadingChart: 'Loading chart…',
   },
 
   order: {
