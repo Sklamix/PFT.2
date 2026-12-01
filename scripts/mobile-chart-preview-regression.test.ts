@@ -65,7 +65,7 @@ test('dragging a preview level updates the store instead of pan/zoom', () => {
   assert.match(chart, /useTradingStore\.getState\(\)/)
   assert.match(chart, /hapticImpact\('light'\)/)
   assert.doesNotMatch(chart, /commitLevel[\s\S]*?fetch\(/)
-  const commitLevel = /async function commitLevel\(level: ChartLevel, price: number\) \{[\s\S]*?\n  \}/.exec(chart)?.[0] ?? ''
+  const commitLevel = /async function commitLevel\(level: ChartLevel, price: number\) \{[\s\S]*?\n\s{2}\}/.exec(chart)?.[0] ?? ''
   assert.ok(commitLevel.length > 0)
   const draftBranch = commitLevel.split("setLevelNotice({ tone: 'ok', text: 'Updating…' })")[0] ?? ''
   assert.match(draftBranch, /level\.draftField/)
@@ -76,4 +76,20 @@ test('dragging a preview level updates the store instead of pan/zoom', () => {
   assert.match(orderSheet, /value=\{takeProfit\}/)
   assert.match(orderSheet, /value=\{lotsText\}/)
   assert.doesNotMatch(orderSheet, /useState\('0\.10'\)/)
+})
+
+test('regression guards for clearDraft, resetForSymbol and empty-plot tap', () => {
+  const store = read('lib/stores/useOrderTicketStore.ts')
+  const chart = read('components/terminal/TradingChart.tsx')
+  const clearDraftBody = /clearDraft: \(\) => set\(\{([\s\S]*?)\}\),/.exec(store)?.[1] ?? ''
+  assert.match(store, /clearDraft: \(\) => set\(\{/)
+  assert.ok(clearDraftBody.length > 0)
+  assert.doesNotMatch(clearDraftBody, /sizeLots:|side:|symbol:/)
+  assert.match(store, /resetForSymbol: \(symbol\) => \{[\s\S]*?get\(\)\.clearDraft\(\)/)
+  assert.doesNotMatch(store, /if \(get\(\)\.symbol === symbol\) return/)
+  assert.match(chart, /previewMode\?: ChartPreviewMode/)
+  assert.match(chart, /if \(mode === 'none'\) return \[\]/)
+  assert.match(chart, /function finishEmptyPointer/)
+  assert.match(chart, /Date\.now\(\) - tap\.at <= 350/)
+  assert.match(chart, /Math\.abs\(event\.clientX - tap\.x\) > 6/)
 })
