@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 
+import { GroupOperationsSheet } from '@/components/mobile/GroupOperationsSheet'
 import { useMobileConnection } from '@/components/mobile/MobileGuard'
 import { PositionActionsSheet } from '@/components/mobile/PositionActionsSheet'
 import { PositionCard } from '@/components/mobile/PositionCard'
@@ -34,7 +35,7 @@ export default function MobileTradePage() {
   const cancelling = useTerminalBook((state) => state.cancelling)
   const [toClose, setToClose] = useState<Position | null>(null)
   const [actionsFor, setActionsFor] = useState<Position | null>(null)
-  const [_groupOpen, setGroupOpen] = useState(false)
+  const [groupOpen, setGroupOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
@@ -75,7 +76,18 @@ export default function MobileTradePage() {
           <p className="m-eyebrow">{MOBILE_COPY.tabs.trade}</p>
           <h1 className="mt-0.5 text-[17px] font-semibold tracking-tight text-[#f4f7ff]">Open book</h1>
         </div>
-        <span className="m-badge">{positions.length} {positions.length === 1 ? 'POSITION' : 'POSITIONS'}</span>
+        <div className="flex items-center gap-2">
+          <span className="m-badge">{positions.length} {positions.length === 1 ? 'POSITION' : 'POSITIONS'}</span>
+          <button
+            type="button"
+            aria-label={MOBILE_COPY.trade.groupOperations}
+            disabled={readOnly || (positions.length === 0 && pending.length === 0)}
+            onClick={() => setGroupOpen(true)}
+            className="min-h-11 rounded-[10px] border border-[#223052] px-3 text-[11px] text-[#9dc0ff] disabled:opacity-40"
+          >
+            {MOBILE_COPY.trade.groupOperations}
+          </button>
+        </div>
       </div>
 
       <div className="m-panel mt-3 overflow-hidden p-4">
@@ -167,6 +179,14 @@ export default function MobileTradePage() {
         onClose={() => setActionsFor(null)}
         onCloseRequested={(position) => setToClose(position)}
         onGroupOperations={() => setGroupOpen(true)}
+      />
+
+      <GroupOperationsSheet
+        open={groupOpen}
+        onOpenChange={setGroupOpen}
+        positionCount={positions.length}
+        pendingCount={pending.length}
+        disabled={readOnly}
       />
 
       <Sheet open={toClose != null} onOpenChange={(open) => { if (!open && !busy) setToClose(null) }}>

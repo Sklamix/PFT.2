@@ -91,7 +91,7 @@ type TerminalBook = {
   ) => Promise<ActionResult<object>>
   closePosition: (id: string) => Promise<ActionResult<{ trade: TradeHistory }>>
   cancelPending: (id: string) => Promise<ActionResult<object>>
-  closeAll: () => Promise<ActionResult<{ closed: number }>>
+  closeAll: (idempotencyKey?: string) => Promise<ActionResult<{ closed: number }>>
   cancelAll: () => Promise<ActionResult<{ cancelled: number }>>
   sync: () => Promise<void>
   selectPosition: (id: string | null) => void
@@ -447,9 +447,10 @@ export const useTerminalBook = create<TerminalBook>((set, get) => {
       return { ok: true }
     },
 
-    closeAll: async () => {
+    closeAll: async (idempotencyKey) => {
       const { ok, body } = await call('/api/trading/close-all', {
         method: 'POST',
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
         body: JSON.stringify({ accountId: get().accountId }),
       })
       applyBook(body.book)

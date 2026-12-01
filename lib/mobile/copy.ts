@@ -138,6 +138,12 @@ export const MOBILE_COPY = {
     opened: 'Opened',
     swap: 'Swap',
     positionGone: 'Position is no longer open',
+    closeAll: (count: number) => `Close all positions (${count})`,
+    cancelAll: (count: number) => `Cancel all pending (${count})`,
+    confirmCloseAll: (count: number) => `Close all ${count} position${count === 1 ? '' : 's'}?`,
+    confirmCancelAll: (count: number) => `Cancel all ${count} pending order${count === 1 ? '' : 's'}?`,
+    closedAll: (count: number) => `Closed ${count} position${count === 1 ? '' : 's'}`,
+    cancelledAll: (count: number) => `Cancelled ${count} pending order${count === 1 ? '' : 's'}`,
   },
 
   protection: {
