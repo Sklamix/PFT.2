@@ -516,7 +516,7 @@ function dailyStats(candles: Candle[], price: number) {
   }
 }
 
-export function TradingChart({ compact = false, showToolbar = true }: { compact?: boolean; showToolbar?: boolean } = {}) {
+export function TradingChart({ compact = false, showToolbar = true, onEmptyPlotPointerDown }: { compact?: boolean; showToolbar?: boolean; onEmptyPlotPointerDown?: () => void } = {}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const selectedSymbol = useTradingStore((state) => state.selectedSymbol)
@@ -1249,6 +1249,7 @@ export function TradingChart({ compact = false, showToolbar = true }: { compact?
           const target = event.target
           if (!(target instanceof Element)) return
           if (target.closest('[data-chart-ui]') || target.closest('[data-chart-level]')) return
+          if (onEmptyPlotPointerDown) onEmptyPlotPointerDown()
           void endProtectionEdit({ commit: true })
         }}
         onKeyDown={(event) => {

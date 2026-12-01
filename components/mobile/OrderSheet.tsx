@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Loader2, ShieldAlert } from 'lucide-react'
 
 import { Sheet, SheetContent, SheetOverlay } from '@/components/ui/sheet'
@@ -12,6 +12,7 @@ import { useMobileBook } from '@/lib/mobile/useMobileBook'
 import { useOrderSheet } from '@/lib/mobile/useOrderSheet'
 import { useOrderSubmit } from '@/lib/mobile/useOrderSubmit'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
+import { defaultPendingPrices, useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
 
 const LOT_PRESETS = [0.1, 0.5, 1] as const
 const MIN_LOTS = 0.01
@@ -22,9 +23,18 @@ export function OrderSheet() {
   const close = useOrderSheet((state) => state.close)
   const { metrics } = useMobileBook()
   const leverage = useTerminalBook((state) => state.account?.leverage ?? 100)
-  const [lotsText, setLotsText] = useState('0.10')
-  const [stopLoss, setStopLoss] = useState('')
-  const [takeProfit, setTakeProfit] = useState('')
+
+  // The ticket store is the single source of truth shared with the chart preview.
+  const lotsText = useOrderTicketStore((state) => state.lotsText)
+  const setLotsText = useOrderTicketStore((state) => state.setLotsText)
+  const sizeLots = useOrderTicketStore((state) => state.sizeLots)
+  const orderType = useOrderTicketStore((state) => state.orderType)
+  const ticketSymbol = useOrderTicketStore((state) => state.symbol)
+  const ticketSide = useOrderTicketStore((state) => state.side)
+  const limitPrice = useOrderTicketStore((state) => state.limitPrice)
+  const stopLoss = useOrderTicketStore((state) => state.stopLoss)
+  const takeProfit = useOrderTicketStore((state) => state.takeProfit)
+  const setField = useOrderTicketStore((state) => state.setField)
 
   const submit = useOrderSubmit(intent ?? {
     symbol: '',
@@ -51,8 +61,13 @@ export function OrderSheet() {
     const riskUsd = validLots && sl != null && Number.isFinite(sl) && sl > 0
       ? Math.abs(calculatePnlUsd(intent.symbol, intent.side, lots, entry, sl))
       : 0
-    return { lots, validLots, entry, sl, tp, margin, pipValue, riskUsd }
-  }, [intent, leverage, lotsText, stopLoss, takeProfit])
+    const rewardUsd = validLots && tp != null && Number.isFinite(tp) && tp > 0
+      ? Math.abs(calculatePnlUsd(intent.symbol, intent.side, lots, entry, tp))
+      : 0
+    const rr = riskUsd > 0 ? rewardUsd / riskUsd : null
+    const riskPct = metrics.equity > 0 ? (riskUsd / metrics.equity) * 100 : null
+    return { lots: validLots ? lots : sizeLots, validLots, entry, sl, tp, margin, pipValue, riskUsd, rr, riskPct }
+  }, [intent, leverage, lotsText, metrics.equity, sizeLots, stopLoss, takeProfit])
 
   const dailyRatio = metrics.dailyUsedRatio ?? 0
   const afterSlRatio =
@@ -84,6 +99,21 @@ export function OrderSheet() {
     const current = Number(lotsText)
     const next = Math.min(MAX_LOTS, Math.max(MIN_LOTS, Math.round((current + delta) * 100) / 100))
     setLotsText(next.toFixed(2))
+    hapticSelection()
+  }
+
+  /** Mirrors OrderPanel.toggleDragPreview: first press plants a default, second removes it. */
+  function toggleLevel(field: 'stopLoss' | 'takeProfit') {
+    const current = field === 'stopLoss' ? stopLoss : takeProfit
+    if (current.trim() !== '') {
+      setField(field, '')
+      return
+    }
+    const entry = preview?.entry ?? getSymbol(intent?.symbol ?? 'EURUSD').mockBasePrice
+    const side = ticketSide || intent?.side || 'BUY'
+    const symbol = intent?.symbol ?? ticketSymbol ?? 'EURUSD'
+    const defaults = defaultPendingPrices(symbol, side, entry, 'LIMIT')
+    setField(field, defaults[field].toFixed(getSymbol(symbol).priceDecimals))
     hapticSelection()
   }
 
@@ -133,7 +163,7 @@ export function OrderSheet() {
                 {formatPrice(intent.symbol, preview?.entry)}
               </p>
             </div>
-            <span className="m-badge">Market</span>
+            <span className="m-badge">{orderType === 'pending' ? MOBILE_COPY.chart.limit : MOBILE_COPY.chart.market}</span>
           </div>
         </header>
 
@@ -173,14 +203,31 @@ export function OrderSheet() {
             </div>
           </section>
 
-          <div className="grid grid-cols-2 gap-3">
+          {orderType === 'pending' && (
             <label className="block">
-              <span className="m-eyebrow">{MOBILE_COPY.order.stopLoss}</span>
+              <span className="m-eyebrow">{MOBILE_COPY.order.limitPrice}</span>
               <input
                 inputMode="decimal"
-                className="mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 font-mono text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
+                aria-label={MOBILE_COPY.order.limitPrice}
+                className="m-num mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
+                value={limitPrice}
+                onChange={(event) => setField('limitPrice', event.target.value.replace(/[^0-9.]/g, ''))}
+                placeholder="—"
+              />
+            </label>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <button type="button" onClick={() => toggleLevel('stopLoss')} aria-label={MOBILE_COPY.order.toggleStopLoss} className="m-eyebrow text-left">
+                {MOBILE_COPY.order.stopLoss}
+              </button>
+              <input
+                inputMode="decimal"
+                aria-label={MOBILE_COPY.order.stopLoss}
+                className="m-num mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
                 value={stopLoss}
-                onChange={(event) => setStopLoss(event.target.value.replace(/[^0-9.]/g, ''))}
+                onChange={(event) => setField('stopLoss', event.target.value.replace(/[^0-9.]/g, ''))}
                 placeholder="—"
               />
               {preview?.sl != null && preview.sl > 0 && (
@@ -191,12 +238,15 @@ export function OrderSheet() {
               )}
             </label>
             <label className="block">
-              <span className="m-eyebrow">{MOBILE_COPY.order.takeProfit}</span>
+              <button type="button" onClick={() => toggleLevel('takeProfit')} aria-label={MOBILE_COPY.order.toggleTakeProfit} className="m-eyebrow text-left">
+                {MOBILE_COPY.order.takeProfit}
+              </button>
               <input
                 inputMode="decimal"
-                className="mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 font-mono text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
+                aria-label={MOBILE_COPY.order.takeProfit}
+                className="m-num mt-1.5 h-12 w-full rounded-[11px] border border-[#223052] bg-[#02040a]/55 px-3 text-sm tabular-nums text-[#f4f7ff] outline-none focus:border-[#4388ff]"
                 value={takeProfit}
-                onChange={(event) => setTakeProfit(event.target.value.replace(/[^0-9.]/g, ''))}
+                onChange={(event) => setField('takeProfit', event.target.value.replace(/[^0-9.]/g, ''))}
                 placeholder="—"
               />
               {preview?.tp != null && preview.tp > 0 && (
@@ -206,6 +256,13 @@ export function OrderSheet() {
               )}
             </label>
           </div>
+
+          {preview?.rr != null && preview.riskPct != null && (
+            <p className="m-num flex items-center justify-between text-[11px] text-[#8fa3c4]">
+              <span>{MOBILE_COPY.order.riskReward} 1 : {preview.rr.toFixed(2)}</span>
+              <span>{MOBILE_COPY.order.riskOfEquity(preview.riskPct.toFixed(1))}</span>
+            </p>
+          )}
 
           <section className="m-panel p-3.5">
             <div className="flex items-center gap-2">

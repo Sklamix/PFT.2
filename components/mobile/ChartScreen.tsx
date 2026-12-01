@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 
 import { useMobileConnection } from '@/components/mobile/MobileGuard'
 import { QuoteHeader } from '@/components/mobile/QuoteHeader'
@@ -10,21 +10,36 @@ import { useMarketData } from '@/hooks/useMarketData'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { formatPercent, formatPips, formatPrice } from '@/lib/mobile/format'
 import { LAST_SYMBOL_KEY } from '@/app/m/chart/page'
+import { useOrderMode } from '@/lib/mobile/useOrderMode'
+import { useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
 
 export function ChartScreen({ symbol }: { symbol: string }) {
   const { bid, ask, priceChangePercent24h } = useMarketData()
   const setSelectedSymbol = useTradingStore((state) => state.setSelectedSymbol)
+  const resetMode = useOrderMode((state) => state.reset)
+  const resetForSymbol = useOrderTicketStore((state) => state.resetForSymbol)
+  const setField = useOrderTicketStore((state) => state.setField)
   const { state } = useMobileConnection()
 
   useEffect(() => {
     setSelectedSymbol(symbol)
+    resetMode()
+    resetForSymbol(symbol)
     try {
       window.localStorage.setItem(LAST_SYMBOL_KEY, symbol)
     } catch {
       // Remembering the symbol is best-effort.
     }
-  }, [setSelectedSymbol, symbol])
+  }, [resetForSymbol, resetMode, setSelectedSymbol, symbol])
+
+  // A tap on empty chart space clears only the new-order draft levels.
+  const clearPreview = useCallback(() => {
+    // Position protection lines are committed on exit (web behaviour), not cleared.
+    if (useOrderMode.getState().mode === 'none') return
+    setField('stopLoss', '')
+    setField('takeProfit', '')
+  }, [setField])
 
   const spread = Number.isFinite(bid) && Number.isFinite(ask) ? ask - bid : null
   const mid = Number.isFinite(bid) && Number.isFinite(ask) ? (bid + ask) / 2 : null
@@ -50,7 +65,7 @@ export function ChartScreen({ symbol }: { symbol: string }) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col border-t border-[#223052]/60">
-        <TradingChart compact showToolbar={false} />
+        <TradingChart compact showToolbar={false} onEmptyPlotPointerDown={clearPreview} />
       </div>
       <TradeButtons symbol={symbol} status={state} />
     </div>

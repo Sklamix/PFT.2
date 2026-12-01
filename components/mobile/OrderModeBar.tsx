@@ -1,17 +1,41 @@
 'use client'
 
 import { TimeframeSheet } from '@/components/mobile/TimeframeSheet'
+import { useMarketData } from '@/hooks/useMarketData'
+import { getSymbol } from '@/lib/constants/symbols'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { useOrderMode, type OrderMode } from '@/lib/mobile/useOrderMode'
+import { defaultPendingPrices, useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
 
 const MODES: Array<{ id: Exclude<OrderMode, 'none'>; label: string }> = [
   { id: 'market', label: MOBILE_COPY.chart.market },
   { id: 'limit', label: MOBILE_COPY.chart.limit },
 ]
 
-export function OrderModeBar({ timeframe }: { timeframe: string }) {
+export function OrderModeBar({ timeframe, symbol }: { timeframe: string; symbol: string }) {
   const mode = useOrderMode((state) => state.mode)
   const setMode = useOrderMode((state) => state.setMode)
+  const { bid, ask } = useMarketData()
+  const side = useOrderTicketStore((state) => state.side)
+  const setOrderType = useOrderTicketStore((state) => state.setOrderType)
+  const setField = useOrderTicketStore((state) => state.setField)
+  const openPending = useOrderTicketStore((state) => state.openPending)
+
+  function choose(next: Exclude<OrderMode, 'none'>) {
+    setMode(next)
+    const price = side === 'BUY' ? ask : bid
+    const entry = Number.isFinite(price) && price > 0 ? price : getSymbol(symbol).mockBasePrice
+    if (next === 'market') {
+      setOrderType('market')
+      setField('limitPrice', '')
+      const defaults = defaultPendingPrices(symbol, side, entry, 'LIMIT')
+      const decimals = getSymbol(symbol).priceDecimals
+      setField('stopLoss', defaults.stopLoss.toFixed(decimals))
+      setField('takeProfit', defaults.takeProfit.toFixed(decimals))
+    } else {
+      openPending(symbol, side, entry, 'LIMIT')
+    }
+  }
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -21,7 +45,7 @@ export function OrderModeBar({ timeframe }: { timeframe: string }) {
             key={item.id}
             type="button"
             aria-pressed={mode === item.id}
-            onClick={() => setMode(item.id)}
+            onClick={() => choose(item.id)}
           >
             {item.label}
           </button>

@@ -32,7 +32,7 @@ export function QuoteHeader({ symbol, status }: { symbol: string; status: Connec
         </span>
       </div>
       <div className="mt-2">
-        <OrderModeBar timeframe={selectedTf} />
+        <OrderModeBar timeframe={selectedTf} symbol={symbol} />
       </div>
     </div>
   )
