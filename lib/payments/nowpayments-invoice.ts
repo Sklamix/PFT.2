@@ -63,6 +63,28 @@ export async function getAvailablePayCurrencies(): Promise<string[]> {
   }
 }
 
+/**
+ * Dynamic per-currency minimum enforced by NOWPayments. Returns the USD value
+ * reported by the provider, or null when it cannot be read (checkout must not
+ * break because of a diagnostic endpoint).
+ */
+export async function getMinPayAmount(currency: string): Promise<number | null> {
+  const apiKey = process.env.NOWPAYMENTS_API_KEY
+  if (!apiKey) return null
+  try {
+    const response = await fetch(
+      `https://api.nowpayments.io/v1/min-amount?currency_from=${encodeURIComponent(currency)}&currency_to=usd`,
+      { headers: { 'x-api-key': apiKey }, signal: AbortSignal.timeout(CURRENCIES_TIMEOUT_MS) },
+    )
+    if (!response.ok) return null
+    const data = (await response.json()) as { min_amount?: unknown }
+    const value = Number(data.min_amount)
+    return Number.isFinite(value) && value > 0 ? value : null
+  } catch {
+    return null
+  }
+}
+
 export type InvoiceRequest = {
   orderId: string
   amount: number

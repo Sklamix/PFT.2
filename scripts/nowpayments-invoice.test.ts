@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createNowPaymentsInvoice } from '@/lib/payments/nowpayments-invoice'
+import { createNowPaymentsInvoice, getMinPayAmount } from '@/lib/payments/nowpayments-invoice'
 
 type Captured = { url: string; body: Record<string, unknown>; headers: Record<string, string> }
 
@@ -98,6 +98,24 @@ test('a provider error is reported without leaking the response body', async () 
     )
     assert.equal(outcome.ok, false)
     if (!outcome.ok) assert.equal(outcome.error, 'invalid key')
+  } finally {
+    tearDown()
+  }
+})
+
+test('the provider minimum is read from min-amount and fails soft', async () => {
+  setUp()
+  try {
+    const min = await withFetch(
+      async () => new Response(JSON.stringify({ min_amount: '9.42' }), { status: 200 }),
+      () => getMinPayAmount('usdttrc20'),
+    )
+    assert.equal(min, 9.42)
+    const failed = await withFetch(
+      async () => new Response(JSON.stringify({ message: 'bad key' }), { status: 403 }),
+      () => getMinPayAmount('usdttrc20'),
+    )
+    assert.equal(failed, null)
   } finally {
     tearDown()
   }
