@@ -325,6 +325,26 @@
   animation: step-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Left-gutter scroll craft: decorative only, no layout impact. */
+.hero-craft-lane {
+  --craft-lane: max(0px, calc((100% - min(100% - 4rem, 1600px)) / 2));
+}
+
+.craft-flame {
+  filter: drop-shadow(0 0 6px rgb(56 189 248 / 0.75));
+  transform-origin: 50% 100%;
+  animation: craft-burn 900ms ease-in-out infinite;
+}
+
+@keyframes craft-burn {
+  0%, 100% { opacity: 0.72; transform: scaleY(0.92); }
+  50% { opacity: 1; transform: scaleY(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .craft-flame { animation: none; opacity: 0.9; }
+}
+
 /* Hover chips under the calculator cards. No height/margin animation: the
    second grid reserves the space, so neighbouring cards never shift. */
 .step-chip {
