@@ -576,6 +576,47 @@ export function TradingChart({
   const [alertOpen, setAlertOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const lastRightClickRef = useRef<number>(0)
+  const emptyTapRef = useRef<{ x: number; y: number; at: number; pointerId: number } | null>(null)
+  const pointerCountRef = useRef(0)
+
+  function noteEmptyPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    pointerCountRef.current += 1
+    if (!onEmptyPlotPointerDown || pointerCountRef.current !== 1 || drawingTool !== 'cursor' || dragRef.current) {
+      emptyTapRef.current = null
+      return
+    }
+    const target = event.target
+    if (!(target instanceof Element) || target.closest('[data-chart-ui]') || target.closest('[data-chart-level]')) {
+      emptyTapRef.current = null
+      return
+    }
+    emptyTapRef.current = { x: event.clientX, y: event.clientY, at: Date.now(), pointerId: event.pointerId }
+  }
+
+  function trackEmptyPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const tap = emptyTapRef.current
+    if (!tap || tap.pointerId !== event.pointerId) return
+    if (Math.abs(event.clientX - tap.x) > 6 || Math.abs(event.clientY - tap.y) > 6) {
+      emptyTapRef.current = null
+    }
+  }
+
+  function finishEmptyPointer(event: React.PointerEvent<HTMLDivElement>) {
+    const tap = emptyTapRef.current
+    pointerCountRef.current = Math.max(0, pointerCountRef.current - 1)
+    if (!tap || tap.pointerId !== event.pointerId) return
+    emptyTapRef.current = null
+    const moved = Math.abs(event.clientX - tap.x) > 6 || Math.abs(event.clientY - tap.y) > 6
+    if (!moved && Date.now() - tap.at <= 350 && pointerCountRef.current === 0) {
+      onEmptyPlotPointerDown?.()
+    }
+  }
+
+  function cancelEmptyPointer() {
+    pointerCountRef.current = Math.max(0, pointerCountRef.current - 1)
+    emptyTapRef.current = null
+  }
+
   const tradable = accountStatus === 'ACTIVE' && getSymbol(selectedSymbol).available
   const quickEnabled = tradable && connectionStatus === 'CONNECTED' && !quickBusy
   const ticketSymbol = useOrderTicketStore((state) => state.symbol)
@@ -1269,13 +1310,18 @@ export function TradingChart({
         tabIndex={-1}
         onContextMenu={onChartContextMenu}
         onPointerDownCapture={(event) => {
+          noteEmptyPointerDown(event)
           if (drawingTool !== 'cursor' || dragRef.current) return
           const target = event.target
           if (!(target instanceof Element)) return
           if (target.closest('[data-chart-ui]') || target.closest('[data-chart-level]')) return
-          if (onEmptyPlotPointerDown) onEmptyPlotPointerDown()
+          // Real position protection still commits on pointer down (web contract).
           void endProtectionEdit({ commit: true })
         }}
+        onPointerMoveCapture={trackEmptyPointerMove}
+        onPointerUpCapture={finishEmptyPointer}
+        onPointerCancelCapture={cancelEmptyPointer}
+        onWheelCapture={() => { emptyTapRef.current = null }}
         onKeyDown={(event) => {
           if (
             event.key === 'Escape' &&

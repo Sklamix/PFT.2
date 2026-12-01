@@ -38,3 +38,16 @@ test('leaving market/limit clears the whole order draft', () => {
   assert.match(chartComponent, /if \(mode === 'none'\) return \[\]/)
   assert.match(chartComponent, /mode === 'market'[\s\S]*?level\.kind !== 'limit'/)
 })
+
+test('empty-plot clear runs only on a deliberate tap, never on pan/zoom', () => {
+  const source = read('components/terminal/TradingChart.tsx')
+
+  assert.doesNotMatch(source, /if \(onEmptyPlotPointerDown\) onEmptyPlotPointerDown\(\)[\s\S]*?void endProtectionEdit/)
+  assert.match(source, /function finishEmptyPointer/)
+  assert.match(source, /Date\.now\(\) - tap\.at <= 350/)
+  assert.match(source, /Math\.abs\(event\.clientX - tap\.x\) > 6/)
+  assert.match(source, /pointerCountRef\.current === 0/)
+  assert.match(source, /onWheelCapture=\{\(\) => \{ emptyTapRef\.current = null \}\}/)
+  assert.match(source, /onPointerCancelCapture=\{cancelEmptyPointer\}/)
+  assert.match(source, /void endProtectionEdit\(\{ commit: true \}\)/)
+})
