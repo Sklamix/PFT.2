@@ -1,60 +1,57 @@
 #!/usr/bin/env bash
-# Rebuilds the signed PFT Terminal release APK.
-# Usage:
-#   TERMINAL_KEYSTORE=/path/to/terminal-release.keystore \
-#   TERMINAL_KEYSTORE_PASSWORD=... TERMINAL_KEY_ALIAS=... TERMINAL_KEY_PASSWORD=... \
-#   CAPACITOR_SERVER_URL=https://pft-app-prod.vercel.app/m ./rebuild-apk.sh
+#
+# Rebuild the PFT Terminal APK from a clean state.
+#
+#   1. install deps
+#   2. build the static /m UI bundle (scripts/build-apk-web.cjs -> terminal-app/www)
+#   3. cap sync android
+#   4. ./gradlew assembleRelease
+#
+# Keystore is NOT in the repo. For release signing set:
+#   TERMINAL_KEYSTORE=/path/to/pft-terminal.keystore
+#   TERMINAL_KEYSTORE_PASSWORD=...
+#   TERMINAL_KEY_ALIAS=...
+#   TERMINAL_KEY_PASSWORD=...
+# Release signing keys are passed to Gradle via ORG_GRADLE_PROJECT_* /
+# gradle.properties at build time; this script never writes secrets to disk.
 set -euo pipefail
 
-APP="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "$APP/.." && pwd)"
-URL="${CAPACITOR_SERVER_URL:-https://pft-app-prod.vercel.app/m}"
-export CAPACITOR_SERVER_URL="$URL"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TERMINAL_DIR="${ROOT_DIR}/terminal-app"
 
-: "${TERMINAL_KEYSTORE:?TERMINAL_KEYSTORE must point to terminal-release.keystore (outside the repo)}"
-if [ ! -f "$TERMINAL_KEYSTORE" ]; then
-  echo "Keystore not found: $TERMINAL_KEYSTORE" >&2
-  exit 1
+echo "[rebuild-apk] installing dependencies"
+( cd "${ROOT_DIR}" && npm ci || npm install )
+( cd "${TERMINAL_DIR}" && npm i || true )
+
+echo "[rebuild-apk] building static /m UI bundle (APK config)"
+( cd "${TERMINAL_DIR}" && node "${ROOT_DIR}/scripts/build-apk-web.cjs" )
+
+echo "[rebuild-apk] cap sync android"
+( cd "${TERMINAL_DIR}" && npx cap sync android )
+
+# Mirror www into android assets/www (Capacitor also syncs to assets/public).
+mkdir -p "${TERMINAL_DIR}/android/app/src/main/assets/www"
+cp -r "${TERMINAL_DIR}/www/." "${TERMINAL_DIR}/android/app/src/main/assets/www/"
+
+echo "[rebuild-apk] gradlew assembleRelease"
+cd "${TERMINAL_DIR}/android"
+
+GRADLE_ARGS=(assembleRelease --no-daemon)
+
+if [[ -n "${TERMINAL_KEYSTORE:-}" ]]; then
+  GRADLE_ARGS+=(
+    "-Pandroid.injected.signing.store.file=${TERMINAL_KEYSTORE}"
+    "-Pandroid.injected.signing.store.password=${TERMINAL_KEYSTORE_PASSWORD:-}"
+    "-Pandroid.injected.signing.key.alias=${TERMINAL_KEY_ALIAS:-}"
+    "-Pandroid.injected.signing.key.password=${TERMINAL_KEY_PASSWORD:-}"
+  )
 fi
 
-VERSION="${VERSION:-$(cat "$APP/VERSION")}"
-VERSION_CODE="$(node -e "const p='$VERSION'.split('.').map(Number);console.log((p[0]||0)*10000+(p[1]||0)*100+(p[2]||0))")"
-export APP_VERSION="$VERSION" APP_VERSION_CODE="$VERSION_CODE"
+./gradlew "${GRADLE_ARGS[@]}"
 
-# The repository lives under a Cyrillic path; Gradle is happier with an ASCII stage.
-STAGE="/c/Users/User/.pft-terminal-build"
-rm -rf "$STAGE" && mkdir -p "$STAGE"
-cp -r "$APP" "$STAGE/app"
-
-node -e '
-const fs = require("fs");
-const root = process.argv[1];
-const cfg = JSON.parse(fs.readFileSync(root + "/capacitor.config.json", "utf8"));
-cfg.server.url = process.env.CAPACITOR_SERVER_URL;
-fs.writeFileSync(root + "/capacitor.config.json", JSON.stringify(cfg, null, 2));
-const gradle = root + "/android/app/build.gradle";
-fs.writeFileSync(gradle, fs.readFileSync(gradle, "utf8")
-  .replace(/versionCode\s+\d+/, "versionCode " + process.env.APP_VERSION_CODE)
-  .replace(/versionName\s+"[^"]*"/, `versionName "${process.env.APP_VERSION}"`));
-' "$STAGE/app"
-
-cd "$STAGE/app"
-npm i
-npx cap sync android
-# cap sync drops server.url from the generated asset config; re-inject it.
-node -e '
-const fs = require("fs");
-const p = "android/app/src/main/assets/capacitor.config.json";
-const cfg = JSON.parse(fs.readFileSync(p, "utf8"));
-cfg.server = cfg.server || {};
-cfg.server.url = process.env.CAPACITOR_SERVER_URL;
-cfg.server.androidScheme = "https";
-fs.writeFileSync(p, JSON.stringify(cfg, null, 2));
-'
-
-cd "$STAGE/app/android"
-./gradlew assembleRelease --no-daemon
-
-mkdir -p "$ROOT"
-cp app/build/outputs/apk/release/app-release.apk "$ROOT/PFT-Terminal-$VERSION.apk"
-echo "APK: PFT-Terminal-$VERSION.apk (version $VERSION / code $VERSION_CODE)"
+APK_SRC="app/build/outputs/apk/release/app-release.apk"
+APK_DST="${TERMINAL_DIR}/PFT-Terminal-1.0.0.apk"
+if [[ -f "${APK_SRC}" ]]; then
+  cp "${APK_SRC}" "${APK_DST}"
+  echo "[rebuild-apk] ${APK_DST}"
+fi
