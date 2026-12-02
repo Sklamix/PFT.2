@@ -21,6 +21,11 @@ export default tseslint.config(
   {
     ignores: [
       '.next/**',
+      '.next-apk/**',
+      'terminal-app/www/**',
+      'terminal-app/android/app/src/main/assets/**',
+      'api-stashed-for-apk-build/**',
+      'app-stashed-for-apk-build/**',
       'node_modules/**',
       'next-env.d.ts',
       '**/generated/**',
