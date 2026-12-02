@@ -189,6 +189,10 @@ export const MOBILE_COPY = {
     switchAccount: 'Switch account',
     logOut: 'Log out',
     copied: 'Copied',
+    installTitle: 'Install PFT Terminal',
+    installIos: 'In Safari, tap Share, then Add to Home Screen to open the terminal full-screen on iPhone.',
+    installAndroid: 'Add the terminal to your home screen for quick access.',
+    installButton: 'Install app',
   },
 
   errors: {

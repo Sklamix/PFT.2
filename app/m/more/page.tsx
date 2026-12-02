@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Bell, CalendarDays, LifeBuoy, LogOut, RefreshCw } from 'lucide-react'
 
 import { CredentialsCard } from '@/components/mobile/CredentialsCard'
+import { InstallAppCard } from '@/components/mobile/InstallAppCard'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useMobileSession } from '@/components/mobile/MobileGuard'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
@@ -71,6 +72,7 @@ export default function MobileMorePage() {
       </div>
 
       <CredentialsCard account={account} />
+      <InstallAppCard />
 
       <section className="m-panel p-4">
         <h2 className="m-eyebrow !mb-3">{MOBILE_COPY.more.riskRules}</h2>
