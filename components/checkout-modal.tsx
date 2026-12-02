@@ -34,6 +34,16 @@ import { countryByCode } from '@/lib/countries'
 import { promoAppliedNote, promoRejectionMessage } from '@/lib/promo/messages'
 import { cn } from '@/lib/utils'
 
+const PAY_CURRENCY_LABELS: Record<string, string> = {
+  usdttrc20: 'USDT TRC20',
+  usdterc20: 'USDT ERC20',
+  usdtton: 'USDT TON',
+  usdc: 'USDC',
+}
+
+/** Only USD-denominated coins can be safely topped up to the provider minimum. */
+const SELECTABLE_PAY_CURRENCIES = ['usdttrc20', 'usdterc20', 'usdtton', 'usdc'] as const
+
 const CHECKOUT_STATUS_ATTEMPTS = 10
 const CHECKOUT_STATUS_INTERVAL_MS = 1500
 
@@ -152,6 +162,8 @@ export function CheckoutModal({
   const [error, setError] = useState<string | null>(null)
   const [networkMinUsd, setNetworkMinUsd] = useState<number | null>(null)
   const [preferredBackup, setPreferredBackup] = useState(false)
+  const [payCurrency, setPayCurrency] = useState<string>('usdttrc20')
+  const [availableCurrencies, setAvailableCurrencies] = useState<string[]>(['usdttrc20'])
 
   useEffect(() => {
     if (open) trackEvent('checkout_step_view', { step: 'details' })
@@ -164,7 +176,7 @@ export function CheckoutModal({
     let active = true
     fetch('/api/checkout/preferences', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { preferences?: { country?: string; hasFrozenBackup?: boolean; termsAccepted?: boolean } } | null) => {
+      .then((data: { preferences?: { country?: string; hasFrozenBackup?: boolean; termsAccepted?: boolean; payCurrency?: string } } | null) => {
         if (!active) return
         const prefs = data?.preferences
         if (!prefs) return
@@ -173,17 +185,35 @@ export function CheckoutModal({
         setPreferredBackup(prefs.hasFrozenBackup === true)
         setHasFrozenBackup(prefs.hasFrozenBackup === true)
         if (prefs.termsAccepted === true) setAgreed(true)
+        if (prefs.payCurrency && PAY_CURRENCY_LABELS[prefs.payCurrency]) setPayCurrency(prefs.payCurrency)
       })
       .catch(() => null)
     return () => { active = false }
   }, [open, customer])
+
+  // Currencies the merchant can actually receive, from the provider itself.
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    fetch('/api/payments/currencies', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { currencies?: unknown } | null) => {
+        if (!active || !Array.isArray(data?.currencies)) return
+        const enabled = SELECTABLE_PAY_CURRENCIES.filter((code) =>
+          (data.currencies as unknown[]).includes(code),
+        )
+        if (enabled.length) setAvailableCurrencies([...enabled])
+      })
+      .catch(() => null)
+    return () => { active = false }
+  }, [open])
 
   // NOWPayments enforces a dynamic per-currency minimum. Read it server-side so
   // the buyer sees the real total before paying, not a broken hosted page.
   useEffect(() => {
     if (!open) return
     let active = true
-    fetch('/api/payments/min-amount?currency=usdttrc20', { cache: 'no-store' })
+    fetch(`/api/payments/min-amount?currency=${encodeURIComponent(payCurrency)}`, { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { minAmountUsd?: unknown } | null) => {
         if (!active) return
@@ -192,7 +222,7 @@ export function CheckoutModal({
       })
       .catch(() => setNetworkMinUsd(null))
     return () => { active = false }
-  }, [open])
+  }, [open, payCurrency])
 
   const applyPromo = async (overrideCode?: string) => {
     const code = (overrideCode ?? promoCode).trim()
@@ -252,7 +282,7 @@ export function CheckoutModal({
     void fetch('/api/checkout/preferences', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ country, hasFrozenBackup, termsAccepted: agreed }),
+      body: JSON.stringify({ country, hasFrozenBackup, termsAccepted: agreed, payCurrency }),
       keepalive: true,
     }).catch(() => null)
   }
@@ -339,7 +369,7 @@ export function CheckoutModal({
         email: email.trim(),
         fullName: fullName.trim(),
         paymentMethod: 'crypto',
-        payCurrency: null,
+        payCurrency,
         country,
         promoCode: promoCode.trim() || undefined,
         drawdownMode,
@@ -630,8 +660,27 @@ export function CheckoutModal({
                           Recommended · Instant activation · 0% fee
                         </span>
                       </div>
-                      <p className="mt-3 text-[11px] text-muted-foreground">
-                        Currency chosen on the payment page.
+                      <div role="radiogroup" aria-label="Payment currency" className="mt-3 flex flex-wrap gap-1.5">
+                        {availableCurrencies.map((code) => (
+                          <button
+                            key={code}
+                            type="button"
+                            role="radio"
+                            aria-checked={payCurrency === code}
+                            onClick={() => setPayCurrency(code)}
+                            className={cn(
+                              'rounded-md border px-2 py-1 font-mono text-[11px] transition-colors',
+                              payCurrency === code
+                                ? 'border-primary/50 bg-primary/10 text-primary'
+                                : 'border-border bg-background text-foreground hover:border-primary/40',
+                            )}
+                          >
+                            {PAY_CURRENCY_LABELS[code] ?? code.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-muted-foreground">
+                        The invoice locks the selected currency — the payment page will not switch to another coin.
                       </p>
                     </div>
                   </div>

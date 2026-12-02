@@ -94,6 +94,7 @@ const ALLOWED_SQL_FILES = [
   'terminal-password-cipher.sql',
   'certificate-payout-link.sql',
   'checkout-preferences.sql',
+  'checkout-currency-preference.sql',
 ]
 
 /**

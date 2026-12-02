@@ -235,6 +235,7 @@ model User {
   /** Checkout defaults remembered on the account for future challenge purchases. */
   preferFrozenBackup Boolean @default(false)
   checkoutTermsAcceptedAt DateTime?
+  preferredPayCurrency String?
   lastPasswordChangedAt DateTime?
   /// Users with financial history are archived, never hard-deleted.
   archivedAt      DateTime?

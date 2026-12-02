@@ -11,13 +11,14 @@ export async function GET() {
   if (error) return error
   const user = await prisma.user.findUnique({
     where: { id: session.sub },
-    select: { country: true, preferFrozenBackup: true, checkoutTermsAcceptedAt: true },
+    select: { country: true, preferFrozenBackup: true, checkoutTermsAcceptedAt: true, preferredPayCurrency: true },
   })
   return NextResponse.json({
     preferences: {
       country: user?.country ?? '',
       hasFrozenBackup: user?.preferFrozenBackup ?? false,
       termsAccepted: Boolean(user?.checkoutTermsAcceptedAt),
+      payCurrency: user?.preferredPayCurrency ?? '',
     },
   })
 }
@@ -32,6 +33,9 @@ export async function PATCH(request: Request) {
   const country = residence?.code ?? ''
   const hasFrozenBackup = body.hasFrozenBackup === true
   const termsAccepted = body.termsAccepted === true
+  const payCurrency = typeof body.payCurrency === 'string' && /^[a-z0-9]{3,20}$/.test(body.payCurrency.trim())
+    ? body.payCurrency.trim().toLowerCase()
+    : ''
 
   await prisma.user.update({
     where: { id: session.sub },
@@ -39,6 +43,7 @@ export async function PATCH(request: Request) {
       ...(country ? { country } : {}),
       preferFrozenBackup: hasFrozenBackup,
       ...(termsAccepted ? { checkoutTermsAcceptedAt: new Date() } : {}),
+      preferredPayCurrency: payCurrency || null,
     },
   })
   return NextResponse.json({ ok: true })

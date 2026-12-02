@@ -679,6 +679,10 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       columnExists('User', 'checkoutTermsAcceptedAt'),
     ],
   },
+  {
+    file: 'checkout-currency-preference.sql',
+    postconditions: [columnExists('User', 'preferredPayCurrency')],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {
