@@ -1469,16 +1469,6 @@
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/3wizWXYtsseuYxhwB9-Wx/_buildManifest.js": {
-    "file": "_buildManifest.js",
-    "version": "2.0.0",
-    "mime": "application/javascript"
-  },
-  "_next/static/3wizWXYtsseuYxhwB9-Wx/_ssgManifest.js": {
-    "file": "_ssgManifest.js",
-    "version": "2.0.0",
-    "mime": "application/javascript"
-  },
   "_next/static/chunks/179.51ea90e16fe095b1.js": {
     "file": "179.51ea90e16fe095b1.js",
     "version": "2.0.0",
@@ -1689,13 +1679,13 @@
     "version": "2.0.0",
     "mime": "text/css"
   },
-  "_next/static/css/8604e6a76dcf1d5f.css": {
-    "file": "8604e6a76dcf1d5f.css",
+  "_next/static/css/94e414dbb2eef327.css": {
+    "file": "94e414dbb2eef327.css",
     "version": "2.0.0",
     "mime": "text/css"
   },
-  "_next/static/css/94e414dbb2eef327.css": {
-    "file": "94e414dbb2eef327.css",
+  "_next/static/css/e06337ae0580772d.css": {
+    "file": "e06337ae0580772d.css",
     "version": "2.0.0",
     "mime": "text/css"
   },
@@ -1753,6 +1743,16 @@
     "file": "f639721981034f88-s.woff2",
     "version": "2.0.0",
     "mime": "font/woff2"
+  },
+  "_next/static/zDVwCiqGFDkCH_40ZergU/_buildManifest.js": {
+    "file": "_buildManifest.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/zDVwCiqGFDkCH_40ZergU/_ssgManifest.js": {
+    "file": "_ssgManifest.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
   },
   "_not-found/__next._full.txt": {
     "file": "__next._full.txt",
