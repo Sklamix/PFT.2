@@ -325,6 +325,21 @@
   animation: step-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* CSS-3D phone stage: live DOM screen, no second WebGL canvas. */
+.phone-stage {
+  perspective: 1200px;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.phone-stage:active {
+  cursor: grabbing;
+}
+
+.phone-stage__body {
+  transform-origin: 50% 50%;
+}
+
 /* Left-gutter scroll craft: decorative only, no layout impact. */
 .hero-craft-lane {
   --craft-lane: max(0px, calc((100% - min(100% - 4rem, 1600px)) / 2));

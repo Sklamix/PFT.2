@@ -47,9 +47,37 @@ function Meter({ label, percent, caption }: { label: string; percent: number; ca
 
 export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; chartId: string }) {
   return (
-    <div className="w-full max-w-[310px] rounded-[38px] border border-white/10 bg-[#070b16] p-2 shadow-[0_50px_120px_-50px_rgba(67,136,255,0.8)]">
-      <div className="relative overflow-hidden rounded-[30px] border border-white/[0.06] bg-[#0b1122] pb-3">
-        {/* account hero */}
+    <div className="relative mx-auto aspect-[1320/2868] w-full max-w-[310px] rounded-[52px] bg-linear-to-br from-[#98a2b3] via-[#202634] to-[#596273] p-[3px] shadow-[0_60px_140px_-60px_rgba(67,136,255,0.85),0_20px_50px_-30px_rgba(0,0,0,0.9)]">
+      {/* back cover gives thickness on rotation */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-[3px] -inset-x-[2px] -z-10 rounded-[52px] bg-linear-to-br from-[#2b3140] to-[#080b12]"
+        style={{ transform: 'translateZ(-14px)' }}
+      />
+      {/* side buttons */}
+      <span aria-hidden="true" className="absolute -left-[3px] top-[21%] h-[30px] w-[3px] rounded-l bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+      <span aria-hidden="true" className="absolute -left-[3px] top-[31%] h-[46px] w-[3px] rounded-l bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+      <span aria-hidden="true" className="absolute -right-[3px] top-[29%] h-[54px] w-[3px] rounded-r bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+
+      <div className="relative h-full overflow-hidden rounded-[49px] border border-black/70 bg-[#070b16] p-[3px]">
+        <div className="relative h-full overflow-hidden rounded-[46px] bg-[#0b1122] pb-3">
+          {/* Dynamic Island + status row */}
+          <div className="flex items-center justify-between px-5 pt-3 text-[7px] text-[#8fa3c4]" aria-hidden="true">
+            <span className="font-mono font-semibold tracking-[0.04em] text-[#e7edff]">9:41</span>
+            <span className="flex items-center gap-1">
+              <span className="flex h-2.5 items-end gap-px">
+                <span className="h-1 w-0.5 rounded-sm bg-[#e7edff]" />
+                <span className="h-1.5 w-0.5 rounded-sm bg-[#e7edff]" />
+                <span className="h-2 w-0.5 rounded-sm bg-[#e7edff]" />
+              </span>
+              <span className="h-2 w-2 rounded-full border border-[#8fa3c4]" />
+              <span className="h-2 w-4 rounded-sm border border-[#8fa3c4] p-px"><span className="block h-full w-3 rounded-[1px] bg-[#e7edff]" /></span>
+            </span>
+          </div>
+          <div aria-hidden="true" className="absolute left-1/2 top-[8px] z-20 h-[22px] w-[82px] -translate-x-1/2 rounded-full bg-black shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
+            <span className="absolute right-[7px] top-1/2 size-[7px] -translate-y-1/2 rounded-full bg-[#0b1122]" />
+          </div>
+          {/* account hero */}
         <div
           className="px-3.5 pb-2.5 pt-3"
           style={{
@@ -64,7 +92,6 @@ export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; c
                 Funded
               </span>
             </div>
-            <span className="font-mono text-[7px] uppercase text-[#8fa3c4]">9:41</span>
           </div>
           <p className="mt-1 font-mono text-[27px] font-semibold leading-none tracking-tight text-[#f4f7ff]">
             {money(DEMO.equity)}
@@ -115,7 +142,7 @@ export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; c
             </div>
 
             <div className="mx-3.5 mt-2 overflow-hidden rounded-xl border border-[#223052] bg-[#02040a]/40">
-              <TerminalChart id={chartId} className="h-20 w-full" />
+              <TerminalChart id={chartId} className="h-28 w-full" />
             </div>
 
             <div className="mx-3.5 mt-2 flex gap-1.5">
@@ -195,6 +222,11 @@ export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; c
             <PhoneTabBar active="positions" />
           </>
         )}
+          {/* USB-C */}
+          <span aria-hidden="true" className="absolute bottom-[6px] left-1/2 h-[4px] w-[18px] -translate-x-1/2 rounded-full bg-black/70" style={{ transform: 'translateX(-50%) translateZ(-2px)' }} />
+          {/* glass sheen */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[46px] bg-linear-to-tr from-transparent via-white/[0.03] to-white/[0.07]" />
+        </div>
       </div>
     </div>
   )

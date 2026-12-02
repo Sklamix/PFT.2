@@ -1,6 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import { TrackedLink } from '@/components/analytics/tracked-link'
 import { Phone } from './phone'
+import { PhoneStage } from './phone-stage'
+import { DownloadMenu } from './download-menu'
 
 const METRICS = [
   { value: '80%', label: 'Profit split' },
@@ -12,10 +14,10 @@ const METRICS = [
 export function TerminalHero() {
   return (
     <section className="relative overflow-hidden border-b border-white/5 pt-20 pb-24 sm:pt-28 sm:pb-32">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_35%,rgba(67,136,255,0.18),transparent_55%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_35%,rgba(67,136,255,0.18),transparent_55%)]" />
       <div className="pointer-events-none absolute inset-0 cosmic-stars opacity-40" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 2xl:max-w-[1600px]">
-        <div>
+      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:px-8 2xl:max-w-[1600px]">
+        <div className="lg:order-2">
           <p className="inline-flex items-center rounded-full border border-primary/25 bg-primary/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-primary">
             PFT Terminal · V2.4
           </p>
@@ -35,6 +37,7 @@ export function TerminalHero() {
             >
               Open the terminal <ArrowRight className="size-4" aria-hidden="true" />
             </TrackedLink>
+            <DownloadMenu />
           </div>
           <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-white/10 pt-8 sm:grid-cols-4">
             {METRICS.map((metric) => (
@@ -45,8 +48,13 @@ export function TerminalHero() {
             ))}
           </dl>
         </div>
-        <div className="flex justify-center lg:justify-end">
-          <Phone variant="quotes" chartId="hero-phone-chart" />
+        <div className="flex justify-center lg:order-1 lg:justify-start">
+          <PhoneStage>
+            <Phone variant="quotes" chartId="hero-phone-chart" />
+          </PhoneStage>
+          <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            Drag to rotate
+          </p>
         </div>
       </div>
     </section>
