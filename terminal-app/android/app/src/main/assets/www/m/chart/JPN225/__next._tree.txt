@@ -1,0 +1,8 @@
+:HL["/_next/static/css/8604e6a76dcf1d5f.css","style"]
+:HL["/_next/static/css/15730e9f7c5c55ef.css","style"]
+:HL["/_next/static/css/94e414dbb2eef327.css","style"]
+4:[["children",{"s":"__PAGE__","h":160}]]
+3:[["children",{"s":{"n":"symbol","t":"d","k":"JPN225","s":[]},"h":65632,"c":"$Q4"}]]
+2:[["children",{"s":"chart","h":131168,"c":"$Q3"}]]
+1:[["children",{"s":"m","h":131168,"c":"$Q2"}]]
+0:{"b":"3wizWXYtsseuYxhwB9-Wx","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}

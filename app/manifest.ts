@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next'
 
+export const dynamic = 'force-static'
+
 /**
  * Installability is scoped to the mobile terminal on purpose: the marketing
  * site and the authenticated dashboard must not become an installable app.

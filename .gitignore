@@ -58,3 +58,8 @@ graphify-out/
 .tmp-*.ts
 s.txt
 tmp-probe/
+
+# APK static-export build output (regenerate with scripts/build-apk-web.cjs)
+.next-apk/
+api-stashed-for-apk-build/
+app-stashed-for-apk-build/

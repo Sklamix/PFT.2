@@ -39,12 +39,21 @@ export const viewport: Viewport = {
   themeColor: '#02040a',
 }
 
+async function readIntroShown(): Promise<boolean> {
+  try {
+    return (await cookies()).has('pft_intro')
+  } catch {
+    // Static export / prerender has no request cookies; default to not showing the intro.
+    return true
+  }
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const introShown = (await cookies()).has('pft_intro')
+  const introShown = await readIntroShown()
 
   return (
     <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable} bg-background`}>

@@ -1,0 +1,1782 @@
+{
+  "404.html": {
+    "file": "404.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "apple-icon.png": {
+    "file": "apple-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/01-security-new-device-icon.png": {
+    "file": "01-security-new-device-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/02-security-new-country-icon.png": {
+    "file": "02-security-new-country-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/03-security-concurrent-countries-icon.png": {
+    "file": "03-security-concurrent-countries-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/04-security-multiple-countries-icon.png": {
+    "file": "04-security-multiple-countries-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/05-security-vps-location-icon.png": {
+    "file": "05-security-vps-location-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/06-account-review-opened-icon.png": {
+    "file": "06-account-review-opened-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/07-rules-update-icon.png": {
+    "file": "07-rules-update-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/08-security-settings-updated-icon.png": {
+    "file": "08-security-settings-updated-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/09-news-risk-warning-icon.png": {
+    "file": "09-news-risk-warning-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/10-news-window-violation-icon.png": {
+    "file": "10-news-window-violation-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/11-notifications-digest-icon.png": {
+    "file": "11-notifications-digest-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/12-account-closed-icon.png": {
+    "file": "12-account-closed-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/13-account-closed-inactivity-icon.png": {
+    "file": "13-account-closed-inactivity-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/14-code-registration-icon.png": {
+    "file": "14-code-registration-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/15-code-signin-icon.png": {
+    "file": "15-code-signin-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/16-code-verification-icon.png": {
+    "file": "16-code-verification-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/17-password-reset-icon.png": {
+    "file": "17-password-reset-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/18-payment-pending-icon.png": {
+    "file": "18-payment-pending-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/19-account-ready-icon.png": {
+    "file": "19-account-ready-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/20-order-filled-icon.png": {
+    "file": "20-order-filled-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/21-take-profit-hit-icon.png": {
+    "file": "21-take-profit-hit-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/22-stop-loss-hit-icon.png": {
+    "file": "22-stop-loss-hit-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/23-position-closed-icon.png": {
+    "file": "23-position-closed-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/24-position-liquidated-icon.png": {
+    "file": "24-position-liquidated-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/25-price-alert-icon.png": {
+    "file": "25-price-alert-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/26-risk-rule-approaching-icon.png": {
+    "file": "26-risk-rule-approaching-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/27-rule-violation-warning-icon.png": {
+    "file": "27-rule-violation-warning-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "email/icons/28-inactivity-warning-icon.png": {
+    "file": "28-inactivity-warning-icon.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "icon-dark-32x32.png": {
+    "file": "icon-dark-32x32.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "icon-light-32x32.png": {
+    "file": "icon-light-32x32.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "icon.svg": {
+    "file": "icon.svg",
+    "version": "2.0.0",
+    "mime": "image/svg+xml"
+  },
+  "icons/terminal-192.png": {
+    "file": "terminal-192.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "icons/terminal-512.png": {
+    "file": "terminal-512.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "icons/terminal-maskable-512.png": {
+    "file": "terminal-maskable-512.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "m/chart/AUDCAD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCAD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCAD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCAD.html": {
+    "file": "AUDCAD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/AUDCAD.txt": {
+    "file": "AUDCAD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCHF/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCHF/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCHF/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDCHF.html": {
+    "file": "AUDCHF.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/AUDCHF.txt": {
+    "file": "AUDCHF.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDJPY.html": {
+    "file": "AUDJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/AUDJPY.txt": {
+    "file": "AUDJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDNZD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDNZD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDNZD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDNZD.html": {
+    "file": "AUDNZD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/AUDNZD.txt": {
+    "file": "AUDNZD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUDUSD.html": {
+    "file": "AUDUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/AUDUSD.txt": {
+    "file": "AUDUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUS200/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUS200/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUS200/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/AUS200.html": {
+    "file": "AUS200.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/AUS200.txt": {
+    "file": "AUS200.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/BTCUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/BTCUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/BTCUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/BTCUSD.html": {
+    "file": "BTCUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/BTCUSD.txt": {
+    "file": "BTCUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADCHF/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADCHF/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADCHF/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADCHF.html": {
+    "file": "CADCHF.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/CADCHF.txt": {
+    "file": "CADCHF.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CADJPY.html": {
+    "file": "CADJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/CADJPY.txt": {
+    "file": "CADJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CHFJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CHFJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CHFJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CHFJPY.html": {
+    "file": "CHFJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/CHFJPY.txt": {
+    "file": "CHFJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CN50/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CN50/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CN50/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/CN50.html": {
+    "file": "CN50.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/CN50.txt": {
+    "file": "CN50.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/COPPER/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/COPPER/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/COPPER/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/COPPER.html": {
+    "file": "COPPER.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/COPPER.txt": {
+    "file": "COPPER.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EU50/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EU50/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EU50/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EU50.html": {
+    "file": "EU50.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EU50.txt": {
+    "file": "EU50.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURAUD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURAUD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURAUD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURAUD.html": {
+    "file": "EURAUD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURAUD.txt": {
+    "file": "EURAUD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCAD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCAD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCAD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCAD.html": {
+    "file": "EURCAD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURCAD.txt": {
+    "file": "EURCAD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCHF/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCHF/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCHF/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURCHF.html": {
+    "file": "EURCHF.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURCHF.txt": {
+    "file": "EURCHF.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURGBP/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURGBP/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURGBP/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURGBP.html": {
+    "file": "EURGBP.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURGBP.txt": {
+    "file": "EURGBP.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURJPY.html": {
+    "file": "EURJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURJPY.txt": {
+    "file": "EURJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURNZD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURNZD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURNZD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURNZD.html": {
+    "file": "EURNZD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURNZD.txt": {
+    "file": "EURNZD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/EURUSD.html": {
+    "file": "EURUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/EURUSD.txt": {
+    "file": "EURUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/FRA40/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/FRA40/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/FRA40/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/FRA40.html": {
+    "file": "FRA40.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/FRA40.txt": {
+    "file": "FRA40.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPAUD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPAUD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPAUD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPAUD.html": {
+    "file": "GBPAUD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GBPAUD.txt": {
+    "file": "GBPAUD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCAD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCAD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCAD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCAD.html": {
+    "file": "GBPCAD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GBPCAD.txt": {
+    "file": "GBPCAD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCHF/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCHF/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCHF/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPCHF.html": {
+    "file": "GBPCHF.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GBPCHF.txt": {
+    "file": "GBPCHF.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPJPY.html": {
+    "file": "GBPJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GBPJPY.txt": {
+    "file": "GBPJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPNZD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPNZD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPNZD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPNZD.html": {
+    "file": "GBPNZD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GBPNZD.txt": {
+    "file": "GBPNZD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GBPUSD.html": {
+    "file": "GBPUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GBPUSD.txt": {
+    "file": "GBPUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GER40/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GER40/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GER40/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/GER40.html": {
+    "file": "GER40.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/GER40.txt": {
+    "file": "GER40.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/HK50/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/HK50/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/HK50/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/HK50.html": {
+    "file": "HK50.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/HK50.txt": {
+    "file": "HK50.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/JPN225/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/JPN225/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/JPN225/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/JPN225.html": {
+    "file": "JPN225.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/JPN225.txt": {
+    "file": "JPN225.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCAD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCAD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCAD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCAD.html": {
+    "file": "NZDCAD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/NZDCAD.txt": {
+    "file": "NZDCAD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCHF/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCHF/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCHF/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDCHF.html": {
+    "file": "NZDCHF.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/NZDCHF.txt": {
+    "file": "NZDCHF.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDJPY.html": {
+    "file": "NZDJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/NZDJPY.txt": {
+    "file": "NZDJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/NZDUSD.html": {
+    "file": "NZDUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/NZDUSD.txt": {
+    "file": "NZDUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/UK100/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/UK100/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/UK100/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/UK100.html": {
+    "file": "UK100.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/UK100.txt": {
+    "file": "UK100.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US100/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US100/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US100/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US100.html": {
+    "file": "US100.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/US100.txt": {
+    "file": "US100.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US2000/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US2000/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US2000/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US2000.html": {
+    "file": "US2000.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/US2000.txt": {
+    "file": "US2000.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US30/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US30/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US30/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US30.html": {
+    "file": "US30.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/US30.txt": {
+    "file": "US30.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US500/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US500/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US500/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/US500.html": {
+    "file": "US500.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/US500.txt": {
+    "file": "US500.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCAD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCAD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCAD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCAD.html": {
+    "file": "USDCAD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/USDCAD.txt": {
+    "file": "USDCAD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCHF/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCHF/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCHF/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDCHF.html": {
+    "file": "USDCHF.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/USDCHF.txt": {
+    "file": "USDCHF.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDJPY/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDJPY/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDJPY/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/USDJPY.html": {
+    "file": "USDJPY.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/USDJPY.txt": {
+    "file": "USDJPY.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAGUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAGUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAGUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAGUSD.html": {
+    "file": "XAGUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/XAGUSD.txt": {
+    "file": "XAGUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAUUSD/__next.m/chart/$d$symbol/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAUUSD/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAUUSD/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/XAUUSD.html": {
+    "file": "XAUUSD.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart/XAUUSD.txt": {
+    "file": "XAUUSD.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/__next.m/chart/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/chart.html": {
+    "file": "chart.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/chart.txt": {
+    "file": "chart.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/history/__next.m/history/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/history/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/history/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/history.html": {
+    "file": "history.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/history.txt": {
+    "file": "history.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/login/__next.m/login/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/login/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/login/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/login.html": {
+    "file": "login.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/login.txt": {
+    "file": "login.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/more/__next.m/more/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/more/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/more/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/more.html": {
+    "file": "more.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/more.txt": {
+    "file": "more.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/trade/__next.m/trade/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/trade/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/trade/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/trade.html": {
+    "file": "trade.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m/trade.txt": {
+    "file": "trade.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/__next.m/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "m.html": {
+    "file": "m.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "m.txt": {
+    "file": "m.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "manifest.webmanifest": {
+    "file": "manifest.webmanifest",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "placeholder-logo.png": {
+    "file": "placeholder-logo.png",
+    "version": "2.0.0",
+    "mime": "image/png"
+  },
+  "placeholder-logo.svg": {
+    "file": "placeholder-logo.svg",
+    "version": "2.0.0",
+    "mime": "image/svg+xml"
+  },
+  "placeholder-user.jpg": {
+    "file": "placeholder-user.jpg",
+    "version": "2.0.0",
+    "mime": "image/jpeg"
+  },
+  "placeholder.jpg": {
+    "file": "placeholder.jpg",
+    "version": "2.0.0",
+    "mime": "image/jpeg"
+  },
+  "placeholder.svg": {
+    "file": "placeholder.svg",
+    "version": "2.0.0",
+    "mime": "image/svg+xml"
+  },
+  "staff-manifest.webmanifest": {
+    "file": "staff-manifest.webmanifest",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "staff-sw.js": {
+    "file": "staff-sw.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/3wizWXYtsseuYxhwB9-Wx/_buildManifest.js": {
+    "file": "_buildManifest.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/3wizWXYtsseuYxhwB9-Wx/_ssgManifest.js": {
+    "file": "_ssgManifest.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/179.51ea90e16fe095b1.js": {
+    "file": "179.51ea90e16fe095b1.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/272.d890d737acf9c995.js": {
+    "file": "272.d890d737acf9c995.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/35e061f0-13dc894bff771776.js": {
+    "file": "35e061f0-13dc894bff771776.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/472d1c28-9d3656b46157adfe.js": {
+    "file": "472d1c28-9d3656b46157adfe.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/534-a405f1466397e894.js": {
+    "file": "534-a405f1466397e894.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/597.9acf9f75c0e7ac4c.js": {
+    "file": "597.9acf9f75c0e7ac4c.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/661-6487fb9e4bcd5def.js": {
+    "file": "661-6487fb9e4bcd5def.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/672-7a4c4daadc96cb53.js": {
+    "file": "672-7a4c4daadc96cb53.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/738-889d2bc7dffe1646.js": {
+    "file": "738-889d2bc7dffe1646.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/770-38b24bc7e24ad311.js": {
+    "file": "770-38b24bc7e24ad311.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/834-c026539fb97b262b.js": {
+    "file": "834-c026539fb97b262b.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/876-cd3d1edd9dc71462.js": {
+    "file": "876-cd3d1edd9dc71462.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/8a94f1bf.207acfbaa668e82e.js": {
+    "file": "8a94f1bf.207acfbaa668e82e.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/923-bff80bd44c068763.js": {
+    "file": "923-bff80bd44c068763.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/94-f74de261346bdc65.js": {
+    "file": "94-f74de261346bdc65.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/943-569f17844862a728.js": {
+    "file": "943-569f17844862a728.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/layout-ef14de75e6eb63ef.js": {
+    "file": "layout-ef14de75e6eb63ef.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/chart/page-83699454fdb30d65.js": {
+    "file": "page-83699454fdb30d65.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/chart/[symbol]/page-658a13422523dc59.js": {
+    "file": "page-658a13422523dc59.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/error-e8f0dffed921c783.js": {
+    "file": "error-e8f0dffed921c783.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/history/page-698ada8b6a7ede4d.js": {
+    "file": "page-698ada8b6a7ede4d.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/layout-2be45792e4fff67b.js": {
+    "file": "layout-2be45792e4fff67b.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/login/page-c5868a3c448967c7.js": {
+    "file": "page-c5868a3c448967c7.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/more/page-04953b4922f54d55.js": {
+    "file": "page-04953b4922f54d55.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/page-c6bdb5b2e624efb4.js": {
+    "file": "page-c6bdb5b2e624efb4.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/m/trade/page-66e1525cbf81f71d.js": {
+    "file": "page-66e1525cbf81f71d.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/manifest.webmanifest/route-8c532ff8e9c6f932.js": {
+    "file": "route-8c532ff8e9c6f932.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/not-found-2582ee88d97ea576.js": {
+    "file": "not-found-2582ee88d97ea576.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/_global-error/page-8c532ff8e9c6f932.js": {
+    "file": "page-8c532ff8e9c6f932.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/app/_not-found/page-8c532ff8e9c6f932.js": {
+    "file": "page-8c532ff8e9c6f932.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/c05aef7f-6ff8e422428699f9.js": {
+    "file": "c05aef7f-6ff8e422428699f9.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/d44224ba-4f34de5af5016e31.js": {
+    "file": "d44224ba-4f34de5af5016e31.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/framework-f1a3a2c297f37106.js": {
+    "file": "framework-f1a3a2c297f37106.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/main-95bffa6f0c680ff4.js": {
+    "file": "main-95bffa6f0c680ff4.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/main-app-aca6aff39b6959e9.js": {
+    "file": "main-app-aca6aff39b6959e9.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/next/dist/client/components/builtin/app-error-8c532ff8e9c6f932.js": {
+    "file": "app-error-8c532ff8e9c6f932.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/next/dist/client/components/builtin/forbidden-8c532ff8e9c6f932.js": {
+    "file": "forbidden-8c532ff8e9c6f932.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/next/dist/client/components/builtin/global-error-5be732ed9b34b872.js": {
+    "file": "global-error-5be732ed9b34b872.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/next/dist/client/components/builtin/unauthorized-8c532ff8e9c6f932.js": {
+    "file": "unauthorized-8c532ff8e9c6f932.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/polyfills-42372ed130431b0a.js": {
+    "file": "polyfills-42372ed130431b0a.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/webpack-5411a8c634b13cbd.js": {
+    "file": "webpack-5411a8c634b13cbd.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/css/15730e9f7c5c55ef.css": {
+    "file": "15730e9f7c5c55ef.css",
+    "version": "2.0.0",
+    "mime": "text/css"
+  },
+  "_next/static/css/8604e6a76dcf1d5f.css": {
+    "file": "8604e6a76dcf1d5f.css",
+    "version": "2.0.0",
+    "mime": "text/css"
+  },
+  "_next/static/css/94e414dbb2eef327.css": {
+    "file": "94e414dbb2eef327.css",
+    "version": "2.0.0",
+    "mime": "text/css"
+  },
+  "_next/static/media/013b72fa676f92e0-s.woff2": {
+    "file": "013b72fa676f92e0-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/22a5144ee8d83bca-s.p.woff2": {
+    "file": "22a5144ee8d83bca-s.p.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/2b5b02fc7e511755-s.woff2": {
+    "file": "2b5b02fc7e511755-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/65f03d54ccadf4a8-s.woff2": {
+    "file": "65f03d54ccadf4a8-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/7d4881bb7e1bf84d-s.p.woff2": {
+    "file": "7d4881bb7e1bf84d-s.p.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/9766a7e9e2e0ad5a-s.woff2": {
+    "file": "9766a7e9e2e0ad5a-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/aa016aab0e6d1295-s.woff2": {
+    "file": "aa016aab0e6d1295-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/b66cf8e69499582a-s.woff2": {
+    "file": "b66cf8e69499582a-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/b9408752a0c24fb9-s.woff2": {
+    "file": "b9408752a0c24fb9-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/e038a29029a234f2-s.woff2": {
+    "file": "e038a29029a234f2-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_next/static/media/f639721981034f88-s.woff2": {
+    "file": "f639721981034f88-s.woff2",
+    "version": "2.0.0",
+    "mime": "font/woff2"
+  },
+  "_not-found/__next._full.txt": {
+    "file": "__next._full.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "_not-found/__next._not-found/__PAGE__.txt": {
+    "file": "__PAGE__.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "_not-found/__next._tree.txt": {
+    "file": "__next._tree.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  },
+  "_not-found.html": {
+    "file": "_not-found.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
+  "_not-found.txt": {
+    "file": "_not-found.txt",
+    "version": "2.0.0",
+    "mime": "application/octet-stream"
+  }
+}

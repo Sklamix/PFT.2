@@ -3,10 +3,9 @@ import { cookies } from 'next/headers'
 import { requireTrader } from '@/lib/trader/auth'
 import { saveUserPreferences, validatePreferences } from '@/lib/settings/preferences'
 import { recordActivity } from '@/lib/admin/activity'
+import { TIMEZONE_COOKIE } from '@/lib/mobile/copy'
 
 export const dynamic = 'force-dynamic'
-
-export const TIMEZONE_COOKIE = 'pft_tz'
 
 export async function PATCH(request: Request) {
   const { session, error } = await requireTrader()

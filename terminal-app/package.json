@@ -1,11 +1,12 @@
 {
   "name": "terminal-app",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "PFT Terminal Android WebView",
   "type": "commonjs",
   "scripts": {
-    "sync": "cap sync android"
+    "sync": "cap sync android",
+    "build:apk-web": "node ../scripts/build-apk-web.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

@@ -4,10 +4,9 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { getSymbol } from '@/lib/constants/symbols'
+import { LAST_SYMBOL_KEY } from '@/lib/mobile/copy'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
-
-export const LAST_SYMBOL_KEY = 'pft.terminal.lastSymbol'
 
 function resolveSymbol(): string {
   try {

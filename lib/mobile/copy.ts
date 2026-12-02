@@ -1,3 +1,9 @@
+/** Storage key for remembering the last chart symbol the trader opened. */
+export const LAST_SYMBOL_KEY = 'pft.terminal.lastSymbol';
+
+/** Cookie name used to persist the trader's chosen timezone. */
+export const TIMEZONE_COOKIE = 'pft_tz';
+
 /** Every user-facing string in the mobile terminal lives here (D8: English for stage 1). */
 export const MOBILE_COPY = {
   appName: 'PFT',
