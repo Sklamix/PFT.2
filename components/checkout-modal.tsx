@@ -30,6 +30,7 @@ import {
   type DrawdownMode,
 } from '@/lib/challenges'
 import { trackEvent } from '@/lib/analytics/track'
+import { countryByCode } from '@/lib/countries'
 import { promoAppliedNote, promoRejectionMessage } from '@/lib/promo/messages'
 import { cn } from '@/lib/utils'
 
@@ -150,10 +151,32 @@ export function CheckoutModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [networkMinUsd, setNetworkMinUsd] = useState<number | null>(null)
+  const [preferredBackup, setPreferredBackup] = useState(false)
 
   useEffect(() => {
     if (open) trackEvent('checkout_step_view', { step: 'details' })
   }, [open])
+
+  // Account-level checkout defaults: country, the Frozen Backup add-on and the
+  // accepted terms are remembered on the trader profile for the next purchase.
+  useEffect(() => {
+    if (!open || !customer) return
+    let active = true
+    fetch('/api/checkout/preferences', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { preferences?: { country?: string; hasFrozenBackup?: boolean; termsAccepted?: boolean } } | null) => {
+        if (!active) return
+        const prefs = data?.preferences
+        if (!prefs) return
+        const countryLabel = countryByCode(prefs.country)?.name
+        if (countryLabel) setCountry(countryLabel)
+        setPreferredBackup(prefs.hasFrozenBackup === true)
+        setHasFrozenBackup(prefs.hasFrozenBackup === true)
+        if (prefs.termsAccepted === true) setAgreed(true)
+      })
+      .catch(() => null)
+    return () => { active = false }
+  }, [open, customer])
 
   // NOWPayments enforces a dynamic per-currency minimum. Read it server-side so
   // the buyer sees the real total before paying, not a broken hosted page.
@@ -223,6 +246,17 @@ export function CheckoutModal({
     }
   }
 
+  const persistPreferences = () => {
+    setPreferredBackup(hasFrozenBackup)
+    if (!customer) return
+    void fetch('/api/checkout/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country, hasFrozenBackup, termsAccepted: agreed }),
+      keepalive: true,
+    }).catch(() => null)
+  }
+
   // Reapply automatically when the plan changes after a code was accepted.
   const lastConfig = useRef('')
   useEffect(() => {
@@ -241,7 +275,7 @@ export function CheckoutModal({
   const [lastResetKey, setLastResetKey] = useState(resetKey)
   if (open && lastResetKey !== resetKey) {
     setLastResetKey(resetKey)
-    setHasFrozenBackup(false)
+    setHasFrozenBackup(preferredBackup)
   }
 
   const customerKey = open && customer ? `${customer.email}|${customer.name ?? ''}` : null
@@ -331,6 +365,7 @@ export function CheckoutModal({
         // instead of starting a second purchase.
         const status = await waitForCheckoutResult(payload)
         if (status.url) {
+          persistPreferences()
           window.location.assign(status.url)
           return
         }
@@ -348,6 +383,7 @@ export function CheckoutModal({
         return
       }
 
+      persistPreferences()
       window.location.assign(data.url)
     } catch {
       setError('Network error while starting checkout. Check your connection and try again.')

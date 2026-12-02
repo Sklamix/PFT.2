@@ -162,6 +162,10 @@ export function BillingView() {
   const [payingId, setPayingId] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<BillingOrder | null>(null)
   const [cancelBusy, setCancelBusy] = useState(false)
+  const [refundId, setRefundId] = useState('')
+  const [refundEmail, setRefundEmail] = useState('')
+  const [refundBusy, setRefundBusy] = useState(false)
+  const [refundMessage, setRefundMessage] = useState<string | null>(null)
   const cancelTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
@@ -204,6 +208,29 @@ export function BillingView() {
     } finally {
       setCancelBusy(false)
       cancelTriggerRef.current?.focus()
+    }
+  }
+
+  async function handleCancelByReference() {
+    if (!refundId.trim() || !refundEmail.trim() || refundBusy) return
+    setRefundBusy(true)
+    setRefundMessage(null)
+    try {
+      const response = await fetch('/api/dashboard/billing/orders/cancel-by-reference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: refundId.trim(), email: refundEmail.trim() }),
+      })
+      const body = (await response.json().catch(() => ({}))) as { error?: string }
+      if (!response.ok) {
+        setRefundMessage(body.error ?? 'Unable to cancel this payment request.')
+        return
+      }
+      setRefundMessage('Payment request cancelled.')
+      setRefundId('')
+      await load()
+    } finally {
+      setRefundBusy(false)
     }
   }
 
@@ -298,6 +325,39 @@ export function BillingView() {
             )}
           </Card>
         </div>
+
+        <Card title="Cancel a payment request">
+          <p className="mb-4 text-[11px] text-[#94A3B8]">
+            If a payment was started in another browser or with a mistyped email, enter its order ID and the email
+            used at checkout to cancel it. You can find both in the invoice email.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              value={refundId}
+              onChange={(event) => setRefundId(event.target.value)}
+              placeholder="PFT-…"
+              aria-label="Order ID"
+              className="h-9 min-w-0 flex-1 rounded-md border border-slate-800 bg-[#0B1224] px-3 font-mono text-xs text-slate-100 outline-none focus:border-slate-600"
+            />
+            <input
+              type="email"
+              value={refundEmail}
+              onChange={(event) => setRefundEmail(event.target.value)}
+              placeholder="Email used at checkout"
+              aria-label="Email used at checkout"
+              className="h-9 min-w-0 flex-1 rounded-md border border-slate-800 bg-[#0B1224] px-3 text-xs text-slate-100 outline-none focus:border-slate-600"
+            />
+            <button
+              type="button"
+              disabled={refundBusy || !refundId.trim() || !refundEmail.trim()}
+              onClick={() => void handleCancelByReference()}
+              className="h-9 shrink-0 rounded-md border border-slate-700 px-3 text-xs text-slate-200 transition hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {refundBusy ? 'Cancelling…' : 'Cancel request'}
+            </button>
+          </div>
+          {refundMessage ? <p className="mt-2 text-[11px] text-[#94A3B8]">{refundMessage}</p> : null}
+        </Card>
 
         {/* Payment methods / credits */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2">

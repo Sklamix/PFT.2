@@ -93,6 +93,7 @@ const ALLOWED_SQL_FILES = [
   'promo-codes-backup.sql',
   'terminal-password-cipher.sql',
   'certificate-payout-link.sql',
+  'checkout-preferences.sql',
 ]
 
 /**

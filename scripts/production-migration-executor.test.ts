@@ -61,6 +61,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['terminal-credentials.sql', 'CREATE TABLE IF NOT EXISTS "TerminalCredential"'],
   ['terminal-password-cipher.sql', 'ADD COLUMN IF NOT EXISTS "passwordCipher"'],
   ['certificate-payout-link.sql', 'UPDATE "Certificate" c'],
+  ['checkout-preferences.sql', 'ADD COLUMN IF NOT EXISTS "preferFrozenBackup"'],
   ['commission-backfill.sql', 'SET "commissionConfigured" = true'],
   ['btcusd-instrument.sql', "'inst-btcusd'"],
 ]
@@ -108,6 +109,7 @@ function conditionOwner(sql: string): string | null {
   // reports the column as already present before the backfill has run.
   if (sql.includes("table_name='Certificate'") && sql.includes("column_name='payoutId'"))
     return 'certificate-payout-link.sql'
+  if (sql.includes('preferFrozenBackup')) return 'checkout-preferences.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // Data-only migrations: their conditions read rows, so they can only hold
   // after that migration's own body has run. Both must be matched before the
@@ -312,6 +314,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'terminal-credentials.sql',
       'terminal-password-cipher.sql',
       'certificate-payout-link.sql',
+      'checkout-preferences.sql',
     ],
   )
   for (const migration of PRODUCTION_MIGRATIONS) {

@@ -672,6 +672,13 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     file: 'certificate-payout-link.sql',
     postconditions: [columnExists('Certificate', 'payoutId')],
   },
+  {
+    file: 'checkout-preferences.sql',
+    postconditions: [
+      columnExists('User', 'preferFrozenBackup'),
+      columnExists('User', 'checkoutTermsAcceptedAt'),
+    ],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

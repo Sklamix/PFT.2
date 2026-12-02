@@ -232,6 +232,9 @@ model User {
   timeZone          String @default("UTC")
   /** Show STOP / STOP-LIMIT in the order ticket. Off by default: limit orders only. */
   advancedOrderTypes Boolean @default(false)
+  /** Checkout defaults remembered on the account for future challenge purchases. */
+  preferFrozenBackup Boolean @default(false)
+  checkoutTermsAcceptedAt DateTime?
   lastPasswordChangedAt DateTime?
   /// Users with financial history are archived, never hard-deleted.
   archivedAt      DateTime?
