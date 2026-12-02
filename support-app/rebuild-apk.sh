@@ -7,7 +7,7 @@
 # Usage:  VERSION=1.0.2 CAPACITOR_SERVER_URL=https://site/staff ./rebuild-apk.sh
 set -euo pipefail
 APP="$(cd "$(dirname "$0")" && pwd)"
-URL="${CAPACITOR_SERVER_URL:-https://pft-app-prod.vercel.app/staff}"
+URL="${CAPACITOR_SERVER_URL:-https://professionalfundedtrader.com/staff}"
 export CAPACITOR_SERVER_URL="$URL"
 STAGE="/c/Users/User/.pft-support-build"
 VERSION_FILE="$APP/VERSION"

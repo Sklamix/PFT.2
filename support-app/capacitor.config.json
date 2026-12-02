@@ -3,7 +3,7 @@
   "appName": "Support Desk",
   "webDir": "www",
   "server": {
-    "url": "https://pft-app-prod.vercel.app/staff",
+    "url": "https://professionalfundedtrader.com/staff",
     "cleartext": false,
     "androidScheme": "https"
   },
