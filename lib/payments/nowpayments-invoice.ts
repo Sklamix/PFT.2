@@ -31,7 +31,7 @@ export function isSupportedPayCurrency(value: unknown): value is SupportedPayCur
   return typeof value === 'string' && (SUPPORTED_PAY_CURRENCIES as readonly string[]).includes(value)
 }
 
-let currencyCache: { at: number; currencies: string[] } | null = null
+let currencyCache: { at: number; currencies: string[]; provider: string[] } | null = null
 
 /**
  * Intersection of our whitelist with the merchant's enabled currencies.
@@ -46,7 +46,7 @@ export async function getAvailablePayCurrencies(): Promise<string[]> {
   if (!apiKey) return [PAY_CURRENCY]
 
   try {
-    const response = await fetch('https://api.nowpayments.io/v1/currencies?fixed_rate=true', {
+    const response = await fetch('https://api.nowpayments.io/v1/currencies', {
       headers: { 'x-api-key': apiKey },
       signal: AbortSignal.timeout(CURRENCIES_TIMEOUT_MS),
     })
@@ -56,7 +56,7 @@ export async function getAvailablePayCurrencies(): Promise<string[]> {
     const enabled = new Set(data.currencies.filter((item): item is string => typeof item === 'string'))
     const currencies = SUPPORTED_PAY_CURRENCIES.filter((item) => enabled.has(item))
     const result = currencies.length > 0 ? currencies : [PAY_CURRENCY]
-    currencyCache = { at: now, currencies: result }
+    currencyCache = { at: now, currencies: result, provider: enabled ? [...enabled] : [] }
     return result
   } catch {
     return [PAY_CURRENCY]
@@ -112,6 +112,12 @@ export async function resolveInvoiceAmount(amountUsd: number, currency: string):
     networkTopUp: Math.round((invoiceAmount - amountUsd) * 100) / 100,
     minAmountUsd: min,
   }
+}
+
+/** Raw list reported by NOWPayments, for diagnostics of merchant coin settings. */
+export async function getProviderCurrencies(): Promise<string[]> {
+  await getAvailablePayCurrencies()
+  return currencyCache?.provider ?? []
 }
 
 export type InvoiceRequest = {
