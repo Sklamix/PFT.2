@@ -6,7 +6,12 @@
  *   equity = starting balance + closed P&L + open P&L
  *   free margin = equity - margin used
  *   sum of open positions = open P&L
+ *   evaluation equity = starting balance + evaluation closed P&L
+ *   evaluation drawdown left = evaluation drawdown limit - evaluation drawdown used
+ *   share80 = 80% of total P&L; payout history amounts are recorded snapshot values
  */
+const SHARE_80 = 1_827.68
+
 export const DEMO = {
   accountId: 'PFT-200481',
   plan: '$25,000 · 2-Step Evaluation · Funded',
@@ -18,7 +23,7 @@ export const DEMO = {
   equity: 27_284.6,
   totalPnl: 2_284.6,
   totalPnlPct: 9.14,
-  share80: 1_827.68,
+  share80: SHARE_80,
   winRate: '64.2%',
   tradingDays: '11 / 4 min',
 
@@ -39,6 +44,28 @@ export const DEMO = {
   risk: '$174 · 0.6%',
 
   nextPayout: '03d 12h 41m',
+
+  // Second account card in the workspace panel switcher.
+  evaluationPlan: '$25,000 · 2-Step Evaluation',
+  evaluationPhase: 'Phase 2',
+  evaluationClosedPnl: 1_140,
+  evaluationEquity: 26_140,
+  evaluationDrawdownUsed: 860,
+  evaluationDrawdownLimit: 5_000,
+  evaluationDrawdownLeft: 4_140,
+
+  // Payouts & certificates panel. The first amount is the share80 snapshot.
+  payoutHistory: [
+    { date: '12 Nov 2026', amount: SHARE_80, status: 'Paid' },
+    { date: '15 Oct 2026', amount: 1_240.5, status: 'Paid' },
+    { date: '18 Sep 2026', amount: 986.2, status: 'Paid' },
+  ],
+  certificateId: 'PFT-CERT-200481',
+
+  // Settings & KYC panel — read-only snapshot rows, not editable controls.
+  leverage: '1:100',
+  newsBlackout: '±2 min around high-impact news',
+  kycStatus: 'Verified',
 } as const
 
 export const POSITIONS = [
