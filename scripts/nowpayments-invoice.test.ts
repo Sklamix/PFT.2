@@ -38,7 +38,7 @@ function tearDown() {
   else process.env.NEXT_PUBLIC_APP_URL = envBackup.appUrl
 }
 
-test('invoice keeps the full net amount by shifting the fee to the buyer', async () => {
+test('invoice payload stays minimal: no fee-shift flag, locked USDT currency', async () => {
   setUp()
   try {
     const result = await withFetch(
@@ -58,7 +58,7 @@ test('invoice keeps the full net amount by shifting the fee to the buyer', async
     assert.equal(result[0].url, 'https://api.nowpayments.io/v1/invoice')
     assert.equal(result[0].body.price_amount, 9)
     assert.equal(result[0].body.price_currency, 'usd')
-    assert.equal(result[0].body.is_fee_paid_by_user, true)
+    assert.equal(result[0].body.is_fee_paid_by_user, undefined)
     assert.equal(result[0].body.pay_currency, 'usdttrc20')
     assert.equal(
       result[0].body.ipn_callback_url,
@@ -83,7 +83,7 @@ test('an explicitly selected currency overrides the default', async () => {
       },
     )
     assert.equal(calls[0].body.pay_currency, 'usdttrc20')
-    assert.equal(calls[0].body.is_fee_paid_by_user, true)
+    assert.equal(calls[0].body.is_fee_paid_by_user, undefined)
   } finally {
     tearDown()
   }
