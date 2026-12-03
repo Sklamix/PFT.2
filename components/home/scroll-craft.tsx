@@ -4,183 +4,112 @@ import { useEffect, useRef } from 'react'
 
 import { nextScrollDirection, shortestTurn } from './hero-orbit-math'
 
+/**
+ * Five full waves in a 0 0 100 1000 viewBox. Each segment starts and ends on
+ * x=50, so the tangent is continuous at the joints.
+ */
+const CRAFT_PATH =
+  'M 50 90 C 24 150, 76 210, 50 270 ' +
+  'C 24 330, 76 390, 50 450 ' +
+  'C 24 510, 76 570, 50 630 ' +
+  'C 24 690, 76 750, 50 810 ' +
+  'C 24 870, 76 930, 50 990'
+
 export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
   const laneRef = useRef<HTMLDivElement>(null)
   const craftRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
-  const sectionRef = useRef<HTMLElement | null>(null)
-  const laneWidthRef = useRef(0)
-  const offsetRef = useRef(0)
-  const velocityRef = useRef(0)
-  const periodRef = useRef(0)
-  const pausedRef = useRef(false)
-  const draggingRef = useRef(false)
-  const reducedRef = useRef(false)
+  const headingRef = useRef(180)
   const directionRef = useRef<1 | -1>(1)
   const lastFlipAtRef = useRef(0)
   const lastYRef = useRef(0)
-  const headingRef = useRef(90)
-  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; lastX: number; lastAt: number; lastDx: number; lastElapsed: number; axis: 'x' | 'y' | null } | null>(null)
-
+  const reducedRef = useRef(false)
 
   useEffect(() => {
     const lane = laneRef.current
-    if (!lane) return
-    const section = lane.closest('section')
-    sectionRef.current = section
     const path = pathRef.current
-    if (!path) return
-
-    const updateLaneWidth = () => {
-      const width = lane.getBoundingClientRect().width
-      laneWidthRef.current = width
-      if (width < 72) lane.style.display = 'none'
-      else lane.style.display = ''
-    }
-    const resizeObserver = new ResizeObserver(updateLaneWidth)
-    resizeObserver.observe(lane)
-    updateLaneWidth()
+    if (!lane || !path) return
+    const section = lane.closest('section')
+    if (!section) return
 
     const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
-    reducedRef.current = reducedMedia.matches
-    const onReducedChange = (event: MediaQueryListEvent) => { reducedRef.current = event.matches }
-    reducedMedia.addEventListener('change', onReducedChange)
+    const syncReduced = () => { reducedRef.current = reducedMedia.matches }
+    syncReduced()
+    reducedMedia.addEventListener('change', syncReduced)
 
+    lastYRef.current = window.scrollY
+
+    // Not display:none. A display-hidden lane has width 0, and ResizeObserver
+    // would never see its real width again after a resize back to desktop.
+    let laneWidth = 0
     const measure = () => {
-      const first = lane.querySelector('ul')
-      const second = lane.querySelectorAll('ul')[1]
-      if (!first || !second) return
-      const length = second.offsetLeft - first.offsetLeft
-      if (length > 0) periodRef.current = length
+      laneWidth = lane.getBoundingClientRect().width
+      lane.style.visibility = laneWidth < 72 ? 'hidden' : ''
     }
     measure()
-    const resizeObserver2 = new ResizeObserver(measure)
-    if (lane.querySelectorAll('ul')[0]) resizeObserver2.observe(lane.querySelectorAll('ul')[0])
-    if (lane.querySelectorAll('ul')[1]) resizeObserver2.observe(lane.querySelectorAll('ul')[1])
+    const resizeObserver = new ResizeObserver(measure)
+    resizeObserver.observe(lane)
 
-    let intersectionVisible = true
-    let pageVisible = !document.hidden
+    let visible = true
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => { visible = entries.some((entry) => entry.isIntersecting) },
+      { threshold: 0 },
+    )
+    intersectionObserver.observe(section)
+
     const onScroll = () => {
       const y = window.scrollY
-      const result = nextScrollDirection(lastYRef.current, y, directionRef.current, performance.now(), lastFlipAtRef.current)
+      const result = nextScrollDirection(
+        lastYRef.current,
+        y,
+        directionRef.current,
+        performance.now(),
+        lastFlipAtRef.current,
+      )
       directionRef.current = result.direction
       lastFlipAtRef.current = result.lastFlipAt
       lastYRef.current = y
     }
     window.addEventListener('scroll', onScroll, { passive: true })
-    lastYRef.current = window.scrollY
 
-    const intersectionObserver = new IntersectionObserver((entries) => {
-      intersectionVisible = entries.some((entry) => entry.isIntersecting)
-    }, { threshold: 0 })
-    if (section) intersectionObserver.observe(section)
-
-    const onVisibility = () => { pageVisible = !document.hidden }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!craftRef.current) return
-      draggingRef.current = false
-      dragRef.current = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        lastX: event.clientX,
-        lastAt: performance.now(),
-        lastDx: 0,
-        lastElapsed: 0,
-        axis: null,
-      }
-      try { (event.target as Element).setPointerCapture?.(event.pointerId) } catch { /* ignore */ }
-    }
-    const onPointerMove = (event: PointerEvent) => {
-      const dragState = dragRef.current
-      if (!dragState || dragState.pointerId !== event.pointerId) return
-      const totalX = event.clientX - dragState.startX
-      const totalY = event.clientY - dragState.startY
-      if (dragState.axis === null) {
-        if (Math.hypot(totalX, totalY) < 6) return
-        dragState.axis = Math.abs(totalY) > Math.abs(totalX) ? 'y' : 'x'
-      }
-      if (dragState.axis === 'y') return
-      draggingRef.current = true
-      const now = performance.now()
-      const dx = event.clientX - dragState.lastX
-      const dt = Math.max((now - dragState.lastAt) / 1000, 1 / 120)
-      dragState.lastX = event.clientX
-      dragState.lastAt = now
-      dragState.lastDx = dx
-      dragState.lastElapsed = dt
-      offsetRef.current -= dx
-      const velocity = -dx / dt
-      velocityRef.current = Math.max(-1600, Math.min(1600, velocity))
-    }
-    const onPointerUp = (event: PointerEvent) => {
-      const dragState = dragRef.current
-      if (!dragState || dragState.pointerId !== event.pointerId) return
-
-      draggingRef.current = false
-      dragRef.current = null
-      try { (event.target as Element).releasePointerCapture?.(event.pointerId) } catch { /* ignore */ }
-    }
-    lane.addEventListener('pointerdown', onPointerDown)
-    lane.addEventListener('pointermove', onPointerMove)
-    lane.addEventListener('pointerup', onPointerUp)
-    lane.addEventListener('pointercancel', onPointerUp)
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        velocityRef.current = 600
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        velocityRef.current = -600
-      }
-    }
-    lane.addEventListener('keydown', onKey)
-
-    const onEnter = () => { pausedRef.current = true }
-    const onLeave = () => { pausedRef.current = false }
-    lane.addEventListener('pointerenter', onEnter)
-    lane.addEventListener('pointerleave', onLeave)
-    lane.addEventListener('focusin', onEnter)
-    lane.addEventListener('focusout', onLeave)
-
+    const svg = path.ownerSVGElement
+    const total = path.getTotalLength()
     let frame = 0
     let last = performance.now()
+
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
-      if (intersectionVisible && pageVisible && laneWidthRef.current >= 72) {
-        const rect = section?.getBoundingClientRect()
-        const progress = rect ? Math.max(0, Math.min(1, -rect.top / Math.max(rect.height, 1))) : 0
-        const length = periodRef.current
-        const targetPoint = path.getPointAtLength(progress * (length || 0))
-        const nextPoint = path.getPointAtLength(Math.min((progress * (length || 0)) + 2, length || 0))
-        const rectSvg = path.ownerSVGElement?.getBoundingClientRect()
-        const toPx = (p: DOMPoint) => ({
-          x: rectSvg ? (p.x / 100) * rectSvg.width : p.x,
-          y: rectSvg ? (p.y / 1000) * rectSvg.height : p.y,
-        })
-        const a = toPx(targetPoint)
-        const b = toPx(nextPoint)
-        const tangentDeg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-        const targetHeading = tangentDeg + 90 + (directionRef.current === -1 ? 180 : 0)
-        const delta = shortestTurn(headingRef.current, targetHeading)
+
+      if (visible && laneWidth >= 72 && svg) {
+        const rect = section.getBoundingClientRect()
+        const progress = Math.max(0, Math.min(1, -rect.top / Math.max(rect.height, 1)))
+        const distance = progress * total
+
+        const point = path.getPointAtLength(distance)
+        const ahead = path.getPointAtLength(Math.min(distance + 2, total))
+        const svgRect = svg.getBoundingClientRect()
+        const scaleX = svgRect.width / 100
+        const scaleY = svgRect.height / 1000
+
+        // Tangent in pixels: the viewBox is stretched on Y, so angles cannot
+        // be read straight from viewBox coordinates.
+        const tangent = Math.atan2(
+          (ahead.y - point.y) * scaleY,
+          (ahead.x - point.x) * scaleX,
+        )
+        const flip = directionRef.current === -1 && progress > 0.02 && progress < 0.98
+        const target = (tangent * 180) / Math.PI + 90 + (flip ? 180 : 0)
         const alpha = reducedRef.current ? 1 : 1 - Math.exp(-11 * dt)
-        headingRef.current += delta * alpha
+        headingRef.current += shortestTurn(headingRef.current, target) * alpha
 
-        const cruise = draggingRef.current ? 0 : pausedRef.current ? 5.5 : (reducedRef.current ? 0 : 22)
-        offsetRef.current += (velocityRef.current + cruise) * dt
-        velocityRef.current *= Math.exp(-2.4 * dt)
-        if (Math.abs(velocityRef.current) < 1) velocityRef.current = 0
-        if (length > 0) offsetRef.current = ((offsetRef.current % length) + length) % length
-
-        const craft = craftRef.current
-        if (craft) {
-          craft.style.transform = `translate3d(${a.x}px, ${a.y}px, 0) rotate(${headingRef.current}deg) translate(-50%, -50%)`
+        if (craftRef.current) {
+          craftRef.current.style.transform =
+            `translate3d(${point.x * scaleX}px, ${point.y * scaleY}px, 0) ` +
+            `rotate(${headingRef.current}deg) translate(-50%, -50%)`
         }
       }
+
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -188,46 +117,42 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
-      document.removeEventListener('visibilitychange', onVisibility)
-      lane.removeEventListener('pointerdown', onPointerDown)
-      lane.removeEventListener('pointermove', onPointerMove)
-      lane.removeEventListener('pointerup', onPointerUp)
-      lane.removeEventListener('pointercancel', onPointerUp)
-      lane.removeEventListener('keydown', onKey)
-      lane.removeEventListener('pointerenter', onEnter)
-      lane.removeEventListener('pointerleave', onLeave)
-      lane.removeEventListener('focusin', onEnter)
-      lane.removeEventListener('focusout', onLeave)
-      intersectionObserver.disconnect()
+      reducedMedia.removeEventListener('change', syncReduced)
       resizeObserver.disconnect()
-      resizeObserver2.disconnect()
-      reducedMedia.removeEventListener('change', onReducedChange)
+      intersectionObserver.disconnect()
     }
-  }, [dimmed])
-
-  if (typeof window !== 'undefined' && window.innerWidth < 1024) return null
+  }, [])
 
   return (
     <div
       ref={laneRef}
       aria-hidden="true"
-      className="hero-craft-lane pointer-events-none absolute inset-y-0 left-0 z-[27] transition-opacity duration-300"
+      className="hero-craft-lane pointer-events-none absolute inset-y-0 left-0 z-[27] hidden transition-opacity duration-300 lg:block"
       style={{ width: 'var(--craft-lane)', opacity: dimmed ? 0 : 1 }}
     >
       <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 1000" preserveAspectRatio="none">
         <path
-          ref={pathRef}
-          d="M 50 30 C 18 180, 84 330, 48 500 S 18 780, 54 970"
+          d={CRAFT_PATH}
           fill="none"
           stroke="#38bdf8"
-          strokeOpacity="0.14"
+          strokeOpacity="0.1"
+          strokeWidth="7"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          ref={pathRef}
+          d={CRAFT_PATH}
+          fill="none"
+          stroke="#7dd3fc"
+          strokeOpacity="0.3"
           strokeWidth="1"
-          strokeDasharray="3 7"
+          strokeDasharray="2 8"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
+
       <div ref={craftRef} className="absolute left-0 top-0 will-change-transform">
-        <svg width="34" height="46" viewBox="0 0 34 46" className="craft-flame">
+        <svg width="30" height="40" viewBox="0 0 34 46" className="craft-flame">
           <path d="M17 16 L2 27 L2 31 L17 25 L32 31 L32 27 Z" fill="#93c5fd" />
           <path d="M17 3 C20 9 21 20 21 29 L13 29 C13 20 14 9 17 3 Z" fill="#e0f2fe" />
           <ellipse cx="17" cy="12" rx="2.2" ry="4" fill="#38bdf8" />

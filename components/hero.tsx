@@ -9,6 +9,7 @@ import { PlanetAdvantageCard } from '@/components/home/planet-advantage-card'
 import { PlanetAdvantageSheet } from '@/components/home/planet-advantage-sheet'
 import { PlanetController } from '@/components/home/planet-controller'
 import { PlanetHotspots } from '@/components/home/planet-hotspots'
+import { ScrollCraft } from '@/components/home/scroll-craft'
 import { PLANET_SPOTS, type PlanetMode, type PlanetSpotId, type PlanetTarget } from '@/components/home/planet-spots'
 import { trackEvent } from '@/lib/analytics/track'
 import { entryPriceLabel } from '@/lib/pricing/price-list'
@@ -216,6 +217,8 @@ export function Hero() {
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-[25] bg-[linear-gradient(90deg,rgba(7,11,22,0.86)_0%,rgba(7,11,22,0.72)_26%,rgba(7,11,22,0.3)_54%,transparent_78%)] max-lg:bg-[linear-gradient(180deg,rgb(7,11,22)_0%,rgba(7,11,22,0.84)_32%,rgba(7,11,22,0.08)_60%,rgba(7,11,22,0.45)_84%,rgb(7,11,22)_100%)]" />
+
+      <ScrollCraft dimmed={mode !== 'hero'} />
 
       <div
         aria-hidden={!contentHidden}
