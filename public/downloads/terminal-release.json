@@ -1,14 +1,14 @@
 {
-  "versionName": "2.1.2",
-  "versionCode": 5,
+  "versionName": "2.1.3",
+  "versionCode": 6,
   "apkUrl": "https://professionalfundedtrader.com/downloads/pft-terminal.apk",
-  "sha256": "c4f70c42fcfa9bb5d75c7e1dd4d28e712c21ceaee892588befc16459ba67e0b8",
-  "size": 8956412,
+  "sha256": "35b839fb16378cfc69831601d6204209d0fbf6c7966052825b6f1b9fde29dc62",
+  "size": 8958032,
   "changelog": [
-    "Downloads no longer require the install permission up front",
-    "Clear prompt with a button to allow installs when Android blocks them",
-    "Downloaded APK is verified against the published checksum before install",
-    "Fixes the crash after tapping Download"
+    "In-app guide explains how to allow update installs",
+    "Guide opens automatically when a downloaded update needs permission",
+    "Permission is re-checked when you return from Android settings",
+    "Downloaded APK is verified against the published checksum"
   ],
-  "publishedAt": "2026-12-03T16:35:22.576Z"
+  "publishedAt": "2026-12-03T16:49:03.828Z"
 }

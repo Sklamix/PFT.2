@@ -65,7 +65,9 @@ test('UI never downloads or installs without an explicit tap', () => {
   assert.doesNotMatch(hook, /useEffect\(\(\) => \{\s*void check/)
   assert.match(ui, /onClick=\{\(\) => void update\.check\(\)\}/)
   assert.match(ui, /onClick=\{\(\) => void update\.startDownload\(\)\}/)
-  assert.match(ui, /onClick=\{\(\) => void update\.install\(\)\}/)
+  // Install still starts only from a tap; requestInstall() adds the permission
+  // re-check in front of the same explicit action.
+  assert.match(ui, /onClick=\{\(\) => void (update\.install\(\)|requestInstall\(\))\}/)
   assert.match(ui, /Download update/)
   assert.match(ui, /Install update/)
   assert.match(ui, /Android will ask you to confirm/)
@@ -82,4 +84,17 @@ test('release manifest matches the signed APK built by the publish script', () =
   assert.match(script, /\$DOWNLOAD_DIR\/terminal-release\.json/)
   assert.match(script, /sha256sum/)
   assert.match(script, /apkUrl: 'https:\/\/professionalfundedtrader\.com\/downloads\/pft-terminal\.apk'/)
+})
+
+test('the install-permission guide exists and is wired to the install button', () => {
+  const sheet = read('components/mobile/UpdatePermissionSheet.tsx')
+  const card = read('components/mobile/UpdateCard.tsx')
+  assert.match(sheet, /Встановлення невідомих додатків/)
+  assert.match(sheet, /onOpenSettings/)
+  assert.match(sheet, /onRecheck/)
+  assert.match(card, /UpdatePermissionSheet/)
+  assert.match(card, /setPermissionOpen\(true\)/)
+  // The install button must re-check the grant before launching the installer.
+  assert.match(card, /requestInstall/)
+  assert.match(card, /refreshInstallAllowed/)
 })

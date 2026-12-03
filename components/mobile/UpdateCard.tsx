@@ -1,13 +1,16 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, RefreshCw, ShieldCheck } from 'lucide-react'
 
+import { UpdatePermissionSheet } from '@/components/mobile/UpdatePermissionSheet'
 import { useAppUpdate } from '@/lib/mobile/useAppUpdate'
 
 export function UpdateCard() {
   const update = useAppUpdate()
   const { phase, refreshDownload, refreshInstallAllowed, installAllowed, openInstallSettings } = update
+  const [permissionOpen, setPermissionOpen] = useState(false)
+  const promptedRef = useRef(false)
 
   useEffect(() => {
     if (phase !== 'downloading') return
@@ -24,6 +27,25 @@ export function UpdateCard() {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refreshInstallAllowed])
+
+  // The download is done but Android will refuse to install: open the guide at
+  // the exact moment it matters, once per download.
+  useEffect(() => {
+    if (phase === 'ready' && installAllowed === false && !promptedRef.current) {
+      promptedRef.current = true
+      setPermissionOpen(true)
+    }
+  }, [phase, installAllowed])
+
+  const requestInstall = useCallback(async () => {
+    const allowed = await refreshInstallAllowed()
+    if (!allowed) {
+      setPermissionOpen(true)
+      return
+    }
+    setPermissionOpen(false)
+    void update.install()
+  }, [refreshInstallAllowed, update])
 
   if (!update.supported) return null
 
@@ -48,15 +70,15 @@ export function UpdateCard() {
       {installAllowed === false && (phase === 'available' || phase === 'ready' || phase === 'downloading') ? (
         <div className="mt-3 rounded-[11px] border border-[#f5a524]/40 bg-[#f5a524]/10 p-3">
           <p className="text-xs leading-relaxed text-[#f6d79a]">
-            Android blocks installs from PFT Terminal. Allow “Install unknown apps” so the update can be
-            installed after it downloads.
+            Android блокує встановлення з PFT Terminal. Увімкніть «Встановлення невідомих додатків» — покажемо
+            як саме.
           </p>
           <button
             type="button"
-            onClick={() => void openInstallSettings()}
+            onClick={() => setPermissionOpen(true)}
             className="mt-2 min-h-10 w-full rounded-[11px] border border-[#f5a524]/60 text-xs font-semibold text-[#f6d79a]"
           >
-            Allow installs
+            Як дозволити встановлення
           </button>
         </div>
       ) : null}
@@ -105,11 +127,13 @@ export function UpdateCard() {
         <div className="mt-3 rounded-[11px] border border-[#7dd3a8]/40 bg-[#7dd3a8]/10 p-3">
           <p className="text-sm font-semibold text-[#f4f7ff]">Update downloaded</p>
           <p className="mt-1 text-xs leading-relaxed text-[#a9bcd8]">
-            Android will ask you to confirm the installation.
+            {installAllowed === false
+              ? 'Щоб завершити, дозвольте встановлення — це один перемикач у налаштуваннях Android.'
+              : 'Android will ask you to confirm the installation.'}
           </p>
           <button
             type="button"
-            onClick={() => void update.install()}
+            onClick={() => void requestInstall()}
             className="mt-3 min-h-11 w-full rounded-[11px] bg-primary text-sm font-semibold text-background"
           >
             Install update
@@ -134,6 +158,18 @@ export function UpdateCard() {
           {busy ? 'Checking…' : 'Check for updates'}
         </button>
       ) : null}
+
+      <UpdatePermissionSheet
+        open={permissionOpen}
+        onOpenChange={setPermissionOpen}
+        granted={installAllowed === true}
+        onOpenSettings={openInstallSettings}
+        onRecheck={refreshInstallAllowed}
+        onInstall={() => {
+          setPermissionOpen(false)
+          void update.install()
+        }}
+      />
     </section>
   )
 }
