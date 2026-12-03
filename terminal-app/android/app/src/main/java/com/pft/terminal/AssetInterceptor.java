@@ -15,7 +15,7 @@ import java.util.Locale;
 
 /**
  * Serves the PFT Terminal UI (HTML/JS/CSS/assets) from {@code android_asset/www}
- * while keeping the document URL on {@code https://pft-app-prod.vercel.app}.
+ * while keeping the document URL on {@code https://professionalfundedtrader.com}.
  *
  * Because the main-frame URL stays on the prod origin, the {@code pft_trader_session}
  * httpOnly cookie (SameSite=Lax) is treated as same-origin and is sent with every
@@ -33,7 +33,7 @@ import java.util.Locale;
  */
 public class AssetInterceptor extends BridgeWebViewClient {
 
-    private static final String ORIGIN = "https://pft-app-prod.vercel.app";
+    private static final String ORIGIN = "https://professionalfundedtrader.com";
 
     public AssetInterceptor(Bridge bridge) {
         super(bridge);

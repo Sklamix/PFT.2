@@ -40,7 +40,7 @@ on-device is therefore NOT performed; correctness is verified by source +
 `next build` static export + Gradle `assembleDebug`. Asset-serving logic in
 `AssetInterceptor` maps `/m` -> `www/m.html`, `/m/chart` -> `www/m/chart.html`,
 `/m/chart/SYMBOL` -> `www/m/chart/SYMBOL.html`, `_next/*`, `icons/*`, etc.,
-keeps `https://pft-app-prod.vercel.app` document origin for the same-origin
+keeps `https://professionalfundedtrader.com` document origin for the same-origin
 `pft_trader_session` cookie, strips query strings, tries `/index.html`, and
 falls back to network; `/api/*` always goes to network.
 

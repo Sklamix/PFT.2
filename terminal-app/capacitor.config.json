@@ -3,10 +3,10 @@
   "appName": "PFT Terminal",
   "webDir": "www",
   "server": {
-    "url": "https://pft-app-prod.vercel.app/m",
+    "url": "https://professionalfundedtrader.com/m",
     "cleartext": false,
     "androidScheme": "https",
-    "allowNavigation": ["pft-app-prod.vercel.app"]
+    "allowNavigation": ["professionalfundedtrader.com"]
   },
   "android": {
     "backgroundColor": "#070b16",

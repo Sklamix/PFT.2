@@ -15,7 +15,7 @@ import com.getcapacitor.BridgeActivity;
  */
 public class MainActivity extends BridgeActivity {
 
-    private static final String START_URL = "https://pft-app-prod.vercel.app/m";
+    private static final String START_URL = "https://professionalfundedtrader.com/m";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
