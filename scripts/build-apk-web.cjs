@@ -93,6 +93,13 @@ function main() {
   fs.mkdirSync(WWW_DIR, { recursive: true });
   copyRecursive(EXPORT_OUT, WWW_DIR);
 
+  // `public/downloads/pft-terminal.apk` exists so the website can serve the
+  // updater. It must never be copied into the app bundle: doing so embeds the
+  // previous APK inside the new one and roughly doubles the download size.
+  for (const name of ['pft-terminal.apk', 'pft-terminal-update.apk']) {
+    fs.rmSync(path.join(WWW_DIR, 'downloads', name), { force: true });
+  }
+
   // Generate the asset manifest used by AssetInterceptor to resolve URLs to
   // bundled files (the manifest itself is also bundled).
   const manifest = buildAssetManifest(WWW_DIR);

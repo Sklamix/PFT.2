@@ -1,15 +1,14 @@
 {
-  "versionName": "2.1.0",
-  "versionCode": 3,
+  "versionName": "2.1.1",
+  "versionCode": 4,
   "apkUrl": "https://professionalfundedtrader.com/downloads/pft-terminal.apk",
-  "sha256": "669594d4ad8581eca2829559aca65e248f6972e4e5cbcf5792d164e5e9385f3d",
-  "size": 8956220,
+  "sha256": "469c381e4148551ed0cfb20cc0dddeb903cc2914f77e487858fd86391681e965",
+  "size": 8955936,
   "changelog": [
+    "Update check now shows the installed and latest version numbers",
+    "Double-press Back to exit the app",
     "Faster SL/TP and limit preview while dragging",
-    "New slide-up order ticket with order-type tabs (Limit / Stop when enabled)",
-    "Limit orders resolve Buy/Sell automatically and cannot cross the market",
-    "Selected order is shown alone on the chart; others stay muted",
-    "Double-press Back to exit the app"
+    "New slide-up order ticket with order-type tabs"
   ],
-  "publishedAt": "2026-12-03T15:32:31.115Z"
+  "publishedAt": "2026-12-03T16:22:29.503Z"
 }

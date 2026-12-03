@@ -28,6 +28,13 @@ export function UpdateCard() {
           : 'Check for a newer terminal version.'}
       </p>
 
+      {update.native && update.release ? (
+        <p className="m-num mt-2 text-[11px] text-[#8fa3c4]">
+          Installed {update.native.versionName} ({update.native.versionCode}) · Latest{' '}
+          {update.release.versionName} ({update.release.versionCode})
+        </p>
+      ) : null}
+
       {update.phase === 'current' ? (
         <p className="mt-3 flex items-center gap-2 text-xs text-[#7dd3a8]">
           <ShieldCheck aria-hidden className="h-4 w-4" />

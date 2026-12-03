@@ -46,3 +46,9 @@ test('the version is ahead of the shipped 2.0.0 build', () => {
   const code = Number(gradle.match(/versionCode\s+(\d+)/)?.[1])
   assert.ok(code >= 3, `versionCode must increase, got ${code}`)
 })
+
+test('the build never embeds the published APK inside the next APK', () => {
+  const script = read('scripts/build-apk-web.cjs')
+  assert.match(script, /pft-terminal\.apk/)
+  assert.match(script, /WWW_DIR, 'downloads'/)
+})

@@ -1564,53 +1564,53 @@
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/layout-2150b6fc53497fda.js": {
-    "file": "layout-2150b6fc53497fda.js",
+  "_next/static/chunks/app/layout-2171998e709ed7f0.js": {
+    "file": "layout-2171998e709ed7f0.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/chart/page-f79fdbe04bd0c7d5.js": {
-    "file": "page-f79fdbe04bd0c7d5.js",
+  "_next/static/chunks/app/m/chart/page-d7b89c220ce02b73.js": {
+    "file": "page-d7b89c220ce02b73.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/chart/[symbol]/page-e784b20617c8dc28.js": {
-    "file": "page-e784b20617c8dc28.js",
+  "_next/static/chunks/app/m/chart/[symbol]/page-a31bc3c3fbd3df0b.js": {
+    "file": "page-a31bc3c3fbd3df0b.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/error-b5f8c032213cc86a.js": {
-    "file": "error-b5f8c032213cc86a.js",
+  "_next/static/chunks/app/m/error-1d220efeb1b01f54.js": {
+    "file": "error-1d220efeb1b01f54.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/history/page-419c50ed05f066cc.js": {
-    "file": "page-419c50ed05f066cc.js",
+  "_next/static/chunks/app/m/history/page-a1dcaff239683a13.js": {
+    "file": "page-a1dcaff239683a13.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/layout-401888470a2ee563.js": {
-    "file": "layout-401888470a2ee563.js",
+  "_next/static/chunks/app/m/layout-348a74f81f8a4d6d.js": {
+    "file": "layout-348a74f81f8a4d6d.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/login/page-54951ebfb7f4c13b.js": {
-    "file": "page-54951ebfb7f4c13b.js",
+  "_next/static/chunks/app/m/login/page-07bd14bcc5f6c64f.js": {
+    "file": "page-07bd14bcc5f6c64f.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/more/page-15d2c56384b3a53a.js": {
-    "file": "page-15d2c56384b3a53a.js",
+  "_next/static/chunks/app/m/more/page-6aa18d07c14cfe67.js": {
+    "file": "page-6aa18d07c14cfe67.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/page-089c4a3f85805287.js": {
-    "file": "page-089c4a3f85805287.js",
+  "_next/static/chunks/app/m/page-cf575d6cc63087c0.js": {
+    "file": "page-cf575d6cc63087c0.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/trade/page-300ff0c6f89d2c98.js": {
-    "file": "page-300ff0c6f89d2c98.js",
+  "_next/static/chunks/app/m/trade/page-acc15a4b554b2ead.js": {
+    "file": "page-acc15a4b554b2ead.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
@@ -1619,8 +1619,8 @@
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/not-found-86c010e64b2cc557.js": {
-    "file": "not-found-86c010e64b2cc557.js",
+  "_next/static/chunks/app/not-found-7c67b85ce2d05054.js": {
+    "file": "not-found-7c67b85ce2d05054.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
@@ -1704,16 +1704,6 @@
     "version": "2.0.0",
     "mime": "text/css"
   },
-  "_next/static/jYC0C6v9JqQC3w8NDH3Hn/_buildManifest.js": {
-    "file": "_buildManifest.js",
-    "version": "2.0.0",
-    "mime": "application/javascript"
-  },
-  "_next/static/jYC0C6v9JqQC3w8NDH3Hn/_ssgManifest.js": {
-    "file": "_ssgManifest.js",
-    "version": "2.0.0",
-    "mime": "application/javascript"
-  },
   "_next/static/media/013b72fa676f92e0-s.woff2": {
     "file": "013b72fa676f92e0-s.woff2",
     "version": "2.0.0",
@@ -1768,6 +1758,16 @@
     "file": "f639721981034f88-s.woff2",
     "version": "2.0.0",
     "mime": "font/woff2"
+  },
+  "_next/static/OESQIrlfQAC1_sVB7OjgR/_buildManifest.js": {
+    "file": "_buildManifest.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/OESQIrlfQAC1_sVB7OjgR/_ssgManifest.js": {
+    "file": "_ssgManifest.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
   },
   "_not-found/__next._full.txt": {
     "file": "__next._full.txt",
