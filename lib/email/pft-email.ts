@@ -60,6 +60,11 @@ export function emailRows(
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;border-top:1px solid #1f2937;margin-top:20px;">${body}</table>`
 }
 
+/** Visible one-time code as a single contiguous sentence for Gmail OTP detection. */
+export function emailCodePlainText(code: string, label = 'Your PFT verification code'): string {
+  return `${label} is ${code}.`
+}
+
 export function iconUrl(icon: string): string {
   return `${appUrl()}/email/icons/${encodeURIComponent(icon)}-icon.png`
 }
@@ -114,7 +119,7 @@ export function pftEmailShell({
     ? `<p style="margin:22px 0 0;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:12px 26px;border:1px solid ${accent};border-radius:10px;color:${accent};text-decoration:none;font-size:13px;font-weight:600;">${escapeHtml(cta.label)}</a></p>`
     : ''
   const codeHtml = code
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px 0 0;border:1px solid ${rgba(accent, 0.45)};border-radius:12px;"><tr><td style="padding:16px 6px 16px 24px;font-family:Menlo,Consolas,monospace;font-size:32px;letter-spacing:8px;color:${accent};text-align:center;vertical-align:middle;">${escapeHtml(code)}</td><td style="padding:16px 24px 16px 6px;text-align:right;vertical-align:middle;">${copyChip(code, accent)}</td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px 0 0;border:1px solid ${rgba(accent, 0.45)};border-radius:12px;"><tr><td style="padding:16px 6px 16px 24px;font-family:Menlo,Consolas,monospace;font-size:32px;letter-spacing:8px;color:${accent};text-align:center;vertical-align:middle;">${escapeHtml(code)}</td><td style="padding:16px 24px 16px 6px;text-align:right;vertical-align:middle;">${copyChip(code, accent)}</td></tr></table><p style="margin:14px 0 0;font-size:14px;line-height:1.5;color:#94a3b8;">${escapeHtml(emailCodePlainText(code))}</p>`
     : ''
 
   return `<!doctype html>
