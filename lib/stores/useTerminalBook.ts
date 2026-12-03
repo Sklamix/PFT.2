@@ -69,6 +69,8 @@ type TerminalBook = {
   marks: Marks
   snapshot: TerminalAccountSnapshot
   selectedPositionId: string | null
+  /** Package 5: at most one selected entity (position XOR pending order). */
+  selectedOrderId: string | null
   /** Exactly one position can be active: selection and SL/TP editing are the same state. */
   editingPositionId: string | null
   editDraft: { stopLoss: string; takeProfit: string } | null
@@ -95,6 +97,7 @@ type TerminalBook = {
   cancelAll: () => Promise<ActionResult<{ cancelled: number }>>
   sync: () => Promise<void>
   selectPosition: (id: string | null) => void
+  selectOrder: (id: string | null) => void
   setProtectionDraft: (draft: { positionId: string; stopLoss: string; takeProfit: string } | null) => void
   beginProtectionEdit: (positionId: string, draft?: { stopLoss: string; takeProfit: string }) => void
   updateEditDraft: (patch: Partial<{ stopLoss: string; takeProfit: string }>) => void
@@ -340,13 +343,14 @@ export const useTerminalBook = create<TerminalBook>((set, get) => {
     marks: seedMarks(),
     snapshot: emptySnapshot(),
     selectedPositionId: null,
+    selectedOrderId: null,
     editingPositionId: null,
     editDraft: null,
     protectionDraft: null,
     notice: null,
 
     init: async (accountId) => {
-      set({ accountId, loadState: 'loading', loadError: null, account: null, asOf: 0, positions: [], history: [], pending: [], closing: {}, cancelling: {}, snapshot: emptySnapshot(), selectedPositionId: null, editingPositionId: null, editDraft: null, protectionDraft: null, notice: null })
+      set({ accountId, loadState: 'loading', loadError: null, account: null, asOf: 0, positions: [], history: [], pending: [], closing: {}, cancelling: {}, snapshot: emptySnapshot(), selectedPositionId: null, selectedOrderId: null, editingPositionId: null, editDraft: null, protectionDraft: null, notice: null })
       const { ok, body } = await call(`/api/trading/account?accountId=${encodeURIComponent(accountId)}`)
       if (get().accountId !== accountId) return
       if (!ok || !body.book) {
@@ -525,7 +529,16 @@ export const useTerminalBook = create<TerminalBook>((set, get) => {
     selectPosition: (id) => {
       const state = get()
       const exists = id != null && state.positions.some((position) => position.id === id)
-      set({ selectedPositionId: exists ? id : null })
+      // Package 5 invariant: selecting a position clears selected order.
+      set({ selectedPositionId: exists ? id : null, ...(exists ? { selectedOrderId: null } : {}) })
+    },
+
+    selectOrder: (id) => {
+      const state = get()
+      const exists = id != null && state.pending.some((order) => order.id === id)
+      // Package 5 invariant: selecting an order clears selected position.
+      set({ selectedOrderId: exists ? id : null, ...(exists ? { selectedPositionId: null, editingPositionId: null } : {}) })
+      // selectOrder(null) must not touch draft.
     },
 
     setProtectionDraft: (protectionDraft) => set({ protectionDraft }),

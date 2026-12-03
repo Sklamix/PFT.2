@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { requireTrader } from '@/lib/trader/auth'
-import { saveUserPreferences, validatePreferences } from '@/lib/settings/preferences'
+import { getUserPreferences, saveUserPreferences, validatePreferences } from '@/lib/settings/preferences'
 import { recordActivity } from '@/lib/admin/activity'
 import { TIMEZONE_COOKIE } from '@/lib/mobile/copy'
 

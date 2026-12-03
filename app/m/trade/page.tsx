@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 
 import { GroupOperationsSheet } from '@/components/mobile/GroupOperationsSheet'
@@ -26,6 +27,7 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: s
 }
 
 export default function MobileTradePage() {
+  const router = useRouter()
   const { positions, pending, metrics } = useMobileBook()
   const { state: connectionState } = useMobileConnection()
   const readOnly = connectionState === 'OFFLINE'
@@ -154,12 +156,17 @@ export default function MobileTradePage() {
           <div className="space-y-2">
             {pending.map((order) => (
               <div key={order.id} className="flex min-h-16 items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3">
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 text-left"
+                  onClick={() => router.push(`/m/chart/${encodeURIComponent(order.symbol)}?orderId=${order.id}&intent=modify`)}
+                  aria-label={`Modify ${order.symbol}`}
+                >
                   <p className="font-semibold">{order.symbol}</p>
                   <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
                     {order.side} · {order.type} · {formatPrice(order.symbol, order.limitPrice)}
                   </p>
-                </div>
+                </button>
                 <button
                   type="button"
                   disabled={readOnly || Boolean(cancelling[order.id])}

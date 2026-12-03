@@ -121,6 +121,7 @@ function buildChartLevels(
   positions: Position[],
   selectedPositionId: string | null,
   protectionDraft: { positionId: string; stopLoss: string; takeProfit: string } | null,
+  selectedOrderId: string | null = null,
 ) {
   const levels: ChartLevel[] = []
 
@@ -128,16 +129,19 @@ function buildChartLevels(
     if (order.symbol !== symbol) continue
     const side = order.side
     const base = `pending:${order.id}`
+    const orderMuted = selectedOrderId !== order.id
     const limitLabel = `${side} ${order.type === 'LIMIT' ? 'LIMIT' : 'STOP-LIMIT'}`
     if (order.type === 'LIMIT') {
       levels.push({
         key: `${base}:limit`,
         kind: 'limit',
         price: order.limitPrice,
-        color: side === 'SELL' ? LEVEL_HEX.limitSell : LEVEL_HEX.limitBuy,
-        dashed: true,
+        color: orderMuted ? MUTED_LEVEL : (side === 'SELL' ? LEVEL_HEX.limitSell : LEVEL_HEX.limitBuy),
+        dashed: orderMuted,
         label: limitLabel,
         order,
+        muted: orderMuted,
+        interactive: !orderMuted,
       })
       continue
     }
@@ -147,10 +151,12 @@ function buildChartLevels(
         key: `${base}:stop`,
         kind: 'stop',
         price: order.stopPrice ?? order.limitPrice,
-        color: PENDING_STOP_COLOR,
-        dashed: true,
+        color: orderMuted ? MUTED_LEVEL : PENDING_STOP_COLOR,
+        dashed: orderMuted,
         label: `${side} STOP`,
         order,
+        muted: orderMuted,
+        interactive: !orderMuted,
       })
       continue
     }
@@ -160,20 +166,24 @@ function buildChartLevels(
         key: `${base}:stop`,
         kind: 'stop',
         price: order.stopPrice ?? order.limitPrice,
-        color: PENDING_STOP_COLOR,
-        dashed: true,
+        color: orderMuted ? MUTED_LEVEL : PENDING_STOP_COLOR,
+        dashed: orderMuted,
         label: `${side} STOP-LIMIT · trigger`,
         order,
+        muted: orderMuted,
+        interactive: !orderMuted,
       })
     }
     levels.push({
       key: `${base}:limit`,
       kind: 'limit',
       price: order.limitPrice,
-      color: side === 'SELL' ? LEVEL_HEX.limitSell : LEVEL_HEX.limitBuy,
-      dashed: true,
+      color: orderMuted ? MUTED_LEVEL : (side === 'SELL' ? LEVEL_HEX.limitSell : LEVEL_HEX.limitBuy),
+      dashed: orderMuted,
       label: `${side} ${order.triggeredAt ? 'LIMIT' : 'STOP-LIMIT'} · limit`,
       order,
+      muted: orderMuted,
+      interactive: !orderMuted,
     })
   }
 
@@ -638,6 +648,7 @@ export function TradingChart({
   const modifyPending = useTerminalBook((state) => state.modifyPending)
   const updateProtection = useTerminalBook((state) => state.updateProtection)
   const selectedPositionId = useTerminalBook((state) => state.selectedPositionId)
+  const selectedOrderId = useTerminalBook((state) => state.selectedOrderId)
   const selectPosition = useTerminalBook((state) => state.selectPosition)
   const beginProtectionEdit = useTerminalBook((state) => state.beginProtectionEdit)
   const endProtectionEdit = useTerminalBook((state) => state.endProtectionEdit)
@@ -725,8 +736,9 @@ export function TradingChart({
   const setTicketField = useOrderTicketStore((state) => state.setField)
   const levels = useMemo(
     () => [
-      ...buildChartLevels(selectedSymbol, pendingOrders, openPositions, selectedPositionId, protectionDraft),
-      ...draftLevelsForMode(previewMode, {
+      ...buildChartLevels(selectedSymbol, pendingOrders, openPositions, selectedPositionId, protectionDraft, selectedOrderId),
+      // Package 5: draft preview hidden while a position/order is selected.
+      ...((selectedPositionId || selectedOrderId) ? [] : draftLevelsForMode(previewMode, {
         symbol: selectedSymbol,
         draftSymbol: ticketOrderType === 'market' ? selectedSymbol : ticketSymbol,
         orderType: ticketOrderType,
@@ -738,7 +750,7 @@ export function TradingChart({
         takeProfit: ticketTakeProfit,
         entry: ticketOrderType === 'market' ? (ticketSide === 'BUY' ? ask : bid) : Number(ticketLimitPrice),
         lots: Number(ticketLots) || 0,
-      }),
+      })),
     ],
     [
       selectedSymbol,
@@ -1203,6 +1215,11 @@ export function TradingChart({
   })
 
   function selectLevel(level: ChartLevel) {
+    // Package 5: pending orders are selectable; selection is XOR with positions.
+    if (level.order) {
+      useTerminalBook.getState().selectOrder(level.order.id)
+      return
+    }
     // A click on any line of an open position opens the SL/TP editor immediately.
     if (level.position) beginProtectionEdit(level.position.id)
     else selectPosition(null)

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { AppTabBar } from '@/components/mobile/AppTabBar'
 import { InstallPrompt } from '@/components/mobile/InstallPrompt'
 import { OrderSheet } from '@/components/mobile/OrderSheet'
+import { exitApp } from '@/lib/mobile/pftShell'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { useConnection, type ConnectionState } from '@/lib/mobile/useConnection'
 import { useMobileToast } from '@/lib/mobile/useMobileToast'
@@ -59,10 +60,12 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
     activeAccountId: null,
     retry: () => undefined,
   })
-  const [exitOpen, setExitOpen] = useState(false)
   const toast = useMobileToast((state) => state.message)
+  const showToast = useMobileToast((state) => state.show)
   const connection = useConnection()
   const pathRef = useRef(pathname)
+  // Package 4: double-Back-to-exit window (2s).
+  const lastBackRef = useRef(0)
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
@@ -133,16 +136,24 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
     }
   }, [attempt, init, pathname, retry, router])
 
-  // Android back at the root shows our own dialog instead of leaving the WebView.
+  // Package 4: Android back at root. First Back -> toast (no exit); second within
+  // 2s -> native exit. Back on other screens -> normal navigation back.
   useEffect(() => {
     const onPop = () => {
-      if (pathRef.current !== '/m') return
+      if (pathRef.current !== '/m') return // default navigation back
+      // stay on /m; require a second Back to exit
       window.history.pushState({}, '', '/m')
-      setExitOpen(true)
+      const now = Date.now()
+      if (now - lastBackRef.current < 2000) {
+        void exitApp()
+        return
+      }
+      lastBackRef.current = now
+      showToast('Повторіть дію, якщо бажаєте вийти')
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  }, [showToast])
 
   // The login screen owns the whole viewport: no session check, no tab bar.
   if (pathname === '/m/login') {
@@ -203,33 +214,7 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
             {toast}
           </div>
         )}
-        {exitOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02040a]/60 px-6">
-            <div role="dialog" aria-modal="true" aria-labelledby="mobile-exit-title" className="w-full max-w-sm rounded-[20px] border border-border bg-card p-5">
-              <h2 id="mobile-exit-title" className="text-base font-semibold">{MOBILE_COPY.guard.exitTitle}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{MOBILE_COPY.guard.exitBody}</p>
-              <div className="mt-5 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setExitOpen(false)}
-                  className="min-h-12 flex-1 rounded-[10px] border border-border text-sm"
-                >
-                  {MOBILE_COPY.guard.cancel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExitOpen(false)
-                    window.close()
-                  }}
-                  className="min-h-12 flex-1 rounded-[10px] bg-primary text-sm font-medium text-background"
-                >
-                  {MOBILE_COPY.guard.exit}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        
       </div>
       </MobileConnectionContext.Provider>
     </MobileSessionContext.Provider>

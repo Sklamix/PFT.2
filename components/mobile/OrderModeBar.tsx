@@ -5,6 +5,7 @@ import { useMarketData } from '@/hooks/useMarketData'
 import { getSymbol } from '@/lib/constants/symbols'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { useOrderMode, type OrderMode } from '@/lib/mobile/useOrderMode'
+import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 import { defaultPendingPrices, useOrderTicketStore } from '@/lib/stores/useOrderTicketStore'
 
 const MODES: Array<{ id: Exclude<OrderMode, 'none'>; label: string }> = [
@@ -53,7 +54,7 @@ export function OrderModeBar({ timeframe, symbol }: { timeframe: string; symbol:
             key={item.id}
             type="button"
             aria-pressed={mode === item.id}
-            onClick={() => choose(item.id)}
+            onClick={() => void choose(item.id)}
           >
             {item.label}
           </button>

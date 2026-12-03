@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import { useMobileConnection } from '@/components/mobile/MobileGuard'
 import { ProtectionSheet } from '@/components/mobile/ProtectionSheet'
 import { QuoteHeader } from '@/components/mobile/QuoteHeader'
-import { TradeButtons } from '@/components/mobile/TradeButtons'
+import { OrderTicketSheet } from '@/components/mobile/OrderTicketSheet'
 import { TradingChart } from '@/components/terminal/TradingChart'
 import { useMarketData } from '@/hooks/useMarketData'
 import { LAST_SYMBOL_KEY } from '@/lib/mobile/copy'
@@ -23,6 +23,7 @@ export function ChartScreen({ symbol }: { symbol: string }) {
   const { bid, ask, priceChangePercent24h } = useMarketData()
   const params = useSearchParams()
   const positionId = params.get('positionId')
+  const orderId = params.get('orderId')
   const intent = params.get('intent')
   const setSelectedSymbol = useTradingStore((state) => state.setSelectedSymbol)
   const mode = useOrderMode((state) => state.mode)
@@ -59,6 +60,15 @@ export function ChartScreen({ symbol }: { symbol: string }) {
         if (!disposed) setProtectionOpen(false)
         return
       }
+      // Package 5.2: intent=modify&orderId=... selects pending + opens ticket.
+      if (intent === 'modify' && orderId) {
+        const pending = useTerminalBook.getState().pending.find((o) => o.id === orderId)
+        if (pending) {
+          useTerminalBook.getState().selectOrder(orderId)
+          useOrderMode.getState().setMode('limit')
+        }
+        return
+      }
       if (intent !== 'modify' || !positionId) return
 
       const position = useTerminalBook.getState().positions.find((item) => item.id === positionId)
@@ -85,7 +95,7 @@ export function ChartScreen({ symbol }: { symbol: string }) {
     }
     void applyIntent()
     return () => { disposed = true }
-  }, [endProtectionEdit, intent, positionId, resetDraft, selectPosition, beginProtectionEdit, showToast, symbol])
+  }, [endProtectionEdit, intent, positionId, orderId, resetDraft, selectPosition, beginProtectionEdit, showToast, symbol])
 
   // A tap on empty chart space clears only the new-order draft levels.
   const clearPreview = useCallback(() => {
@@ -120,7 +130,8 @@ export function ChartScreen({ symbol }: { symbol: string }) {
       <div className="flex min-h-0 flex-1 flex-col border-t border-[#223052]/60">
         <TradingChart compact showToolbar={false} previewMode={mode} onEmptyPlotPointerDown={clearPreview} />
       </div>
-      <TradeButtons symbol={symbol} status={state} />
+      {/* Package 2.0: TradeButtons removed; slides-up order ticket instead. */}
+      <OrderTicketSheet symbol={symbol} />
       <ProtectionSheet open={protectionOpen} symbol={symbol} onOpenChange={setProtectionOpen} />
     </div>
   )

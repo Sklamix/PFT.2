@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
 import { hapticImpact } from '@/lib/mobile/haptics'
 import { useMobileToast } from '@/lib/mobile/useMobileToast'
+import { useOrderMode } from '@/lib/mobile/useOrderMode'
 import { useOrderSheet, type OrderIntent } from '@/lib/mobile/useOrderSheet'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 
