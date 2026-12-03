@@ -52,18 +52,22 @@ const APP_STASH = path.join(ROOT, 'app-stashed-for-apk-build');
 const KEEP_APP_ENTRIES = new Set(['m', 'layout.tsx', 'not-found.tsx', 'globals.css', 'manifest.ts']);
 
 function main() {
-  // Swap configs: disable the main site config, install the APK config so that
-  // `next build` picks it up (Next.js auto-discovers `next.config.ts`).
-  fs.renameSync(MAIN_CONFIG, BACKUP_CONFIG);
-  fs.copyFileSync(APK_CONFIG, TEMP_CONFIG);
-
-  // Stash `app/api` outside `app/` so it isn't collected for static export.
-  const apiStashed = stashApiDir();
-  // Stash non-mobile app entries so only `/m` is exported.
-  const appStashed = stashNonMobileApp();
-  patchTsconfigForApiStash();
-
+  let apiStashed = false;
+  let appStashed = false;
+  // Every mutation happens inside try/finally so a failure at ANY step still
+  // restores next.config, app/api, app/* and tsconfig to their original state.
   try {
+    // Swap configs: disable the main site config, install the APK config so that
+    // `next build` picks it up (Next.js auto-discovers `next.config.ts`).
+    fs.renameSync(MAIN_CONFIG, BACKUP_CONFIG);
+    fs.copyFileSync(APK_CONFIG, TEMP_CONFIG);
+
+    // Stash `app/api` outside `app/` so it isn't collected for static export.
+    apiStashed = stashApiDir();
+    // Stash non-mobile app entries so only `/m` is exported.
+    appStashed = stashNonMobileApp();
+    patchTsconfigForApiStash();
+
     console.log('[build-apk-web] Building mobile UI with APK config...');
     execSync('npx next build --webpack', { stdio: 'inherit', cwd: ROOT });
   } finally {

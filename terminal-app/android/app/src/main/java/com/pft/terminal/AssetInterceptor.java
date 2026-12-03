@@ -82,26 +82,29 @@ public class AssetInterceptor extends BridgeWebViewClient {
         if (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
         String noSlash = p.startsWith("/") ? p.substring(1) : p;
 
+        // `cap sync` always writes the current web bundle into assets/public.
+        // Prefer it so a rebuilt APK never serves a stale hand-copied `assets/www`
+        // tree. `www` is kept only as a fallback for older Capacitor layouts.
         if (noSlash.isEmpty()) {
-            candidates.add("www/index.html");
-            candidates.add("www/m.html");
-            candidates.add("www/m/index.html");
             candidates.add("public/index.html");
             candidates.add("public/m.html");
             candidates.add("public/m/index.html");
+            candidates.add("www/index.html");
+            candidates.add("www/m.html");
+            candidates.add("www/m/index.html");
             return candidates;
         }
 
         // 1. exact file (e.g. _next/static/..., icons/..., m.txt, manifest)
-        candidates.add("www/" + noSlash);
-        // 2. trailing-slash directory index
-        candidates.add("www/" + noSlash + "/index.html");
-        // 3. Next.js `trailingSlash:false` emits `<route>.html`
-        candidates.add("www/" + noSlash + ".html");
-        // Fallbacks: Capacitor also syncs assets into `public`.
         candidates.add("public/" + noSlash);
+        // 2. trailing-slash directory index
         candidates.add("public/" + noSlash + "/index.html");
+        // 3. Next.js `trailingSlash:false` emits `<route>.html`
         candidates.add("public/" + noSlash + ".html");
+        // Fallback for legacy hand-copied assets.
+        candidates.add("www/" + noSlash);
+        candidates.add("www/" + noSlash + "/index.html");
+        candidates.add("www/" + noSlash + ".html");
         return candidates;
     }
 

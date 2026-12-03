@@ -1379,6 +1379,11 @@
     "version": "2.0.0",
     "mime": "application/octet-stream"
   },
+  "m/offline.html": {
+    "file": "offline.html",
+    "version": "2.0.0",
+    "mime": "text/html"
+  },
   "m/trade/__next.m/trade/__PAGE__.txt": {
     "file": "__PAGE__.txt",
     "version": "2.0.0",
@@ -1418,6 +1423,11 @@
     "file": "__next._tree.txt",
     "version": "2.0.0",
     "mime": "application/octet-stream"
+  },
+  "m-sw.js": {
+    "file": "m-sw.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
   },
   "m.html": {
     "file": "m.html",
@@ -1469,198 +1479,208 @@
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/179.51ea90e16fe095b1.js": {
-    "file": "179.51ea90e16fe095b1.js",
+  "_next/static/6gWY4VscLkw_aKrioEbLQ/_buildManifest.js": {
+    "file": "_buildManifest.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/272.d890d737acf9c995.js": {
-    "file": "272.d890d737acf9c995.js",
+  "_next/static/6gWY4VscLkw_aKrioEbLQ/_ssgManifest.js": {
+    "file": "_ssgManifest.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/35e061f0-13dc894bff771776.js": {
-    "file": "35e061f0-13dc894bff771776.js",
+  "_next/static/chunks/0b31757a-390b530355f66d90.js": {
+    "file": "0b31757a-390b530355f66d90.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/472d1c28-9d3656b46157adfe.js": {
-    "file": "472d1c28-9d3656b46157adfe.js",
+  "_next/static/chunks/531.0e29a06b61ed1462.js": {
+    "file": "531.0e29a06b61ed1462.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/534-a405f1466397e894.js": {
-    "file": "534-a405f1466397e894.js",
+  "_next/static/chunks/565.14f1ce428eb41a80.js": {
+    "file": "565.14f1ce428eb41a80.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/597.9acf9f75c0e7ac4c.js": {
-    "file": "597.9acf9f75c0e7ac4c.js",
+  "_next/static/chunks/586-3e1afa856b06bf98.js": {
+    "file": "586-3e1afa856b06bf98.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/661-6487fb9e4bcd5def.js": {
-    "file": "661-6487fb9e4bcd5def.js",
+  "_next/static/chunks/64987055-1801aa4d5e06bb40.js": {
+    "file": "64987055-1801aa4d5e06bb40.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/672-7a4c4daadc96cb53.js": {
-    "file": "672-7a4c4daadc96cb53.js",
+  "_next/static/chunks/702-3dee04bed5a9c56f.js": {
+    "file": "702-3dee04bed5a9c56f.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/738-889d2bc7dffe1646.js": {
-    "file": "738-889d2bc7dffe1646.js",
+  "_next/static/chunks/72.1ca044c52cfacdb7.js": {
+    "file": "72.1ca044c52cfacdb7.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/770-38b24bc7e24ad311.js": {
-    "file": "770-38b24bc7e24ad311.js",
+  "_next/static/chunks/727-3c0e39e58d17403e.js": {
+    "file": "727-3c0e39e58d17403e.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/834-c026539fb97b262b.js": {
-    "file": "834-c026539fb97b262b.js",
+  "_next/static/chunks/782-6e4e218729aab4b3.js": {
+    "file": "782-6e4e218729aab4b3.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/876-cd3d1edd9dc71462.js": {
-    "file": "876-cd3d1edd9dc71462.js",
+  "_next/static/chunks/801-171eb42ec2e6226f.js": {
+    "file": "801-171eb42ec2e6226f.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/8a94f1bf.207acfbaa668e82e.js": {
-    "file": "8a94f1bf.207acfbaa668e82e.js",
+  "_next/static/chunks/814-3a8f3eab712000c4.js": {
+    "file": "814-3a8f3eab712000c4.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/923-bff80bd44c068763.js": {
-    "file": "923-bff80bd44c068763.js",
+  "_next/static/chunks/834-bbd1d57f20204c8c.js": {
+    "file": "834-bbd1d57f20204c8c.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/94-f74de261346bdc65.js": {
-    "file": "94-f74de261346bdc65.js",
+  "_next/static/chunks/844-8be208f6cb55d91a.js": {
+    "file": "844-8be208f6cb55d91a.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/943-569f17844862a728.js": {
-    "file": "943-569f17844862a728.js",
+  "_next/static/chunks/895-5f92f24b8f0e11d2.js": {
+    "file": "895-5f92f24b8f0e11d2.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/layout-ef14de75e6eb63ef.js": {
-    "file": "layout-ef14de75e6eb63ef.js",
+  "_next/static/chunks/978-294b46c2a49184c7.js": {
+    "file": "978-294b46c2a49184c7.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/chart/page-83699454fdb30d65.js": {
-    "file": "page-83699454fdb30d65.js",
+  "_next/static/chunks/aa4ad66c.313866a4cbefa6b2.js": {
+    "file": "aa4ad66c.313866a4cbefa6b2.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/chart/[symbol]/page-658a13422523dc59.js": {
-    "file": "page-658a13422523dc59.js",
+  "_next/static/chunks/app/layout-0abed02a8f70b830.js": {
+    "file": "layout-0abed02a8f70b830.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/error-e8f0dffed921c783.js": {
-    "file": "error-e8f0dffed921c783.js",
+  "_next/static/chunks/app/m/chart/page-7185bd55c488ab93.js": {
+    "file": "page-7185bd55c488ab93.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/history/page-698ada8b6a7ede4d.js": {
-    "file": "page-698ada8b6a7ede4d.js",
+  "_next/static/chunks/app/m/chart/[symbol]/page-b43bfac56d7705e6.js": {
+    "file": "page-b43bfac56d7705e6.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/layout-2be45792e4fff67b.js": {
-    "file": "layout-2be45792e4fff67b.js",
+  "_next/static/chunks/app/m/error-4da8ecfe0a82b89c.js": {
+    "file": "error-4da8ecfe0a82b89c.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/login/page-c5868a3c448967c7.js": {
-    "file": "page-c5868a3c448967c7.js",
+  "_next/static/chunks/app/m/history/page-4a255f0889a176bd.js": {
+    "file": "page-4a255f0889a176bd.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/more/page-04953b4922f54d55.js": {
-    "file": "page-04953b4922f54d55.js",
+  "_next/static/chunks/app/m/layout-a703b56cb40fc4b2.js": {
+    "file": "layout-a703b56cb40fc4b2.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/page-c6bdb5b2e624efb4.js": {
-    "file": "page-c6bdb5b2e624efb4.js",
+  "_next/static/chunks/app/m/login/page-dee36aa511a367c5.js": {
+    "file": "page-dee36aa511a367c5.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/m/trade/page-66e1525cbf81f71d.js": {
-    "file": "page-66e1525cbf81f71d.js",
+  "_next/static/chunks/app/m/more/page-828243e41ddee718.js": {
+    "file": "page-828243e41ddee718.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/manifest.webmanifest/route-8c532ff8e9c6f932.js": {
-    "file": "route-8c532ff8e9c6f932.js",
+  "_next/static/chunks/app/m/page-acdf2caaa653e54b.js": {
+    "file": "page-acdf2caaa653e54b.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/not-found-2582ee88d97ea576.js": {
-    "file": "not-found-2582ee88d97ea576.js",
+  "_next/static/chunks/app/m/trade/page-942b4ae187e68d7f.js": {
+    "file": "page-942b4ae187e68d7f.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/_global-error/page-8c532ff8e9c6f932.js": {
-    "file": "page-8c532ff8e9c6f932.js",
+  "_next/static/chunks/app/manifest.webmanifest/route-c40e5a3a5e506efa.js": {
+    "file": "route-c40e5a3a5e506efa.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/app/_not-found/page-8c532ff8e9c6f932.js": {
-    "file": "page-8c532ff8e9c6f932.js",
+  "_next/static/chunks/app/not-found-cdcc9956c6c637f7.js": {
+    "file": "not-found-cdcc9956c6c637f7.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/c05aef7f-6ff8e422428699f9.js": {
-    "file": "c05aef7f-6ff8e422428699f9.js",
+  "_next/static/chunks/app/_global-error/page-c40e5a3a5e506efa.js": {
+    "file": "page-c40e5a3a5e506efa.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/d44224ba-4f34de5af5016e31.js": {
-    "file": "d44224ba-4f34de5af5016e31.js",
+  "_next/static/chunks/app/_not-found/page-c40e5a3a5e506efa.js": {
+    "file": "page-c40e5a3a5e506efa.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/framework-f1a3a2c297f37106.js": {
-    "file": "framework-f1a3a2c297f37106.js",
+  "_next/static/chunks/dab9c190-6525a5a1090ccca2.js": {
+    "file": "dab9c190-6525a5a1090ccca2.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/main-95bffa6f0c680ff4.js": {
-    "file": "main-95bffa6f0c680ff4.js",
+  "_next/static/chunks/f8586bdb-021c0e1e8ec9accd.js": {
+    "file": "f8586bdb-021c0e1e8ec9accd.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/main-app-aca6aff39b6959e9.js": {
-    "file": "main-app-aca6aff39b6959e9.js",
+  "_next/static/chunks/framework-02d2bb1a66614fa2.js": {
+    "file": "framework-02d2bb1a66614fa2.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/next/dist/client/components/builtin/app-error-8c532ff8e9c6f932.js": {
-    "file": "app-error-8c532ff8e9c6f932.js",
+  "_next/static/chunks/main-app-167d679b95c0c16d.js": {
+    "file": "main-app-167d679b95c0c16d.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/next/dist/client/components/builtin/forbidden-8c532ff8e9c6f932.js": {
-    "file": "forbidden-8c532ff8e9c6f932.js",
+  "_next/static/chunks/main-e204a7dd0a86679f.js": {
+    "file": "main-e204a7dd0a86679f.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/next/dist/client/components/builtin/global-error-5be732ed9b34b872.js": {
-    "file": "global-error-5be732ed9b34b872.js",
+  "_next/static/chunks/next/dist/client/components/builtin/app-error-c40e5a3a5e506efa.js": {
+    "file": "app-error-c40e5a3a5e506efa.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/next/dist/client/components/builtin/unauthorized-8c532ff8e9c6f932.js": {
-    "file": "unauthorized-8c532ff8e9c6f932.js",
+  "_next/static/chunks/next/dist/client/components/builtin/forbidden-c40e5a3a5e506efa.js": {
+    "file": "forbidden-c40e5a3a5e506efa.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/next/dist/client/components/builtin/global-error-e5d6468bdf78b4d4.js": {
+    "file": "global-error-e5d6468bdf78b4d4.js",
+    "version": "2.0.0",
+    "mime": "application/javascript"
+  },
+  "_next/static/chunks/next/dist/client/components/builtin/unauthorized-c40e5a3a5e506efa.js": {
+    "file": "unauthorized-c40e5a3a5e506efa.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
@@ -1669,8 +1689,8 @@
     "version": "2.0.0",
     "mime": "application/javascript"
   },
-  "_next/static/chunks/webpack-5411a8c634b13cbd.js": {
-    "file": "webpack-5411a8c634b13cbd.js",
+  "_next/static/chunks/webpack-6ce0aedb3b0da7fb.js": {
+    "file": "webpack-6ce0aedb3b0da7fb.js",
     "version": "2.0.0",
     "mime": "application/javascript"
   },
@@ -1679,13 +1699,13 @@
     "version": "2.0.0",
     "mime": "text/css"
   },
-  "_next/static/css/94e414dbb2eef327.css": {
-    "file": "94e414dbb2eef327.css",
+  "_next/static/css/1f9f8bc130207177.css": {
+    "file": "1f9f8bc130207177.css",
     "version": "2.0.0",
     "mime": "text/css"
   },
-  "_next/static/css/e06337ae0580772d.css": {
-    "file": "e06337ae0580772d.css",
+  "_next/static/css/94e414dbb2eef327.css": {
+    "file": "94e414dbb2eef327.css",
     "version": "2.0.0",
     "mime": "text/css"
   },
@@ -1743,16 +1763,6 @@
     "file": "f639721981034f88-s.woff2",
     "version": "2.0.0",
     "mime": "font/woff2"
-  },
-  "_next/static/zDVwCiqGFDkCH_40ZergU/_buildManifest.js": {
-    "file": "_buildManifest.js",
-    "version": "2.0.0",
-    "mime": "application/javascript"
-  },
-  "_next/static/zDVwCiqGFDkCH_40ZergU/_ssgManifest.js": {
-    "file": "_ssgManifest.js",
-    "version": "2.0.0",
-    "mime": "application/javascript"
   },
   "_not-found/__next._full.txt": {
     "file": "__next._full.txt",
