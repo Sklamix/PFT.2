@@ -7,6 +7,7 @@ import { LEVEL_HEX } from '@/lib/terminal/level-tone'
 import { applyTick, parseTimeframe, TIMEFRAMES, type Candle } from '@/lib/terminal/candles'
 import { useTradingStore } from '@/lib/stores/useTradingStore'
 import { hapticImpact } from '@/lib/mobile/haptics'
+import { resolveLimitOrder } from '@/lib/mobile/orderSide'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 import { useTimezoneStore } from '@/lib/stores/useTimezoneStore'
 import { loadStoredTimeframes, useTimeframeStore } from '@/lib/stores/useTimeframeStore'
@@ -1098,6 +1099,16 @@ export function TradingChart({
       }
     }
 
+    // Package 3: limit self-resolves side + can never cross the market.
+    if (level.draftField === 'limitPrice' && !level.position && !level.order) {
+      const live = useTradingStore.getState()
+      const ticket = useOrderTicketStore.getState()
+      if (ticket.orderType === 'pending' && (ticket.pendingType === 'LIMIT' || ticket.pendingType === 'STOP_LIMIT')) {
+        const resolved = resolveLimitOrder(price, live.bid, live.ask, step)
+        price = resolved.price
+      }
+    }
+
     return roundToTick(price, meta.priceDecimals)
   }
 
@@ -1312,6 +1323,18 @@ export function TradingChart({
   async function commitLevel(level: ChartLevel, price: number) {
     if (level.draftField) {
       setTicketField(level.draftField, price.toFixed(getSymbol(selectedSymbol).priceDecimals))
+      // Package 3: when a limit self-resolves side, sync side + re-seed SL/TP.
+      if (level.draftField === 'limitPrice' && !level.order && !level.position) {
+        const ticket = useOrderTicketStore.getState()
+        const live = useTradingStore.getState()
+        if (ticket.orderType === 'pending' && (ticket.pendingType === 'LIMIT' || ticket.pendingType === 'STOP_LIMIT')) {
+          const step = 10 ** -getSymbol(selectedSymbol).priceDecimals
+          const resolved = resolveLimitOrder(price, live.bid, live.ask, step)
+          if (resolved.side !== ticket.side) {
+            useOrderTicketStore.getState().applyLimitSide(resolved.side, selectedSymbol, resolved.price, ticket.pendingType)
+          }
+        }
+      }
       hapticImpact('light')
       setLevelNotice({
         tone: 'ok',

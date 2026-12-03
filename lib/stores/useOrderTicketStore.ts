@@ -35,6 +35,8 @@ type TicketState = {
   setLotsText: (value: string) => void
   setMarginBudget: (value: string) => void
   setAdvancedOrderTypes: (value: boolean) => void
+  /** Package 3: set side for a limit order; re-seed SL/TP if invalid for the new side. */
+  applyLimitSide: (side: OrderSide, symbol: string, entry: number, type?: PendingTicketType) => void
   openPending: (symbol: string, side: OrderSide, entry: number, type?: PendingTicketType) => void
   /** Clears only the draft prices/type; size, side and symbol are preserved. */
   clearDraft: () => void
@@ -122,6 +124,23 @@ export const useOrderTicketStore = create<TicketState>((set, get) => ({
     } catch {
       // Storage unavailable; the choice still applies for this session.
     }
+  },
+
+  applyLimitSide: (side, symbol, entry, type = 'LIMIT') => {
+    const cur = get()
+    const decimals = getSymbol(symbol).priceDecimals
+    const entryPrice = Number.isFinite(entry) && entry > 0 ? entry : getSymbol(symbol).mockBasePrice
+    const slNum = cur.stopLoss.trim() === '' ? null : Number(cur.stopLoss)
+    const tpNum = cur.takeProfit.trim() === '' ? null : Number(cur.takeProfit)
+    const slOk = slNum != null && Number.isFinite(slNum) && slNum > 0 && (side === 'BUY' ? slNum < entryPrice : slNum > entryPrice)
+    const tpOk = tpNum != null && Number.isFinite(tpNum) && tpNum > 0 && (side === 'BUY' ? tpNum > entryPrice : tpNum < entryPrice)
+    const updates: Partial<TicketState> = { side }
+    if (!slOk || !tpOk) {
+      const defaults = defaultPendingPrices(symbol, side, entryPrice, type)
+      if (!slOk) updates.stopLoss = defaults.stopLoss.toFixed(decimals)
+      if (!tpOk) updates.takeProfit = defaults.takeProfit.toFixed(decimals)
+    }
+    set(updates)
   },
 
   openPending: (symbol, side, entry, type = 'LIMIT') => {
