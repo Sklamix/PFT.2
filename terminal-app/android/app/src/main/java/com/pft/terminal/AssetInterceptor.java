@@ -53,10 +53,12 @@ public class AssetInterceptor extends BridgeWebViewClient {
         if (url.startsWith(ORIGIN + "/") || url.equals(ORIGIN)) {
             String rawPath = url.equals(ORIGIN) ? "/" : url.substring(ORIGIN.length());
             String path = stripQueryAndFragment(rawPath);
-            for (String assetPath : assetCandidates(path)) {
+            boolean rsc = isRscRequest(request, rawPath);
+            for (String assetPath : assetCandidates(path, rsc)) {
                 InputStream data = tryOpen(view, assetPath);
                 if (data != null) {
-                    return new WebResourceResponse(guessMime(assetPath), "UTF-8", data);
+                    String mime = rsc ? "text/x-component" : guessMime(assetPath);
+                    return new WebResourceResponse(mime, "UTF-8", data);
                 }
             }
             // Asset not bundled: fall through to the network.
@@ -73,8 +75,19 @@ public class AssetInterceptor extends BridgeWebViewClient {
         }
     }
 
+    /**
+     * App Router client navigation sends `RSC: 1` with a `_rsc` cache key.
+     * `output: 'export'` stores that variant as `<route>.txt`; serving the HTML
+     * document instead makes the Next client router throw and the app shows its
+     * error boundary (e.g. tapping the Chart tab).
+     */
+    private static boolean isRscRequest(WebResourceRequest request, String rawPath) {
+        String header = request.getRequestHeaders().get("RSC");
+        return "1".equals(header) || rawPath.contains("_rsc=");
+    }
+
     /** Build the ordered list of asset paths to try for a URL path. */
-    private static List<String> assetCandidates(String path) {
+    private static List<String> assetCandidates(String path, boolean rsc) {
         List<String> candidates = new ArrayList<>();
         // Normalize: drop trailing slash; empty → root.
         String p = path;
@@ -95,16 +108,17 @@ public class AssetInterceptor extends BridgeWebViewClient {
             return candidates;
         }
 
+        String suffix = rsc ? ".txt" : ".html";
         // 1. exact file (e.g. _next/static/..., icons/..., m.txt, manifest)
         candidates.add("public/" + noSlash);
         // 2. trailing-slash directory index
         candidates.add("public/" + noSlash + "/index.html");
-        // 3. Next.js `trailingSlash:false` emits `<route>.html`
-        candidates.add("public/" + noSlash + ".html");
+        // 3. `trailingSlash:false` emits `<route>.html` and `<route>.txt` (RSC).
+        candidates.add("public/" + noSlash + suffix);
         // Fallback for legacy hand-copied assets.
         candidates.add("www/" + noSlash);
         candidates.add("www/" + noSlash + "/index.html");
-        candidates.add("www/" + noSlash + ".html");
+        candidates.add("www/" + noSlash + suffix);
         return candidates;
     }
 

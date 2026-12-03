@@ -39,6 +39,20 @@ test('interceptor keeps API on the network and prefers the synced asset root', (
   assert.ok(publicFirst < wwwFallback, 'cap sync writes to public; it must win over stale www')
 })
 
+test('RSC navigation requests receive the static payload, not HTML', () => {
+  const interceptor = read(INTERCEPTOR)
+
+  assert.match(interceptor, /RSC: 1/)
+  assert.match(interceptor, /rawPath\.contains\("_rsc="\)/)
+  assert.match(interceptor, /String suffix = rsc \? "\.txt" : "\.html";/)
+  assert.match(interceptor, /candidates\.add\("public\/" \+ noSlash \+ suffix\)/)
+  assert.match(interceptor, /rsc \? "text\/x-component" : guessMime\(assetPath\)/)
+
+  // The exported RSC payload must actually exist for the default chart route.
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'terminal-app/www/m/chart/EURUSD.txt')))
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'terminal-app/www/m/chart/EURUSD.html')))
+})
+
 test('PWA assets are present in the bundled static export', () => {
   assert.ok(fs.existsSync(path.join(process.cwd(), 'terminal-app/www/m-sw.js')))
   assert.ok(fs.existsSync(path.join(process.cwd(), 'terminal-app/www/m/offline.html')))
