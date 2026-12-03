@@ -15,6 +15,7 @@ __v0_jsx-dev-runtime.ts
 *.keystore
 *.jks
 *.apk
+*.aab
 # The published update artifact must ship with the deploy, otherwise
 # /downloads/pft-terminal.apk 404s and the in-app updater can never install.
 !public/downloads/pft-terminal.apk
