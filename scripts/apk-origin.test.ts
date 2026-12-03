@@ -32,8 +32,8 @@ test('interceptor keeps API on the network and prefers the synced asset root', (
 
   assert.match(interceptor, /if \(url\.startsWith\(ORIGIN \+ "\/api\/"\)\) \{\s*return null;/)
 
-  const publicFirst = interceptor.indexOf('candidates.add("public/" + noSlash);')
-  const wwwFallback = interceptor.indexOf('candidates.add("www/" + noSlash);')
+  const publicFirst = interceptor.indexOf('candidates.add("public/" + decoded);')
+  const wwwFallback = interceptor.indexOf('candidates.add("www/" + decoded);')
   assert.ok(publicFirst > 0, 'public asset root must be a candidate')
   assert.ok(wwwFallback > 0, 'legacy www root may remain as a fallback')
   assert.ok(publicFirst < wwwFallback, 'cap sync writes to public; it must win over stale www')
@@ -51,6 +51,25 @@ test('RSC navigation requests receive the static payload, not HTML', () => {
   // The exported RSC payload must actually exist for the default chart route.
   assert.ok(fs.existsSync(path.join(process.cwd(), 'terminal-app/www/m/chart/EURUSD.txt')))
   assert.ok(fs.existsSync(path.join(process.cwd(), 'terminal-app/www/m/chart/EURUSD.html')))
+})
+
+test('percent-encoded dynamic chunk URLs resolve to exported files', () => {
+  const interceptor = read(INTERCEPTOR)
+  assert.match(interceptor, /URLDecoder\.decode\(value, java\.nio\.charset\.StandardCharsets\.UTF_8\)/)
+  assert.match(interceptor, /if \(!decoded\.equals\(noSlash\)\) candidates\.add\("public\/" \+ noSlash\)/)
+
+  const root = path.join(process.cwd(), 'terminal-app/www')
+  for (const page of ['m.html', 'm/chart.html', 'm/chart/EURUSD.html', 'm/trade.html', 'm/history.html', 'm/more.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8')
+    const refs = [...html.matchAll(/(?:src|href)="(\/_next\/[^"]+)"/g)].map((m) => m[1])
+    for (const ref of refs) {
+      const decoded = decodeURIComponent(ref)
+      assert.ok(
+        fs.existsSync(path.join(root, decoded)),
+        `${page} references ${ref} but decoded asset ${decoded} is missing`,
+      )
+    }
+  }
 })
 
 test('PWA assets are present in the bundled static export', () => {

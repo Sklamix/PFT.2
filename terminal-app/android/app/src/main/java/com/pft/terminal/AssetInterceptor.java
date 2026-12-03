@@ -108,18 +108,31 @@ public class AssetInterceptor extends BridgeWebViewClient {
             return candidates;
         }
 
+        // Next.js emits chunk URLs with percent-encoded dynamic segments, e.g.
+        // `/_next/static/chunks/app/m/chart/%5Bsymbol%5D/page-*.js`, while the
+        // exported file lives in a literal `[symbol]` directory. Try both forms.
+        String decoded = decode(noSlash);
         String suffix = rsc ? ".txt" : ".html";
         // 1. exact file (e.g. _next/static/..., icons/..., m.txt, manifest)
-        candidates.add("public/" + noSlash);
+        candidates.add("public/" + decoded);
+        if (!decoded.equals(noSlash)) candidates.add("public/" + noSlash);
         // 2. trailing-slash directory index
-        candidates.add("public/" + noSlash + "/index.html");
+        candidates.add("public/" + decoded + "/index.html");
         // 3. `trailingSlash:false` emits `<route>.html` and `<route>.txt` (RSC).
-        candidates.add("public/" + noSlash + suffix);
+        candidates.add("public/" + decoded + suffix);
+        if (!decoded.equals(noSlash)) candidates.add("public/" + noSlash + suffix);
         // Fallback for legacy hand-copied assets.
-        candidates.add("www/" + noSlash);
-        candidates.add("www/" + noSlash + "/index.html");
-        candidates.add("www/" + noSlash + suffix);
+        candidates.add("www/" + decoded);
+        if (!decoded.equals(noSlash)) candidates.add("www/" + noSlash);
+        candidates.add("www/" + decoded + "/index.html");
+        candidates.add("www/" + decoded + suffix);
+        if (!decoded.equals(noSlash)) candidates.add("www/" + noSlash + suffix);
         return candidates;
+    }
+
+    /** Decode percent escapes without changing literal '/' separators. */
+    private static String decode(String value) {
+        return java.net.URLDecoder.decode(value, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static String stripQueryAndFragment(String path) {
