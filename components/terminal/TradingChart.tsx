@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { calculatePnlUsd, formatPrice, getSymbol, isTerminalSymbol } from '@/lib/constants/symbols'
 import { formatUsd } from '@/lib/dashboard-data'
 import { LEVEL_HEX } from '@/lib/terminal/level-tone'
@@ -439,6 +439,89 @@ function DrawingShape({ symbol, drawing, timeScale, series, width, height, draft
   )
 }
 
+
+type ChartBadge = { title: string; price: string; detail: string }
+
+type ChartLevelRowProps = {
+  level: ChartLevel
+  y: number
+  labelY: number
+  badge: ChartBadge
+  dragging: boolean
+  compact: boolean
+  onPointerDown: (event: React.PointerEvent<HTMLDivElement>, level: ChartLevel, interactive: boolean) => void
+  onPointerMove?: (event: React.PointerEvent<HTMLDivElement>) => void
+  onPointerUp?: (event: React.PointerEvent<HTMLDivElement>) => void
+  onPointerCancel?: (event: React.PointerEvent<HTMLDivElement>) => void
+  onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, level: ChartLevel, interactive: boolean) => void
+  ariaValueNow?: number
+}
+
+/** Package 1: memoized row; only the dragged row re-renders during a gesture. */
+const ChartLevelRow = memo(function ChartLevelRow({
+  level, y, labelY, badge, dragging, compact, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onKeyDown, ariaValueNow,
+}: ChartLevelRowProps) {
+  const interactive = level.interactive !== false
+  const muted = level.muted === true
+  return (
+    <div
+      data-chart-level
+      role={interactive ? 'slider' : 'button'}
+      tabIndex={0}
+      aria-label={interactive ? `${badge.title} at ${badge.price}. Drag or use arrow keys to modify.` : `Select ${badge.title} position`}
+      aria-valuetext={interactive ? `${badge.price}, ${badge.detail}` : undefined}
+      aria-valuenow={interactive ? ariaValueNow : undefined}
+      aria-valuemin={interactive ? 0 : undefined}
+      aria-valuemax={interactive ? Number.MAX_SAFE_INTEGER : undefined}
+      title={interactive ? 'Drag to modify' : 'Click to select position'}
+      onPointerDown={(event) => onPointerDown(event, level, interactive)}
+      onPointerMove={interactive ? onPointerMove : undefined}
+      onPointerUp={interactive ? onPointerUp : undefined}
+      onPointerCancel={interactive ? onPointerCancel : undefined}
+      onKeyDown={(event) => onKeyDown(event, level, interactive)}
+      className={cn(
+        'pointer-events-auto absolute inset-x-0 top-0 -translate-y-1/2 touch-none select-none outline-none focus-visible:bg-white/5',
+        compact ? 'm-chart-level-hit h-7' : 'h-3',
+        interactive ? 'cursor-ns-resize' : 'cursor-pointer',
+      )}
+      style={{ top: y }}
+      data-dragging={dragging ? 'true' : undefined}
+    >
+      <span
+        className={cn(
+          'absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border bg-[#0b1122]/95 px-2 py-1 font-mono text-[10px] leading-none shadow-[0_4px_18px_rgba(0,0,0,0.45)]',
+          level.kind === 'entry' && 'rounded-full px-2.5 py-0.5',
+          level.order ? 'left-2' : 'right-2',
+        )}
+        style={{ borderColor: level.color, color: level.color, top: `calc(50% + ${labelY - y}px)` }}
+      >
+        <span className="font-bold uppercase tracking-wide">{badge.title}</span>
+        {badge.price ? (
+          <span className={cn('font-semibold tabular-nums', muted ? 'text-muted-foreground' : 'text-foreground')}>
+            {badge.price}
+          </span>
+        ) : null}
+        {badge.detail ? (
+          <span className={cn('hidden tabular-nums sm:inline', level.kind === 'sl' ? 'text-danger' : level.kind === 'tp' ? 'text-primary' : 'text-muted-foreground')}>
+            {badge.detail}
+          </span>
+        ) : null}
+      </span>
+    </div>
+  )
+}, (prev, next) => {
+  return (
+    prev.level === next.level &&
+    prev.y === next.y &&
+    prev.labelY === next.labelY &&
+    prev.dragging === next.dragging &&
+    prev.compact === next.compact &&
+    prev.badge.title === next.badge.title &&
+    prev.badge.price === next.badge.price &&
+    prev.badge.detail === next.badge.detail &&
+    prev.ariaValueNow === next.ariaValueNow
+  )
+})
 function levelBadge(level: ChartLevel, price: number) {
   if (level.kind === 'entry') {
     const symbol = level.position?.symbol ?? level.symbol ?? 'EURUSD'
@@ -731,8 +814,33 @@ export function TradingChart({
   const lastCandleRef = useRef<Candle | null>(null)
   const dragRef = useRef<DragState | null>(null)
   const dragPreviewRef = useRef<{ key: string; price: number } | null>(null)
+  // rAF-batched preview updates (Package 1): latest price in pendingPreviewRef,
+  // applied once per animation frame; dragPreviewRef always current synchronously.
+  const pendingPreviewRef = useRef<{ key: string; price: number } | null>(null)
+  const previewRafRef = useRef<number | null>(null)
 
   function setDragPreview(value: { key: string; price: number } | null) {
+    dragPreviewRef.current = value
+    setDragPreviewState(value)
+  }
+
+  /** Package 1: write last price synchronously, flush setState once per frame. */
+  function scheduleDragPreview(value: { key: string; price: number } | null) {
+    dragPreviewRef.current = value
+    pendingPreviewRef.current = value
+    if (previewRafRef.current != null) cancelAnimationFrame(previewRafRef.current)
+    previewRafRef.current = requestAnimationFrame(() => {
+      previewRafRef.current = null
+      setDragPreviewState(pendingPreviewRef.current)
+    })
+  }
+
+  // Cancel any in-flight rAF on unmount.
+  useEffect(() => () => { if (previewRafRef.current != null) cancelAnimationFrame(previewRafRef.current) }, [])
+
+  function setDragPreviewNow(value: { key: string; price: number } | null) {
+    if (previewRafRef.current != null) { cancelAnimationFrame(previewRafRef.current); previewRafRef.current = null }
+    pendingPreviewRef.current = null
     dragPreviewRef.current = value
     setDragPreviewState(value)
   }
@@ -892,7 +1000,7 @@ export function TradingChart({
       if (existing) existing.applyOptions(options)
       else priceLinesRef.current.set(level.key, series.candle.createPriceLine(options))
     }
-    setOverlayRevision((value) => value + 1)
+    // Lines update imperatively via applyOptions(); no extra re-render needed (Package 1).
   }, [levels, dragPreview, chartReady, timeframe, selectedSymbol])
 
   const renderedLevels = useMemo(() => {
@@ -1142,7 +1250,7 @@ export function TradingChart({
     const raw = series.candle.coordinateToPrice(event.clientY - node.getBoundingClientRect().top)
     if (raw == null) return
     if (Math.abs(event.clientY - drag.startY) >= 3) drag.moved = true
-    setDragPreview({ key: drag.level.key, price: clampDragPrice(drag.level, raw) })
+    scheduleDragPreview({ key: drag.level.key, price: clampDragPrice(drag.level, raw) })
   }
 
   function endDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -1410,69 +1518,29 @@ export function TradingChart({
           />
         ) : null}
         <div className="pointer-events-none absolute inset-0 z-10">
-          {renderedLevels.map(({ level, price, y, labelY, badge }) => {
-            const interactive = level.interactive !== false
-            const muted = level.muted === true
-            return (
-              <div
+          {renderedLevels.map(({ level, price, y, labelY, badge }) => (
+              <ChartLevelRow
                 key={level.key}
-                data-chart-level
-                role={interactive ? 'slider' : 'button'}
-                tabIndex={0}
-                aria-label={
-                  interactive
-                    ? `${badge.title} at ${badge.price}. Drag or use arrow keys to modify.`
-                    : `Select ${badge.title} position`
-                }
-                aria-valuetext={interactive ? `${badge.price}, ${badge.detail}` : undefined}
-                aria-valuenow={interactive ? price : undefined}
-                aria-valuemin={interactive ? 0 : undefined}
-                aria-valuemax={interactive ? Number.MAX_SAFE_INTEGER : undefined}
-                title={interactive ? 'Drag to modify' : 'Click to select position'}
-                onPointerDown={(event) => (interactive ? startDrag(event, level) : selectLevel(level))}
-                onPointerMove={interactive ? moveDrag : undefined}
-                onPointerUp={interactive ? endDrag : undefined}
-                onPointerCancel={interactive ? cancelDrag : undefined}
-                onKeyDown={(event) => {
+                level={level}
+                y={y}
+                labelY={labelY}
+                badge={badge}
+                dragging={dragPreview?.key === level.key}
+                compact={compact}
+                ariaValueNow={price}
+                onPointerDown={(event, lvl, interactive) => (interactive ? startDrag(event, lvl) : selectLevel(lvl))}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                onPointerCancel={cancelDrag}
+                onKeyDown={(event, lvl, interactive) => {
                   if (!interactive) {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      selectLevel(level)
-                    }
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectLevel(lvl) }
                     return
                   }
-                  nudgeLevel(event, level)
+                  nudgeLevel(event, lvl)
                 }}
-                className={cn(
-                  'pointer-events-auto absolute inset-x-0 top-0 -translate-y-1/2 touch-none select-none outline-none focus-visible:bg-white/5',
-                  compact ? 'm-chart-level-hit h-7' : 'h-3',
-                  interactive ? 'cursor-ns-resize' : 'cursor-pointer',
-                )}
-                style={{ top: y }}
-              >
-                <span
-                  className={cn(
-                    'absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border bg-[#0b1122]/95 px-2 py-1 font-mono text-[10px] leading-none shadow-[0_4px_18px_rgba(0,0,0,0.45)]',
-                    level.kind === 'entry' && 'rounded-full px-2.5 py-0.5',
-                    level.order ? 'left-2' : 'right-2',
-                  )}
-                  style={{ borderColor: level.color, color: level.color, top: `calc(50% + ${labelY - y}px)` }}
-                >
-                  <span className="font-bold uppercase tracking-wide">{badge.title}</span>
-                  {badge.price ? (
-                    <span className={cn('font-semibold tabular-nums', muted ? 'text-muted-foreground' : 'text-foreground')}>
-                      {badge.price}
-                    </span>
-                  ) : null}
-                  {badge.detail ? (
-                    <span className={cn('hidden tabular-nums sm:inline', level.kind === 'sl' ? 'text-danger' : level.kind === 'tp' ? 'text-primary' : 'text-muted-foreground')}>
-                      {badge.detail}
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-            )
-          })}
+              />
+            ))}
         </div>
         {showToolbar && <ChartDrawingToolbar />}
         {collecting && (
