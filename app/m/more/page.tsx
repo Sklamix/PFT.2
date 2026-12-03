@@ -7,6 +7,7 @@ import { Bell, CalendarDays, LifeBuoy, LogOut, RefreshCw } from 'lucide-react'
 
 import { CredentialsCard } from '@/components/mobile/CredentialsCard'
 import { InstallAppCard } from '@/components/mobile/InstallAppCard'
+import { UpdateCard } from '@/components/mobile/UpdateCard'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useMobileSession } from '@/components/mobile/MobileGuard'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
@@ -73,6 +74,7 @@ export default function MobileMorePage() {
 
       <CredentialsCard account={account} />
       <InstallAppCard />
+      <UpdateCard />
 
       <section className="m-panel p-4">
         <h2 className="m-eyebrow !mb-3">{MOBILE_COPY.more.riskRules}</h2>

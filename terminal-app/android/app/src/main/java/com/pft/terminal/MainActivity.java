@@ -19,6 +19,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Must be registered before super.onCreate() builds the bridge.
+        registerPlugin(PftUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
         if (bridge != null) {
             // BridgeActivity already created the bridge in its load(); replace its

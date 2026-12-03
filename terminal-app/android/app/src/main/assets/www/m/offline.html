@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#02040a" />
+    <title>PFT Terminal — Offline</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #070b16;
+        color: #f4f7ff;
+        font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 360px;
+        padding: 28px 20px;
+        border: 1px solid #223052;
+        border-radius: 18px;
+        background: #0b1122;
+        text-align: center;
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        color: #8fa3c4;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      h1 { margin: 0 0 8px; font-size: 19px; }
+      p { margin: 0 0 20px; color: #8fa3c4; }
+      button {
+        min-height: 44px;
+        width: 100%;
+        border: 0;
+        border-radius: 11px;
+        background: #4388ff;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">PFT Terminal</p>
+      <h1>You are offline</h1>
+      <p>Trading data needs a connection. Reconnect and retry to open the terminal.</p>
+      <button type="button" onclick="location.reload()">Retry</button>
+    </main>
+  </body>
+</html>

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKe
 import { Apple, ChevronDown, Download as DownloadIcon, Smartphone } from 'lucide-react'
 import { trackEvent } from '@/lib/analytics/track'
 
-// Файлу ще немає — він з'явиться, коли зберуть APK. Перемикач має бути в одному місці.
+// Published by terminal-app/rebuild-apk.sh together with terminal-release.json.
 const APK_URL = '/downloads/pft-terminal.apk'
-const APK_AVAILABLE = false
+const APK_AVAILABLE = true
 
 const IOS_STEPS = ['1. Відкрий у Safari', '2. Натисни Share', '3. Add to Home Screen'] as const
 
