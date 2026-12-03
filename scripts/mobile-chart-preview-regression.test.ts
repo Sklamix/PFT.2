@@ -93,3 +93,32 @@ test('regression guards for clearDraft, resetForSymbol and empty-plot tap', () =
   assert.match(chart, /Date\.now\(\) - tap\.at <= 350/)
   assert.match(chart, /Math\.abs\(event\.clientX - tap\.x\) > 6/)
 })
+
+
+test('Package 5: buildChartLevels hides others when an entity is selected', () => {
+  const source = read('components/terminal/TradingChart.tsx')
+  assert.match(source, /selectedOrderId/)
+  assert.match(source, /pending:/)
+  assert.match(source, /position:/)
+  assert.match(source, /\.filter\(/)
+  assert.match(source, /\(selectedPositionId \|\| selectedOrderId\) \? \[\] : draftLevelsForMode/)
+})
+
+test('Package 5: pending is muted (gray + not draggable) without selection', () => {
+  const source = read('components/terminal/TradingChart.tsx')
+  assert.match(source, /orderMuted = selectedOrderId !== order\.id/)
+  assert.match(source, /muted: orderMuted/)
+  assert.match(source, /interactive: !orderMuted/)
+  assert.match(source, /MUTED_LEVEL/)
+  assert.match(source, /selectOrder\(level\.order\.id\)/)
+})
+
+test('Package 4.1/5.1 source checks (pending submit reset + selectOrder cleanup)', () => {
+  const pending = read('lib/mobile/usePendingOrderSubmit.ts')
+  assert.match(pending, /useOrderMode\.getState\(\)\.reset\(\)/)
+  assert.match(pending, /selectPosition\(null\)/)
+  assert.match(pending, /selectOrder\(null\)/)
+  const store = read('lib/stores/useTerminalBook.ts')
+  assert.match(store, /selectedOrderId/)
+  assert.match(store, /selectOrder/)
+})

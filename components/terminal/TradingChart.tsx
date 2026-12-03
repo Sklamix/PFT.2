@@ -241,6 +241,13 @@ function buildChartLevels(
     }
   }
 
+  // Package 5: only the selected entity is shown; draft handled separately.
+  if (selectedPositionId != null || selectedOrderId != null) {
+    const selPos = `position:${selectedPositionId}`
+    const selOrd = `pending:${selectedOrderId}`
+    return levels.filter((l) => l.key.startsWith(selPos + `:`) || l.key.startsWith(selOrd + `:`))
+  }
+
   return levels
 }
 
@@ -850,13 +857,6 @@ export function TradingChart({
 
   // Cancel any in-flight rAF on unmount.
   useEffect(() => () => { if (previewRafRef.current != null) cancelAnimationFrame(previewRafRef.current) }, [])
-
-  function setDragPreviewNow(value: { key: string; price: number } | null) {
-    if (previewRafRef.current != null) { cancelAnimationFrame(previewRafRef.current); previewRafRef.current = null }
-    pendingPreviewRef.current = null
-    dragPreviewRef.current = value
-    setDragPreviewState(value)
-  }
 
   useEffect(() => {
     const node = containerRef.current

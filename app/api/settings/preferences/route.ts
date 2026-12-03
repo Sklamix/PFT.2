@@ -7,6 +7,13 @@ import { TIMEZONE_COOKIE } from '@/lib/mobile/copy'
 
 export const dynamic = 'force-dynamic'
 
+/** Additive read: mobile hydrates `advancedOrderTypes` once after login. PATCH unchanged. */
+export async function GET() {
+  const { session, error } = await requireTrader()
+  if (error) return error
+  return NextResponse.json({ preferences: await getUserPreferences(session.sub) })
+}
+
 export async function PATCH(request: Request) {
   const { session, error } = await requireTrader()
   if (error) return error

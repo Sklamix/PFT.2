@@ -22,7 +22,12 @@ export function OrderModeBar({ timeframe, symbol }: { timeframe: string; symbol:
   const setField = useOrderTicketStore((state) => state.setField)
   const openPending = useOrderTicketStore((state) => state.openPending)
 
-  function choose(next: Exclude<OrderMode, 'none'>) {
+  async function choose(next: Exclude<OrderMode, 'none'>) {
+    // Package 5.1: starting a new order commits/clears any in-progress edit + selection.
+    const book = useTerminalBook.getState()
+    await book.endProtectionEdit({ commit: true })
+    book.selectPosition(null)
+    book.selectOrder(null)
     const firstPick = mode === 'none'
     const switchingType = mode !== 'none' && mode !== next
     setMode(next)

@@ -72,6 +72,11 @@ export function usePendingOrderSubmit(intent: OrderIntent) {
         hapticImpact('light')
         await sync()
         close()
+        // Package 4.1: after a successful Limit, clear draft + mode + selection.
+        useOrderMode.getState().reset()
+        const book = useTerminalBook.getState()
+        book.selectPosition(null)
+        book.selectOrder(null)
         showToast(MOBILE_COPY.order.placed)
         setStatus('idle')
       } catch (caught) {

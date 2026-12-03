@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { MobileSymbolPicker } from '@/components/mobile/MobileSymbolPicker'
 import { calculatePnlUsd, getSymbol, requiredMarginUsd } from '@/lib/constants/symbols'
-import { formatMoney, formatPrice, formatLots } from '@/lib/mobile/format'
+import { formatMoney, formatPrice } from '@/lib/mobile/format'
 import { hapticSelection } from '@/lib/mobile/haptics'
 import { useMarketData } from '@/hooks/useMarketData'
 import { MOBILE_COPY } from '@/lib/mobile/copy'
@@ -43,7 +43,7 @@ function pendingTypeFor(tab: OrderTab): PendingTicketType {
 
 /**
  * Package 2: slides-up order ticket. Collapsed (~90px) <-> expanded.
- * Replaces TradeButtons. No expiration, no comment.
+ * Slides-up ticket. No expiration field, no comment field.
  */
 export function OrderTicketSheet({ symbol }: { symbol: string }) {
   const { bid, ask, priceChangePercent24h: _pc } = useMarketData()

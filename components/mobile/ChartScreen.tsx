@@ -130,7 +130,7 @@ export function ChartScreen({ symbol }: { symbol: string }) {
       <div className="flex min-h-0 flex-1 flex-col border-t border-[#223052]/60">
         <TradingChart compact showToolbar={false} previewMode={mode} onEmptyPlotPointerDown={clearPreview} />
       </div>
-      {/* Package 2.0: TradeButtons removed; slides-up order ticket instead. */}
+      {/* Package 2.0: slides-up order ticket replaces the bottom SELL|BUY bar. */}
       <OrderTicketSheet symbol={symbol} />
       <ProtectionSheet open={protectionOpen} symbol={symbol} onOpenChange={setProtectionOpen} />
     </div>
