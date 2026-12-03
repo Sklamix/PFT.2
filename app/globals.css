@@ -340,9 +340,17 @@
   transform-origin: 50% 50%;
 }
 
-/* Left-gutter scroll craft: decorative only, no layout impact. */
+/* Left-gutter scroll craft: decorative only, no layout impact.
+   Below 2xl the hero container is max-w-7xl (1280px), not 100% - 4rem —
+   using the wrong cap here shrank the 1440px gutter to 32px and hid the ship. */
 .hero-craft-lane {
-  --craft-lane: max(0px, calc((100% - min(100% - 4rem, 1600px)) / 2));
+  --craft-lane: max(0px, calc((100% - min(100% - 4rem, 1280px)) / 2));
+}
+
+@media (min-width: 1536px) {
+  .hero-craft-lane {
+    --craft-lane: max(0px, calc((100% - min(100% - 4rem, 1600px)) / 2));
+  }
 }
 
 .craft-flame {

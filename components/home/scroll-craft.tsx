@@ -17,6 +17,7 @@ const CRAFT_PATH =
 
 export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
   const laneRef = useRef<HTMLDivElement>(null)
+  const clipRef = useRef<HTMLDivElement>(null)
   const craftRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
   const headingRef = useRef(180)
@@ -81,8 +82,16 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
 
+      const rect = section.getBoundingClientRect()
+      // The lane is fixed to the viewport, so it would otherwise hang over the
+      // next section. Clip it to the hero's bottom edge: the road (and the ship
+      // riding it) disappears exactly where the hero ends.
+      const clipBottom = visible ? Math.max(0, window.innerHeight - rect.bottom) : window.innerHeight
+      if (clipRef.current) {
+        clipRef.current.style.clipPath = `inset(0 0 ${clipBottom}px 0)`
+      }
+
       if (visible && laneWidth >= 72 && svg) {
-        const rect = section.getBoundingClientRect()
         const progress = Math.max(0, Math.min(1, -rect.top / Math.max(rect.height, 1)))
         const distance = progress * total
 
@@ -127,38 +136,40 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
     <div
       ref={laneRef}
       aria-hidden="true"
-      className="hero-craft-lane pointer-events-none absolute inset-y-0 left-0 z-[27] hidden transition-opacity duration-300 lg:block"
+      className="hero-craft-lane pointer-events-none fixed inset-y-0 left-0 z-[27] hidden transition-opacity duration-300 lg:block"
       style={{ width: 'var(--craft-lane)', opacity: dimmed ? 0 : 1 }}
     >
-      <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 1000" preserveAspectRatio="none">
-        <path
-          d={CRAFT_PATH}
-          fill="none"
-          stroke="#38bdf8"
-          strokeOpacity="0.1"
-          strokeWidth="7"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          ref={pathRef}
-          d={CRAFT_PATH}
-          fill="none"
-          stroke="#7dd3fc"
-          strokeOpacity="0.3"
-          strokeWidth="1"
-          strokeDasharray="2 8"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <div ref={craftRef} className="absolute left-0 top-0 will-change-transform">
-        <svg width="30" height="40" viewBox="0 0 34 46" className="craft-flame">
-          <path d="M17 16 L2 27 L2 31 L17 25 L32 31 L32 27 Z" fill="#93c5fd" />
-          <path d="M17 3 C20 9 21 20 21 29 L13 29 C13 20 14 9 17 3 Z" fill="#e0f2fe" />
-          <ellipse cx="17" cy="12" rx="2.2" ry="4" fill="#38bdf8" />
-          <path d="M17 29 C12.5 36 14 42 17 46 C20 42 21.5 36 17 29 Z" fill="#38bdf8" opacity="0.45" />
-          <path d="M17 30 C15.4 34 16 38 17 42 C18 38 18.6 34 17 30 Z" fill="#bae6fd" />
+      <div ref={clipRef} className="absolute inset-0">
+        <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 1000" preserveAspectRatio="none">
+          <path
+            d={CRAFT_PATH}
+            fill="none"
+            stroke="#38bdf8"
+            strokeOpacity="0.1"
+            strokeWidth="7"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            ref={pathRef}
+            d={CRAFT_PATH}
+            fill="none"
+            stroke="#7dd3fc"
+            strokeOpacity="0.3"
+            strokeWidth="1"
+            strokeDasharray="2 8"
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
+
+        <div ref={craftRef} className="absolute left-0 top-0 will-change-transform">
+          <svg width="30" height="40" viewBox="0 0 34 46" className="craft-flame">
+            <path d="M17 16 L2 27 L2 31 L17 25 L32 31 L32 27 Z" fill="#93c5fd" />
+            <path d="M17 3 C20 9 21 20 21 29 L13 29 C13 20 14 9 17 3 Z" fill="#e0f2fe" />
+            <ellipse cx="17" cy="12" rx="2.2" ry="4" fill="#38bdf8" />
+            <path d="M17 29 C12.5 36 14 42 17 46 C20 42 21.5 36 17 29 Z" fill="#38bdf8" opacity="0.45" />
+            <path d="M17 30 C15.4 34 16 38 17 42 C18 38 18.6 34 17 30 Z" fill="#bae6fd" />
+          </svg>
+        </div>
       </div>
     </div>
   )
