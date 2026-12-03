@@ -76,7 +76,7 @@ test('Package 6 static: exitApp called from pftShell + MobileGuard double-back',
   const guard = read('components/mobile/MobileGuard.tsx')
   assert.ok(/exitApp\(\)/.test(guard), 'exitApp must be called')
   assert.ok(/lastBackRef/.test(guard) || /2000/.test(guard))
-  assert.ok(/Повторіть дію, якщо бажаєте вийти/.test(guard) || /exitRepeat/.test(guard))
+  assert.ok(/pressAgainToExit/.test(guard), 'second-press toast wired')
   assert.ok(!/Exit PFT Terminal\?/.test(guard), 'old exit dialog removed')
 })
 

@@ -28,6 +28,7 @@ export const MOBILE_COPY = {
     exitBody: 'You can close the app and sign back in later.',
     cancel: 'Cancel',
     exit: 'Exit',
+    pressAgainToExit: 'Повторіть дію, якщо бажаєте вийти',
   },
 
   login: {

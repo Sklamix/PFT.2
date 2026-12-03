@@ -264,6 +264,20 @@ public class PftUpdaterPlugin extends Plugin {
         downloadReceiver = null;
     }
 
+    /**
+     * Close the app from the web layer (double-Back-to-exit). This only runs when
+     * the user explicitly confirms by pressing Back twice; nothing here is
+     * automatic. `finishAffinity()` leaves no activity behind, so the next launch
+     * is a cold start.
+     */
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        call.resolve();
+        android.app.Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(activity::finishAffinity);
+    }
+
     private static String statusName(int status) {
         if (status == DownloadManager.STATUS_SUCCESSFUL) return "SUCCESSFUL";
         if (status == DownloadManager.STATUS_FAILED) return "FAILED";

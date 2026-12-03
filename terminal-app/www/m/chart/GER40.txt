@@ -4,13 +4,13 @@
 6:"static/chunks/814-3a8f3eab712000c4.js"
 7:"static/chunks/801-36b0d8fe89f32de4.js"
 8:"static/chunks/834-bbd1d57f20204c8c.js"
-9:"static/chunks/586-3e1afa856b06bf98.js"
-a:"static/chunks/782-6e4e218729aab4b3.js"
-b:"static/chunks/app/m/layout-ae68b07bb2302a51.js"
-c:I[6674,["727","$4","895","$5","814","$6","801","$7","834","$8","586","$9","782","$a","985","$b"],"MobilePwa"]
-d:I[7782,["727","$4","895","$5","814","$6","801","$7","834","$8","586","$9","782","$a","985","$b"],"MobileGuard"]
+9:"static/chunks/586-472c5ce804efe371.js"
+a:"static/chunks/517-316ebc6094873b7e.js"
+b:"static/chunks/app/m/layout-401888470a2ee563.js"
+c:I[6674,["727","$4","895","$5","814","$6","801","$7","834","$8","586","$9","517","$a","985","$b"],"MobilePwa"]
+d:I[517,["727","$4","895","$5","814","$6","801","$7","834","$8","586","$9","517","$a","985","$b"],"MobileGuard"]
 e:I[7528,[],""]
-f:"static/chunks/app/m/error-a1e203a0280b09e1.js"
+f:"static/chunks/app/m/error-b5f8c032213cc86a.js"
 10:I[9964,["879","$f"],"default"]
 11:I[4798,[],""]
 17:I[2613,[],"OutletBoundary"]
@@ -20,7 +20,7 @@ f:"static/chunks/app/m/error-a1e203a0280b09e1.js"
 1d:"MetadataBoundary"
 1e:I[2613,[],"$1d"]
 20:I[9204,[],"default",1]
-:HL["/_next/static/css/18459d36eb4b7edb.css","style"]
+:HL["/_next/static/css/171a9f8b07f43c75.css","style"]
 :HL["/_next/static/css/15730e9f7c5c55ef.css","style"]
 :HL["/_next/static/css/94e414dbb2eef327.css","style"]
 13:X
@@ -28,22 +28,22 @@ f:"static/chunks/app/m/error-a1e203a0280b09e1.js"
 14:[["children",{"s":{"n":"symbol","t":"d","k":"GER40","s":[]},"h":66048,"d":{"r":["$","$1","c",{"children":[null,["$","$Le",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L11",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$13"},"c":"$Q15"}]]
 12:[["children",{"s":"chart","h":131584,"d":{"r":["$","$1","c",{"children":[null,["$","$Le",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L11",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$13"},"c":"$Q14"}]]
 3:[["children",{"s":"m","h":131584,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/94e414dbb2eef327.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","div",null,{"className":"m-app","children":[["$","$Lc",null,{}],["$","$Ld",null,{"children":["$","main",null,{"className":"pt-[env(safe-area-inset-top)]","children":["$","$Le",null,{"parallelRouterKey":"children","error":"$10","errorStyles":[],"errorScripts":null,"template":["$","$L11",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}]]}],"p":false,"v":null},"c":"$Q12"}]]
-0:{"P":null,"c":["","m","chart","GER40"],"q":"","i":false,"t":{"t":{"s":"","h":131600,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/18459d36eb4b7edb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/css/15730e9f7c5c55ef.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],"$L2"]}],"p":false,"v":null},"c":"$Q3"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1b",null,{"children":"$L1c"}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":"$L1f"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$20",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"-DMGKL-L--j7zO6zIiQWf"}
+0:{"P":null,"c":["","m","chart","GER40"],"q":"","i":false,"t":{"t":{"s":"","h":131600,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/171a9f8b07f43c75.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/css/15730e9f7c5c55ef.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],"$L2"]}],"p":false,"v":null},"c":"$Q3"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1b",null,{"children":"$L1c"}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":"$L1f"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$20",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"jYC0C6v9JqQC3w8NDH3Hn"}
 21:"static/chunks/f8586bdb-021c0e1e8ec9accd.js"
 22:"static/chunks/0b31757a-390b530355f66d90.js"
 23:"static/chunks/dab9c190-6525a5a1090ccca2.js"
 24:"static/chunks/702-3dee04bed5a9c56f.js"
-25:"static/chunks/app/layout-6b93e28285dff1b9.js"
+25:"static/chunks/app/layout-2150b6fc53497fda.js"
 26:I[5123,["28","$21","353","$22","874","$23","895","$5","702","$24","177","$25"],"TooltipProvider"]
 27:"PFTIntroProvider"
 28:I[1055,["28","$21","353","$22","874","$23","895","$5","702","$24","177","$25"],"$27"]
-29:"static/chunks/app/not-found-cffefa9cf939779d.js"
+29:"static/chunks/app/not-found-86c010e64b2cc557.js"
 2a:I[2310,["814","$6","345","$29"],"KineticOrbit"]
 2b:I[7769,["814","$6","345","$29"],""]
 2c:I[7376,["28","$21","353","$22","874","$23","895","$5","702","$24","177","$25"],"Analytics"]
-2d:"static/chunks/844-8be208f6cb55d91a.js"
-2e:"static/chunks/app/m/chart/%5Bsymbol%5D/page-d90220b3744d2c32.js"
-2f:I[4598,["727","$4","895","$5","814","$6","801","$7","834","$8","844","$2d","586","$9","782","$a","778","$2e"],"ChartScreen"]
+2d:"static/chunks/327-26e9499fc7f1c5e3.js"
+2e:"static/chunks/app/m/chart/%5Bsymbol%5D/page-e784b20617c8dc28.js"
+2f:I[7390,["727","$4","895","$5","814","$6","801","$7","834","$8","327","$2d","586","$9","517","$a","778","$2e"],"ChartScreen"]
 13:C
 2:["$","html",null,{"lang":"en","className":"dark __variable_8eaea4 __variable_8c25df bg-background","children":["$","body",null,{"className":"antialiased","children":[["$","$L26",null,{"children":["$","$L28",null,{"initialShow":false,"children":["$","$Le",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L11",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","main",null,{"className":"relative min-h-dvh overflow-hidden bg-background text-foreground","children":[["$","div",null,{"className":"absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:72px_72px]","aria-hidden":"true"}],["$","div",null,{"className":"absolute -top-32 right-[-10%] size-[28rem]","aria-hidden":"true","children":["$","$L2a",null,{}]}],["$","div",null,{"className":"relative z-10 mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-6 py-10 sm:px-12","children":[["$","a",null,{"href":"/","className":"flex items-center gap-2.5","aria-label":"Professional Funded Trader home","children":[["$","span",null,{"className":"relative flex h-8 items-center rounded-md bg-linear-to-br from-primary to-highlight p-px","children":["$","span",null,{"className":"flex h-full items-center rounded-[5px] bg-background px-2 font-mono text-xs font-bold tracking-widest text-foreground","children":"PFT"}]}],["$","span",null,{"className":"hidden text-sm font-semibold leading-tight tracking-tight text-foreground sm:block","children":["Professional",["$","span",null,{"className":"block font-normal text-muted-foreground","children":"Funded Trader"}]]}]]}],["$","div",null,{"className":"flex flex-1 flex-col items-start justify-center py-16","children":[["$","p",null,{"className":"font-mono text-xs font-semibold uppercase tracking-[0.24em] text-primary","children":"Route not found"}],["$","p",null,{"className":"mt-4 font-mono text-7xl font-semibold tracking-tight text-foreground sm:text-8xl","children":["4",["$","span",null,{"className":"text-gradient","children":"0"}],"4"]}],["$","h1",null,{"className":"mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl","children":"This page is off the chart."}],["$","p",null,{"className":"mt-3 max-w-md text-sm leading-6 text-muted-foreground","children":"The link you followed does not exist, or the page has been moved. Your account, terminal and all open positions are safe — nothing was touched."}],["$","div",null,{"className":"mt-8 flex flex-wrap items-center gap-3","children":[["$","$L2b",null,{"href":"/dashboard","className":"inline-flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-[0_0_45px_-14px_rgba(67,136,255,0.9)] transition hover:brightness-110","children":"Go to the terminal"}],["$","$L2b",null,{"href":"/","className":"inline-flex h-11 items-center rounded-lg border border-border px-5 text-sm font-medium text-foreground transition hover:border-primary/50 hover:bg-primary/10","children":"Back to home"}]]}]]}],["$","p",null,{"className":"font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/60","children":"Professional Funded Trader — error 404"}]]}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}],["$","$L2c",null,{}]]}]}]
 16:["$","$18",null,{"fallback":["$","div",null,{"className":"min-h-dvh bg-[#070b16]"}],"children":["$","$L2f",null,{"symbol":"GER40"}]}]

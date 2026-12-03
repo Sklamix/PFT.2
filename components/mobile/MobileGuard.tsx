@@ -136,23 +136,25 @@ export function MobileGuard({ children }: { children: React.ReactNode }) {
     }
   }, [attempt, init, pathname, retry, router])
 
-  // Package 4: Android back at root. First Back -> toast (no exit); second within
-  // 2s -> native exit. Back on other screens -> normal navigation back.
+  // Package 4: Android hardware Back. `MainActivity.onBackPressed()` calls this
+  // hook and falls back to normal history when it returns false. First Back at
+  // the root shows a toast; a second one within 2s closes the app.
   useEffect(() => {
-    const onPop = () => {
-      if (pathRef.current !== '/m') return // default navigation back
-      // stay on /m; require a second Back to exit
-      window.history.pushState({}, '', '/m')
+    const target = window as Window & { __pftBackPressed?: () => boolean }
+    target.__pftBackPressed = () => {
+      if (pathRef.current !== '/m') return false
       const now = Date.now()
       if (now - lastBackRef.current < 2000) {
         void exitApp()
-        return
+        return true
       }
       lastBackRef.current = now
-      showToast('Повторіть дію, якщо бажаєте вийти')
+      showToast(MOBILE_COPY.guard.pressAgainToExit)
+      return true
     }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return () => {
+      delete target.__pftBackPressed
+    }
   }, [showToast])
 
   // The login screen owns the whole viewport: no session check, no tab bar.
