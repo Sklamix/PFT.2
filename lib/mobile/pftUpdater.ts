@@ -22,7 +22,7 @@ type PftUpdaterInterface = {
   openInstallSettings(): Promise<void>
   download(options: { url: string; sha256: string }): Promise<{ downloadId: number; sha256: string }>
   getDownloadStatus(options: { downloadId: number }): Promise<DownloadState>
-  install(options: { downloadId: number }): Promise<void>
+  install(options: { downloadId: number; sha256: string }): Promise<void>
 }
 
 const PftUpdater = registerPlugin<PftUpdaterInterface>('PftUpdater')
@@ -67,8 +67,8 @@ export async function getApkDownloadStatus(downloadId: number): Promise<Download
   return PftUpdater.getDownloadStatus({ downloadId })
 }
 
-export async function installApk(downloadId: number): Promise<void> {
-  await PftUpdater.install({ downloadId })
+export async function installApk(downloadId: number, sha256: string): Promise<void> {
+  await PftUpdater.install({ downloadId, sha256 })
 }
 
 export type { PftUpdaterInterface }

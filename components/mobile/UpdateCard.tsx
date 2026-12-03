@@ -7,13 +7,23 @@ import { useAppUpdate } from '@/lib/mobile/useAppUpdate'
 
 export function UpdateCard() {
   const update = useAppUpdate()
-  const { phase, refreshDownload } = update
+  const { phase, refreshDownload, refreshInstallAllowed, installAllowed, openInstallSettings } = update
 
   useEffect(() => {
     if (phase !== 'downloading') return
     const timer = window.setInterval(() => void refreshDownload(), 700)
     return () => window.clearInterval(timer)
   }, [phase, refreshDownload])
+
+  // Coming back from Android's "install unknown apps" screen must re-read the
+  // grant, otherwise the card keeps saying the permission is missing.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshInstallAllowed()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [refreshInstallAllowed])
 
   if (!update.supported) return null
 
@@ -33,6 +43,22 @@ export function UpdateCard() {
           Installed {update.native.versionName} ({update.native.versionCode}) · Latest{' '}
           {update.release.versionName} ({update.release.versionCode})
         </p>
+      ) : null}
+
+      {installAllowed === false && (phase === 'available' || phase === 'ready' || phase === 'downloading') ? (
+        <div className="mt-3 rounded-[11px] border border-[#f5a524]/40 bg-[#f5a524]/10 p-3">
+          <p className="text-xs leading-relaxed text-[#f6d79a]">
+            Android blocks installs from PFT Terminal. Allow “Install unknown apps” so the update can be
+            installed after it downloads.
+          </p>
+          <button
+            type="button"
+            onClick={() => void openInstallSettings()}
+            className="mt-2 min-h-10 w-full rounded-[11px] border border-[#f5a524]/60 text-xs font-semibold text-[#f6d79a]"
+          >
+            Allow installs
+          </button>
+        </div>
       ) : null}
 
       {update.phase === 'current' ? (

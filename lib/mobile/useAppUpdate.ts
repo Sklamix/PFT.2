@@ -26,6 +26,20 @@ export type AppRelease = {
 
 export type UpdatePhase = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'installing' | 'error' | 'current'
 
+/** Native rejections are stable codes; turn them into something a trader can act on. */
+function friendlyError(message: string): string {
+  if (message.includes('INSTALL_PERMISSION_REQUIRED')) {
+    return 'Allow "Install unknown apps" for PFT Terminal, then tap Install again.'
+  }
+  if (message.includes('CHECKSUM_MISMATCH')) {
+    return 'The downloaded file did not match the expected checksum. Download it again.'
+  }
+  if (message.includes('STORAGE_UNAVAILABLE')) {
+    return 'Storage is unavailable. Free up some space and try again.'
+  }
+  return message
+}
+
 export function useAppUpdate() {
   const [phase, setPhase] = useState<UpdatePhase>('idle')
   const [release, setRelease] = useState<AppRelease | null>(null)
@@ -33,6 +47,7 @@ export function useAppUpdate() {
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [downloadId, setDownloadId] = useState<number | null>(null)
+  const [installAllowed, setInstallAllowed] = useState<boolean | null>(null)
 
   const supported = isApkUpdateAvailable()
 
@@ -44,6 +59,7 @@ export function useAppUpdate() {
       const current = await getNativeVersion()
       if (!current) throw new Error('Unable to read the installed version')
       setNative(current)
+      setInstallAllowed(await canInstallApk())
 
       const response = await fetch('/api/app/version', { cache: 'no-store' })
       if (!response.ok) throw new Error('No update information available')
@@ -72,7 +88,7 @@ export function useAppUpdate() {
       const result = await downloadApk({ apkUrl: release.apkUrl, sha256: release.sha256 })
       setDownloadId(result.downloadId)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Download failed')
+      setError(friendlyError(caught instanceof Error ? caught.message : 'Download failed'))
       setPhase('error')
     }
   }, [release, supported])
@@ -98,23 +114,30 @@ export function useAppUpdate() {
   }, [downloadId])
 
   const install = useCallback(async () => {
-    if (downloadId === null) return
+    if (downloadId === null || !release) return
     setPhase('installing')
     setError(null)
     try {
       const allowed = await canInstallApk()
+      setInstallAllowed(allowed)
       if (!allowed) {
         await openInstallSettings()
-        setError('Allow installing apps from this source, then tap Install again.')
+        setError('Allow "Install unknown apps" for PFT Terminal, then tap Install again.')
         setPhase('ready')
         return
       }
-      await installApk(downloadId)
+      await installApk(downloadId, release.sha256)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Unable to start the installer')
+      setError(friendlyError(caught instanceof Error ? caught.message : 'Unable to start the installer'))
       setPhase('ready')
     }
-  }, [downloadId])
+  }, [downloadId, release])
+
+  const refreshInstallAllowed = useCallback(async () => {
+    const allowed = await canInstallApk()
+    setInstallAllowed(allowed)
+    return allowed
+  }, [])
 
   return {
     supported,
@@ -123,10 +146,12 @@ export function useAppUpdate() {
     native,
     progress,
     error,
+    installAllowed,
     check,
     startDownload,
     refreshDownload,
     install,
+    refreshInstallAllowed,
     canInstall: canInstallApk,
     openInstallSettings,
   }

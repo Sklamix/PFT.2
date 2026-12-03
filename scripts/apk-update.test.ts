@@ -38,8 +38,14 @@ test('native updater is wired, permissioned and restricted to the canonical host
   assert.match(plugin, /url\.startsWith\("https:\/\/professionalfundedtrader\.com\/"\)/)
   assert.match(plugin, /ACTION_INSTALL_PACKAGE/)
   assert.match(plugin, /FLAG_GRANT_READ_URI_PERMISSION/)
-  assert.match(plugin, /DownloadManager\.ACTION_DOWNLOAD_COMPLETE/)
-  assert.match(plugin, /notifyListeners\("pftUpdateDownloaded"/)
+  // Download completion is polled by the UI; a runtime receiver is not needed
+  // and is a SecurityException risk on recent Android versions.
+  assert.doesNotMatch(plugin, /registerReceiver\(/)
+  // Downloading must not require the install permission: that gate stranded
+  // every user who had not granted it yet (INSTALL_PERMISSION_REQUIRED).
+  const downloadBody = plugin.slice(plugin.indexOf('public void download'), plugin.indexOf('public void getDownloadStatus'))
+  assert.doesNotMatch(downloadBody, /canInstall\(\)/)
+  assert.match(plugin, /CHECKSUM_MISMATCH/)
   assert.match(main, /registerPlugin\(PftUpdaterPlugin\.class\)/)
   assert.match(manifest, /android\.permission\.REQUEST_INSTALL_PACKAGES/)
   assert.match(filePaths, /external-files-path/)
