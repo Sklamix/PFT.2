@@ -85,6 +85,38 @@ Two things that cost time and are worth remembering:
 - Access changes take a minute or two to reach every edge location, so an
   immediate test from a different region can still show the origin.
 
+### One application, not two
+
+The first attempt created a separate application per path (`admin` and
+`api/admin`). That breaks the desk: **each application has its own session and
+its own `kid`**, so the page could authenticate against app A while every `fetch`
+to `/api/admin/*` was challenged by app B. A 302 to `cloudflareaccess.com`
+cannot be completed inside an XHR — it is a cross-origin redirect without CORS
+headers — so the browser reports `TypeError: Failed to fetch` and the login form
+never submits.
+
+The correct shape is **one application with two destinations**:
+
+| Subdomain | Domain | Path |
+| --- | --- | --- |
+| *(empty)* | `professionalfundedtrader.com` | `admin` |
+| *(empty)* | `professionalfundedtrader.com` | `api/admin` |
+
+A destination is unique per account, so adding the second row to the first app
+fails with `access.api.error.conflict: destination belongs to another
+application` until the standalone app is deleted. Delete the extra app first,
+then save the merged one.
+
+Verify the merge by comparing the `kid` in the login redirect:
+
+```bash
+for p in /admin /api/admin/auth/me; do
+  curl -s -o /dev/null -D - "https://professionalfundedtrader.com$p" | grep -i '^location:' | grep -oE 'kid=[a-f0-9]{12}'
+done
+```
+
+Both lines must be identical.
+
 Once Access covered both paths, `ADMIN_BASIC_AUTH_USER` / `ADMIN_BASIC_AUTH_PASS`
 were deleted from Vercel and the project redeployed.
 
