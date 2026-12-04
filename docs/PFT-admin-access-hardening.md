@@ -3,6 +3,21 @@
 What now protects `/admin`, and what the owner still has to switch on outside the
 repository.
 
+## Current state (2026-12-04)
+
+| Layer | State |
+| --- | --- |
+| Password + TOTP | **live** — `ops2@pft.local` enrolled, 10 recovery codes |
+| `__Host-` cookies | live |
+| Basic Auth gate | **live** — `ADMIN_BASIC_AUTH_USER` / `ADMIN_BASIC_AUTH_PASS` set in Vercel Production |
+| Retired accounts | `ops@pft.local`, `uatranslationformods@gmail.com` archived (cannot authenticate, sessions killed) |
+| Cloudflare Access | **not yet** — the DNS record is DNS-only (grey cloud), so Access is not in the path |
+
+Verified on production: `/admin/login` returns `401 + WWW-Authenticate` without
+credentials and `200` with them; `/api/admin/*` returns the Basic challenge
+first and then our JSON `401` when the session is missing; the public site is
+unaffected.
+
 ## What the code enforces (already deployed)
 
 | Layer | Behaviour | Where |
@@ -34,33 +49,39 @@ secret is wiped and the account is sent back through enrollment
 
 ## Cloudflare Access (the outermost layer)
 
-Only worth doing if the domain's DNS is on Cloudflare. If it is not, the code
-layers above still apply — skip to "Break-glass".
+The domain's nameservers are already Cloudflare (`moura` / `indie.ns.cloudflare.com`),
+but the `A` records resolve straight to Vercel (`64.29.17.65`), which means the
+record is **DNS-only**. Access is enforced at Cloudflare's edge, so it does
+nothing until the record is proxied.
 
-1. Cloudflare dashboard → Zero Trust → Access → Applications → *Add an application*
-   → **Self-hosted**.
-2. Application domain: `professionalfundedtrader.com`, path `admin` (and a second
-   app for path `api/admin` if API access should be gated too).
-3. Policy: action **Allow**, include rule **Emails** → the owner's address only.
-   Add a second policy with action **Block** and include **Everyone** as the
-   fallback.
-4. Session duration: 8 hours. Enable **Require MFA** on the policy if the
-   Cloudflare account has TOTP enrolled.
-5. Save, then open `/admin` in a private window: Cloudflare should ask for the
-   emailed PIN before our own login form is even served.
+1. **First** SSL/TLS → Overview → **Full (strict)**. Flipping the proxy before
+   this gives `ERR_TOO_MANY_REDIRECTS`.
+2. DNS → the `professionalfundedtrader.com` record → **Proxied** (orange cloud).
+   Confirm the site still loads.
+3. Zero Trust → Access → Applications → *Add an application* → **Self-hosted**:
+   domain `professionalfundedtrader.com`, path `admin` (a second app for
+   `api/admin` if the API should be gated at the edge too).
+4. Policy 1: **Allow**, include **Emails** → the owner's address only.
+   Policy 2: **Block**, include **Everyone**.
+5. Session duration 8 hours. Enable **Require MFA** on the policy.
+6. Open `/admin` in a private window: Cloudflare should ask for the emailed PIN
+   before our own login form is even served.
 
-Optional extra: Zero Trust → Settings → WARP to device posture, or a Service Auth
-token for scripted access instead of a human login.
+Once Access is live the Basic Auth gate can be removed (delete both env vars and
+redeploy) — it is only there to cover the gap.
 
 ## Break-glass (locked out of the authenticator)
 
 In order of preference:
 
 1. Use one of the recovery codes on the code screen (each works once).
-2. Set `ADMIN_REQUIRE_TOTP=0` in Vercel, redeploy, sign in with the password, open
+2. **Locked out of Basic Auth?** Delete `ADMIN_BASIC_AUTH_USER` and
+   `ADMIN_BASIC_AUTH_PASS` in Vercel → Settings → Environment Variables, then
+   redeploy. The gate is a no-op when either is unset.
+3. Set `ADMIN_REQUIRE_TOTP=0` in Vercel, redeploy, sign in with the password, open
    **Security** in the desk header, enroll a new authenticator, then remove the
    variable and redeploy.
-3. Last resort: clear the columns directly —
+4. Last resort: clear the columns directly —
    `UPDATE "User" SET "totpSecretCipher"=NULL, "totpEnabledAt"=NULL, "totpRecoveryCodeHashes"=ARRAY[]::TEXT[], "totpLastUsedStep"=NULL WHERE email='…';`
    The next login then forces enrollment again.
 
