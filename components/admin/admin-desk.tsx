@@ -10,6 +10,7 @@ import { AbusePanel } from '@/components/admin/abuse-panel'
 import { AppealQueue, type AppealItem } from '@/components/admin/appeal-queue'
 import { OverrideApprovals } from '@/components/admin/override-approvals'
 import { ReadinessPanel, type ReadinessSummary } from '@/components/admin/readiness-panel'
+import { FunnelPanel, type FunnelSummary } from '@/components/admin/funnel-panel'
 import { CreateStaffDialog } from '@/components/admin/staff-dialog'
 import { KpiBar } from '@/components/admin/kpi-bar'
 import { KycDialog } from '@/components/admin/kyc-dialog'
@@ -86,6 +87,8 @@ export function AdminDesk({ user }: { user: AdminSession }) {
   const [overrideApprovals, setOverrideApprovals] = useState<PendingAccountOverride[]>([])
   const [actionReviews, setActionReviews] = useState<PendingActionReview[]>([])
   const [readiness, setReadiness] = useState<ReadinessSummary | null>(null)
+  const [funnel, setFunnel] = useState<FunnelSummary | null>(null)
+  const [funnelDays, setFunnelDays] = useState(30)
   const [abuse, setAbuse] = useState<AbuseOverview | null>(null)
   const [appeals, setAppeals] = useState<AppealItem[]>([])
   const [telemetry, setTelemetry] = useState<TelemetryState | null>(null)
@@ -147,6 +150,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       readinessResult,
       appealItemsResult,
       abuseResult,
+      funnelResult,
     ] = await Promise.allSettled([
       api<OverviewMetrics>('/api/admin/metrics/overview'),
       api<{ items: TraderRow[] }>(`/api/admin/traders?q=${encodeURIComponent(query)}&filter=${filter}`),
@@ -168,6 +172,9 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       user.role === 'ADMIN'
         ? api<AbuseOverview>('/api/admin/abuse')
         : Promise.resolve(null),
+      user.role === 'ADMIN'
+        ? api<FunnelSummary>(`/api/admin/funnel?days=${funnelDays}`)
+        : Promise.resolve(null),
     ])
 
     const failed: string[] = []
@@ -186,13 +193,14 @@ export function AdminDesk({ user }: { user: AdminSession }) {
     apply(readinessResult, 'readiness', setReadiness)
     apply(appealItemsResult, 'appeals', (value) => setAppeals(value.items))
     apply(abuseResult, 'abuse monitor', setAbuse)
+    apply(funnelResult, 'funnel', setFunnel)
 
     setError(
       failed.length === 0
         ? null
         : `Some panels could not refresh: ${failed.join(', ')}. The rest of the desk is still available.`,
     )
-  }, [filter, query, user.role])
+  }, [filter, query, user.role, funnelDays])
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -415,6 +423,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       {section === 'monitor' ? (
         <>
           <ReadinessPanel report={readiness} />
+          <FunnelPanel report={funnel} onWindowChange={setFunnelDays} />
           <AbusePanel report={abuse} />
 
           <section className="flex flex-col gap-3">

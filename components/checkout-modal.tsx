@@ -379,11 +379,16 @@ export function CheckoutModal({
           status.error ??
             'Your purchase is still being prepared. Please check your email shortly or try again in a minute.',
         )
+        trackEvent('checkout_submit_failed', { status: 202, reason: 'pending' })
         setSubmitting(false)
         return
       }
 
       if (!response.ok || !data.url) {
+        trackEvent('checkout_submit_failed', {
+          status: response.status,
+          reason: response.status === 403 ? 'residence' : response.status === 400 ? 'validation' : 'provider',
+        })
         setError(data.error || 'Unable to create your invoice. Please try again.')
         setSubmitting(false)
         return
@@ -392,6 +397,7 @@ export function CheckoutModal({
       persistPreferences()
       window.location.assign(data.url)
     } catch {
+      trackEvent('checkout_submit_failed', { status: 0, reason: 'network' })
       setError('Network error while starting checkout. Check your connection and try again.')
       setSubmitting(false)
     }

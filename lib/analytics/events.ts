@@ -21,6 +21,7 @@ export const ANALYTICS_EVENTS = [
   'sticky_cta_click',
   'final_cta_click',
   'checkout_step_view',
+  'checkout_submit_failed',
   'terminal_page_view',
   'terminal_teaser_click',
   'terminal_install_click',
