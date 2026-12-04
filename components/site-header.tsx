@@ -24,6 +24,9 @@ const NAV_LINKS: ReadonlyArray<{ label: string; href: string; wide?: boolean }> 
 export function SiteHeader({ actions = true }: { actions?: boolean }) {
   const [open, setOpen] = useState(false)
   const [showStickyCta, setShowStickyCta] = useState(false)
+  // One observer drives both CTAs: the desktop header button mirrors the hero
+  // button's visibility, while the floating mobile button keeps its scroll gate.
+  const [heroCtaVisible, setHeroCtaVisible] = useState(true)
   const { proofs, certificates } = usePublicStats()
 
   // The Payouts entry only exists while there is something public to verify.
@@ -36,9 +39,13 @@ export function SiteHeader({ actions = true }: { actions?: boolean }) {
     const rect = heroCta?.getBoundingClientRect()
     let ctaVisible = Boolean(rect && rect.top < window.innerHeight && rect.bottom > 0)
 
-    const update = () => setShowStickyCta(window.scrollY > 120 && !ctaVisible)
+    const update = () => {
+      setHeroCtaVisible(ctaVisible)
+      setShowStickyCta(window.scrollY > 120 && !ctaVisible)
+    }
 
     if (!heroCta) {
+      setHeroCtaVisible(false)
       setShowStickyCta(true)
       return
     }
@@ -86,7 +93,15 @@ export function SiteHeader({ actions = true }: { actions?: boolean }) {
             <div className="flex items-center gap-3">
               <a
                 href="#challenges"
-                className="home-button hidden h-10 items-center justify-center rounded-full bg-primary px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_28px_-12px_rgba(59,130,246,0.9)] transition hover:brightness-110 lg:inline-flex"
+                onClick={() => trackEvent('sticky_cta_click')}
+                aria-hidden={heroCtaVisible}
+                tabIndex={heroCtaVisible ? -1 : 0}
+                className={cn(
+                  'home-button hidden h-10 items-center justify-center rounded-full bg-primary px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_0_28px_-12px_rgba(59,130,246,0.9)] transition-all duration-300 hover:brightness-110 motion-reduce:transition-none lg:inline-flex',
+                  heroCtaVisible
+                    ? 'pointer-events-none translate-y-1 opacity-0'
+                    : 'translate-y-0 opacity-100',
+                )}
               >
                 Start challenge
               </a>
