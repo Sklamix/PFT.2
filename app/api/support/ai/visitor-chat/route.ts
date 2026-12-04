@@ -53,7 +53,7 @@ const guestIdempotencyStore: IdempotencyStore = {
     const existing = [...guestClaims.entries()].find(([k]) => k.startsWith(`${userId}:${keyHash}:`))
     return existing ? existing[1] : null
   },
-  async complete({ userId, keyHash, requestHash, result, completedAt, expiresAt }) {
+  async complete({ userId, keyHash, requestHash, result, completedAt, expiresAt: _expiresAt }) {
     guestClaims.set(`${userId}:${keyHash}:${requestHash}`, {
       requestHash,
       status: 'COMPLETED',

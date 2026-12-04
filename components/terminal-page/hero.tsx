@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { TrackedLink } from '@/components/analytics/tracked-link'
-import { Phone } from './phone'
-import { PhoneStage } from './phone-stage'
+import { PhoneStage3DLazy } from './phone-stage-3d'
 import { DownloadMenu } from './download-menu'
 
 const METRICS = [
@@ -49,9 +48,7 @@ export function TerminalHero() {
           </dl>
         </div>
         <div className="flex justify-center lg:order-1 lg:justify-start">
-          <PhoneStage>
-            <Phone variant="quotes" chartId="hero-phone-chart" />
-          </PhoneStage>
+          <PhoneStage3DLazy />
           <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
             Drag to rotate
           </p>

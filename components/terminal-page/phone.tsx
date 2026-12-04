@@ -45,19 +45,41 @@ function Meter({ label, percent, caption }: { label: string; percent: number; ca
   )
 }
 
-export function Phone({ variant, chartId }: { variant: 'quotes' | 'positions'; chartId: string }) {
+export function Phone({
+  variant,
+  chartId,
+  screenOnly = false,
+}: {
+  variant: 'quotes' | 'positions'
+  chartId: string
+  /**
+   * 3D stage draws the frame as real geometry and keeps only the live screen
+   * as DOM (drei <Html transform>). The chrome below would double up on it.
+   */
+  screenOnly?: boolean
+}) {
   return (
-    <div className="relative mx-auto aspect-[1320/2868] w-full max-w-[310px] rounded-[52px] bg-linear-to-br from-[#98a2b3] via-[#202634] to-[#596273] p-[3px] shadow-[0_60px_140px_-60px_rgba(67,136,255,0.85),0_20px_50px_-30px_rgba(0,0,0,0.9)]">
-      {/* back cover gives thickness on rotation */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-y-[3px] -inset-x-[2px] -z-10 rounded-[52px] bg-linear-to-br from-[#2b3140] to-[#080b12]"
-        style={{ transform: 'translateZ(-14px)' }}
-      />
-      {/* side buttons */}
-      <span aria-hidden="true" className="absolute -left-[3px] top-[21%] h-[30px] w-[3px] rounded-l bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
-      <span aria-hidden="true" className="absolute -left-[3px] top-[31%] h-[46px] w-[3px] rounded-l bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
-      <span aria-hidden="true" className="absolute -right-[3px] top-[29%] h-[54px] w-[3px] rounded-r bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+    <div
+      className={
+        screenOnly
+          ? 'relative h-full w-full'
+          : 'relative mx-auto aspect-[1320/2868] w-full max-w-[310px] rounded-[52px] bg-linear-to-br from-[#98a2b3] via-[#202634] to-[#596273] p-[3px] shadow-[0_60px_140px_-60px_rgba(67,136,255,0.85),0_20px_50px_-30px_rgba(0,0,0,0.9)]'
+      }
+    >
+      {!screenOnly && (
+        <>
+          {/* back cover gives thickness on rotation */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-[3px] -inset-x-[2px] -z-10 rounded-[52px] bg-linear-to-br from-[#2b3140] to-[#080b12]"
+            style={{ transform: 'translateZ(-14px)' }}
+          />
+          {/* side buttons */}
+          <span aria-hidden="true" className="absolute -left-[3px] top-[21%] h-[30px] w-[3px] rounded-l bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+          <span aria-hidden="true" className="absolute -left-[3px] top-[31%] h-[46px] w-[3px] rounded-l bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+          <span aria-hidden="true" className="absolute -right-[3px] top-[29%] h-[54px] w-[3px] rounded-r bg-linear-to-b from-[#aab4c6] to-[#3d4657]" style={{ transform: 'translateZ(-2px)' }} />
+        </>
+      )}
 
       <div className="relative h-full overflow-hidden rounded-[49px] border border-black/70 bg-[#070b16] p-[3px]">
         <div className="relative h-full overflow-hidden rounded-[46px] bg-[#0b1122] pb-3">

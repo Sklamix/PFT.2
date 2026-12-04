@@ -39,7 +39,7 @@ const COLUMNS = [
   },
 ]
 
-export function SiteFooter() {
+export function SiteFooter({ terminal = false }: { terminal?: boolean }) {
   return (
     <footer data-home-reveal className="relative overflow-hidden border-t border-white/5 bg-[#02040a]">
       <span className="pointer-events-none absolute inset-x-[12%] top-0 h-px bg-linear-to-r from-transparent via-primary/60 to-transparent" />
@@ -50,7 +50,7 @@ export function SiteFooter() {
       <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-10 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
         <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
           <div className="flex flex-col gap-5">
-            <BrandLogo />
+            <BrandLogo href={terminal ? '/' : '#top'} />
             <p className="max-w-sm text-sm leading-relaxed text-slate-400">
               Professional Funded Trader provides simulated trading evaluations and performance-based rewards for skilled
               traders worldwide.

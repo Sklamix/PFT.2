@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export default function TerminalPage() {
   return (
     <>
-      <SiteHeader actions={false} />
+      <SiteHeader actions={false} terminal />
       <main>
         <TerminalHero />
         <MetricsStrip />
@@ -37,7 +37,7 @@ export default function TerminalPage() {
         <FaqSection />
         <TerminalFinalCta />
       </main>
-      <SiteFooter />
+      <SiteFooter terminal />
       <PlerdyScript />
     </>
   )

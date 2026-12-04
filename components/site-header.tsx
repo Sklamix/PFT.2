@@ -21,7 +21,7 @@ const NAV_LINKS: ReadonlyArray<{ label: string; href: string; wide?: boolean }> 
   { label: 'FAQ', href: '#faq' },
 ]
 
-export function SiteHeader({ actions = true }: { actions?: boolean }) {
+export function SiteHeader({ actions = true, terminal = false }: { actions?: boolean; terminal?: boolean }) {
   const [open, setOpen] = useState(false)
   const [showStickyCta, setShowStickyCta] = useState(false)
   // One observer drives both CTAs: the desktop header button mirrors the hero
@@ -72,7 +72,7 @@ export function SiteHeader({ actions = true }: { actions?: boolean }) {
     <>
       <header className="sticky top-0 z-50 border-b border-white/5 bg-background/55 backdrop-blur-2xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
-          <BrandLogo />
+          <BrandLogo href={terminal ? '/' : '#top'} terminal={terminal} />
 
           <nav aria-label="Primary" className="hidden lg:block">
             <ul className="flex items-center gap-1">
