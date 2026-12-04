@@ -217,6 +217,22 @@ test('an unreadable secret falls back to enrollment instead of locking the accou
   assert.ok(login.includes('readLoginTotpState'), 'login must use the self-healing read')
 })
 
+test('archived staff can neither sign in nor keep a session', () => {
+  const repo = read('lib/admin/repository.ts')
+  assert.ok(
+    /findStaffByEmail[\s\S]{0,600}archivedAt: null/.test(repo),
+    'the login lookup must exclude archived rows',
+  )
+  const auth = read('lib/admin/auth.ts')
+  assert.ok(/if \(user\.archivedAt\) return null/.test(auth), 'an archived row must kill the session')
+  for (const route of [
+    'app/api/admin/auth/totp/verify/route.ts',
+    'app/api/admin/auth/totp/activate/route.ts',
+  ]) {
+    assert.ok(read(route).includes('user.archivedAt'), `${route} must reject archived staff`)
+  }
+})
+
 test('the TOTP migration is registered with the production executor', () => {
   const sql = read('prisma/sql/admin-totp.sql')
   assert.ok(sql.includes('"totpSecretCipher"'))

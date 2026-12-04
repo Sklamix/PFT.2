@@ -413,7 +413,13 @@ export const adminRepo = {
     // mock backend is explicitly enabled for local admin UI browsing.
     if (!prisma) return null
     return prisma.user.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' }, role: { in: ['ADMIN', 'RISK_MANAGER', 'SUPPORT'] } },
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        role: { in: ['ADMIN', 'RISK_MANAGER', 'SUPPORT'] },
+        // An archived staff member is retired: the row is kept for the audit
+        // trail, but it must never authenticate again.
+        archivedAt: null,
+      },
     })
   },
 

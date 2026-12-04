@@ -58,9 +58,11 @@ export async function POST(request: Request) {
     if (pending) {
       const user = await prisma.user.findUnique({
         where: { id: pending.sub },
-        select: { id: true, email: true, name: true, role: true, tokenVersion: true },
+        select: { id: true, email: true, name: true, role: true, tokenVersion: true, archivedAt: true },
       })
-      if (!user || user.role === 'TRADER') return jsonError('Staff role required', 403)
+      if (!user || user.role === 'TRADER' || user.archivedAt) {
+        return jsonError('Staff role required', 403)
+      }
       const token = signSession({
         sub: user.id,
         email: user.email,

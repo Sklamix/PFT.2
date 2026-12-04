@@ -305,9 +305,11 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     const { prisma } = await import('@/lib/prisma')
     const user = await prisma.user.findUnique({
       where: { id: session.sub },
-      select: { tokenVersion: true, role: true, canConfirmPayouts: true },
+      select: { tokenVersion: true, role: true, canConfirmPayouts: true, archivedAt: true },
     })
     if (!user || user.role !== session.role || user.tokenVersion !== session.tokenVersion) return null
+    // Archiving a staff member must also end the sessions they already hold.
+    if (user.archivedAt) return null
     return { ...session, canConfirmPayouts: user.canConfirmPayouts }
   } catch (error) {
     console.error('[pft admin auth] Admin session validation failed', error)

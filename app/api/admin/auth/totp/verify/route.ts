@@ -104,9 +104,9 @@ export async function POST(request: Request) {
       // happened between the password step and now must still take effect.
       const user = await prisma.user.findUnique({
         where: { id: pending.sub },
-        select: { id: true, email: true, name: true, role: true, tokenVersion: true },
+        select: { id: true, email: true, name: true, role: true, tokenVersion: true, archivedAt: true },
       })
-      if (!user || user.role === 'TRADER') {
+      if (!user || user.role === 'TRADER' || user.archivedAt) {
         return jsonError('Staff role required', 403)
       }
       if (user.role !== pending.role) {
