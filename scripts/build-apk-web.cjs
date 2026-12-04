@@ -160,7 +160,7 @@ function stashApiDir() {
 /** Best-effort restore on failure: restore whatever is sitting in APP_STASH. */
 function restoreNonMobileAppFromStash() {
   if (!fs.existsSync(APP_STASH)) return;
-  let names = [];
+  let names;
   try { names = fs.readdirSync(APP_STASH); } catch { return; }
   restoreNonMobileApp(names.map((name) => ({ name })));
 }
