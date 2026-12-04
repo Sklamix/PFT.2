@@ -55,7 +55,14 @@ function basicAuthChallenge() {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
-  const isAdminSurface = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/')
+  // The support desk (/staff) is a staff surface too: it must sit behind the
+  // same outer gate, even though the page also checks the session itself.
+  const isAdminSurface =
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname.startsWith('/api/admin/') ||
+    pathname === '/staff' ||
+    pathname.startsWith('/staff/')
   if (isAdminSurface && !basicAuthSatisfied(request)) {
     return basicAuthChallenge()
   }
@@ -81,5 +88,14 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/admin', '/api/admin/:path*', '/dashboard', '/dashboard/:path*', '/profile/:path*'],
+  matcher: [
+    '/admin/:path*',
+    '/admin',
+    '/api/admin/:path*',
+    '/staff',
+    '/staff/:path*',
+    '/dashboard',
+    '/dashboard/:path*',
+    '/profile/:path*',
+  ],
 }

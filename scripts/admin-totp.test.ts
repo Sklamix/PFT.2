@@ -168,6 +168,13 @@ test('session cookies are hardened and the legacy name stays readable', () => {
   assert.ok(auth.includes('adminCookieNames()'), 'reads accept the legacy name for one deploy')
   assert.ok(auth.includes('httpOnly: true'))
   assert.ok(auth.includes("secure: process.env.NODE_ENV === 'production'"))
+  // Deleting a `__Host-` cookie without Secure is rejected by the browser, so
+  // the pending cookie would outlive the login it belongs to.
+  assert.ok(auth.includes('clearCookieOptions()'))
+  assert.ok(
+    /function clearCookieOptions\(\)[\s\S]{0,220}secure:/.test(auth),
+    'cookie deletion must carry Secure in production',
+  )
   // Replay protection: a code cannot be used twice inside its own window.
   const store = read('lib/admin/totp-store.ts')
   assert.ok(store.includes('totpLastUsedStep'))
@@ -181,6 +188,7 @@ test('the ops surface sits behind an optional Basic Auth gate', () => {
   assert.ok(proxy.includes('WWW-Authenticate'))
   assert.ok(proxy.includes('adminCookieNames()'), 'the redirect gate understands both cookie names')
   assert.ok(proxy.includes("'/api/admin/:path*'"), 'the API is gated too, not just the pages')
+  assert.ok(proxy.includes("'/staff'"), 'the support desk is a staff surface as well')
 })
 
 test('admin pages and APIs are marked non-indexable', () => {

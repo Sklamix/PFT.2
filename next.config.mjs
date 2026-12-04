@@ -39,6 +39,12 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
         ],
       },
+      {
+        // The support desk. No `no-store` here: it is an installable PWA entry
+        // point and the page already opts out of indexing in its own metadata.
+        source: '/staff/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
+      },
     ]
   },
 }
