@@ -6,6 +6,7 @@ import { entryPriceLabel } from '@/lib/pricing/price-list'
 export function FinalCta() {
   return (
     <section
+      id="final-cta"
       aria-labelledby="final-cta-heading"
       data-home-reveal
       className="relative overflow-hidden border-t border-white/5 py-20 sm:py-24"

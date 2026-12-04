@@ -30,8 +30,6 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
     const lane = laneRef.current
     const path = pathRef.current
     if (!lane || !path) return
-    const section = lane.closest('section')
-    if (!section) return
 
     const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
     const syncReduced = () => { reducedRef.current = reducedMedia.matches }
@@ -51,12 +49,21 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
     const resizeObserver = new ResizeObserver(measure)
     resizeObserver.observe(lane)
 
-    let visible = true
-    const intersectionObserver = new IntersectionObserver(
-      (entries) => { visible = entries.some((entry) => entry.isIntersecting) },
-      { threshold: 0 },
-    )
-    intersectionObserver.observe(section)
+    let pageVisible = !document.hidden
+    const onVisibilityChange = () => { pageVisible = !document.hidden }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    // Flight ends when the top of the final card reaches 65% of the viewport.
+    const endEl = document.getElementById('final-cta')
+    let endScroll = 1
+    const measureEnd = () => {
+      if (!endEl) return
+      const top = endEl.getBoundingClientRect().top + window.scrollY
+      endScroll = Math.max(1, top - window.innerHeight * 0.65)
+    }
+    measureEnd()
+    window.addEventListener('resize', measureEnd, { passive: true })
+    void document.fonts.ready.then(measureEnd)
 
     const onScroll = () => {
       const y = window.scrollY
@@ -82,17 +89,14 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
 
-      const rect = section.getBoundingClientRect()
-      // The lane is fixed to the viewport, so it would otherwise hang over the
-      // next section. Clip it to the hero's bottom edge: the road (and the ship
-      // riding it) disappears exactly where the hero ends.
-      const clipBottom = visible ? Math.max(0, window.innerHeight - rect.bottom) : window.innerHeight
-      if (clipRef.current) {
-        clipRef.current.style.clipPath = `inset(0 0 ${clipBottom}px 0)`
-      }
+      // Progress comes from page scroll, not the hero; the road runs to the
+      // final card, then fades out gently instead of clipping.
+      const progress = Math.max(0, Math.min(1, window.scrollY / endScroll))
+      const afterEnd = Math.max(0, window.scrollY - endScroll)
+      const fade = 1 - Math.min(1, afterEnd / (window.innerHeight * 0.45))
+      if (clipRef.current) clipRef.current.style.opacity = String(pageVisible ? fade : 0)
 
-      if (visible && laneWidth >= 72 && svg) {
-        const progress = Math.max(0, Math.min(1, -rect.top / Math.max(rect.height, 1)))
+      if (pageVisible && laneWidth >= 72 && svg) {
         const distance = progress * total
 
         const point = path.getPointAtLength(distance)
@@ -126,9 +130,10 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', measureEnd)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       reducedMedia.removeEventListener('change', syncReduced)
       resizeObserver.disconnect()
-      intersectionObserver.disconnect()
     }
   }, [])
 
