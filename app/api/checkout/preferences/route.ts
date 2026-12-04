@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireTrader } from '@/lib/trader/auth'
-import { countryByValue } from '@/lib/countries'
+import { countryByValue, residenceRestrictionError } from '@/lib/countries'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +29,19 @@ export async function PATCH(request: Request) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!body) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
 
-  const residence = countryByValue(typeof body.country === 'string' ? body.country : '')
+  // The modal PATCHes this endpoint while the buyer is still filling the form, so
+  // an empty country is normal and must not be rejected. A *present* country is
+  // validated: an unresolvable value is refused, and a restricted jurisdiction is
+  // refused before it can be remembered as the default for the next purchase.
+  const rawCountry = typeof body.country === 'string' ? body.country.trim() : ''
+  const residence = rawCountry ? countryByValue(rawCountry) : null
+  if (rawCountry && !residence) {
+    return NextResponse.json({ error: 'Select a valid country of residence.' }, { status: 400 })
+  }
+  const residenceBlock = residenceRestrictionError(residence?.code)
+  if (residenceBlock) {
+    return NextResponse.json({ error: residenceBlock }, { status: 403 })
+  }
   const country = residence?.code ?? ''
   const hasFrozenBackup = body.hasFrozenBackup === true
   const termsAccepted = body.termsAccepted === true

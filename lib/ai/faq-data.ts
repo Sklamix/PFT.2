@@ -824,9 +824,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [2, 21],
     cites: [{ section: 2, contains: 'Сервіс недоступний резидентам санкційних юрисдикцій' }],
     answer: {
-      uk: 'Сервіс недоступний резидентам санкційних юрисдикцій і країн, заборонених у Terms та AML-політиці. Решту країн обслуговуємо.',
-      ru: 'Сервис недоступен резидентам санкционных юрисдикций и стран, запрещённых в Terms и AML-политике. Остальные страны обслуживаем.',
-      en: 'The service is not available to residents of sanctioned jurisdictions or countries prohibited by the Terms and the AML policy. Other countries are served.',
+      uk: 'Сервіс недоступний резидентам США та санкційних юрисдикцій. Решту країн обслуговуємо; повний перелік — у Terms та AML-політиці.',
+      ru: 'Сервис недоступен резидентам США и санкционных юрисдикций. Остальные страны обслуживаем; полный перечень — в Terms и AML-политике.',
+      en: 'The service is not available to residents of the United States or of sanctioned jurisdictions. Other countries are served; the full list is in the Terms of Service and the AML policy.',
     },
   },
   {

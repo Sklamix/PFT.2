@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { ResetError, getResetEligibility, type ResetOrderPayload } from '@/lib/accounts/reset'
 import { jsonError, safeError } from '@/lib/admin/http'
 import { createNowPaymentsInvoice, PAY_CURRENCY } from '@/lib/payments/nowpayments-invoice'
+import { residenceBlockForUser } from '@/lib/legal/residence-guard'
 import { prisma } from '@/lib/prisma'
 import { RULES_VERSION } from '@/lib/rules/version'
 import { authorizeAccount } from '@/lib/trader/guard'
@@ -18,6 +19,10 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   const { session, error } = await authorizeAccount(id)
   if (error) return error
   if (!session) return jsonError('Unauthorized', 401)
+
+  // A paid reset is a purchase, so it is gated exactly like a challenge invoice.
+  const residenceBlock = await residenceBlockForUser(session.sub)
+  if (residenceBlock) return jsonError(residenceBlock, 403)
 
   try {
     const eligibility = await getResetEligibility(id)

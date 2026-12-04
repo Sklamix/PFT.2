@@ -43,7 +43,7 @@ const FAQS = [
   {
     question: 'Which countries can join?',
     answer:
-      'Traders from most countries are welcome. Eligibility follows your KYC country; sanctioned jurisdictions cannot participate. The full list is in the Terms of Service.',
+      'Traders from most countries are welcome. We do not serve residents of the United States or of sanctioned jurisdictions. The full list is in section 2 of the Terms of Service.',
   },
 ]
 

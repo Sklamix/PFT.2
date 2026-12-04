@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireTrader } from '@/lib/trader/auth'
 import { createNowPaymentsInvoice } from '@/lib/payments/nowpayments-invoice'
+import { residenceBlockForUser } from '@/lib/legal/residence-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const { session, error } = await requireTrader()
     if (error || !session) return error
+
+    // A pending order can still be paid, so the residence gate applies here too.
+    const residenceBlock = await residenceBlockForUser(session.sub)
+    if (residenceBlock) return NextResponse.json({ error: residenceBlock }, { status: 403 })
 
     const { id } = await params
     const order = await prisma.order.findUnique({

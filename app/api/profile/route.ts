@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { prisma } from '@/lib/prisma'
-import { countryByValue } from '@/lib/countries'
+import { countryByValue, residenceRestrictionError } from '@/lib/countries'
 import { requireTrader } from '@/lib/trader/auth'
 import { recordActivity } from '@/lib/admin/activity'
 
@@ -81,6 +81,13 @@ export async function PATCH(request: Request) {
   }
   if (!residence) {
     return NextResponse.json({ error: 'Select a valid country of residence.' }, { status: 400 })
+  }
+  // Eligibility follows the declared country of residence. This is the first of
+  // three gates (profile, checkout preferences, checkout) so a restricted resident
+  // cannot reach an invoice by choosing a different path into the funnel.
+  const residenceBlock = residenceRestrictionError(residence.code)
+  if (residenceBlock) {
+    return NextResponse.json({ error: residenceBlock }, { status: 403 })
   }
   if (!parsedPhone?.isValid()) {
     return NextResponse.json({ error: 'Enter a valid phone number in international format.' }, { status: 400 })

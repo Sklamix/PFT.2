@@ -30,7 +30,7 @@ import {
   type DrawdownMode,
 } from '@/lib/challenges'
 import { trackEvent } from '@/lib/analytics/track'
-import { countryByCode } from '@/lib/countries'
+import { RESIDENCE_COUNTRY_OPTIONS, countryByValue } from '@/lib/countries'
 import { promoAppliedNote, promoRejectionMessage } from '@/lib/promo/messages'
 import { cn } from '@/lib/utils'
 
@@ -80,34 +80,10 @@ async function waitForCheckoutResult(payload: Record<string, unknown>): Promise<
   }
 }
 
-const COUNTRIES = [
-  'United States',
-  'United Kingdom',
-  'Canada',
-  'Australia',
-  'Germany',
-  'France',
-  'Netherlands',
-  'Switzerland',
-  'United Arab Emirates',
-  'Singapore',
-  'Hong Kong',
-  'Japan',
-  'South Korea',
-  'India',
-  'Brazil',
-  'Mexico',
-  'South Africa',
-  'Nigeria',
-  'Poland',
-  'Spain',
-  'Italy',
-  'Sweden',
-  'Norway',
-  'Ukraine',
-  'Other',
-] as const
-
+// Country / region is the ISO residence list minus the jurisdictions PFT cannot
+// serve (`lib/legal/restricted-jurisdictions.ts`). It used to be a hardcoded
+// shortlist that included the United States and an "Other" escape hatch, so a
+// restricted resident could buy by picking a value that was never checked.
 
 type PaymentMethod = 'crypto' | 'card'
 
@@ -180,8 +156,8 @@ export function CheckoutModal({
         if (!active) return
         const prefs = data?.preferences
         if (!prefs) return
-        const countryLabel = countryByCode(prefs.country)?.name
-        if (countryLabel) setCountry(countryLabel)
+        const residence = countryByValue(prefs.country)
+        if (residence) setCountry(residence.code)
         setPreferredBackup(prefs.hasFrozenBackup === true)
         setHasFrozenBackup(prefs.hasFrozenBackup === true)
         if (prefs.termsAccepted === true) setAgreed(true)
@@ -552,9 +528,9 @@ export function CheckoutModal({
                   <option value="" disabled>
                     Select country
                   </option>
-                  {COUNTRIES.map((item) => (
-                    <option key={item} value={item} className="bg-background text-foreground">
-                      {item}
+                  {RESIDENCE_COUNTRY_OPTIONS.map((item) => (
+                    <option key={item.code} value={item.code} className="bg-background text-foreground">
+                      {item.name}
                     </option>
                   ))}
                 </select>

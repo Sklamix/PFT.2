@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
-import { COUNTRY_OPTIONS, countryByValue, type CountryOption } from '@/lib/countries'
+import { RESIDENCE_COUNTRY_OPTIONS, countryByValue, type CountryOption } from '@/lib/countries'
 import { cn } from '@/lib/utils'
 
 export function CountryCombobox({
@@ -27,8 +27,8 @@ export function CountryCombobox({
 
   const results = useMemo(() => {
     const normalized = query.trim().toLowerCase()
-    if (!normalized) return COUNTRY_OPTIONS
-    return COUNTRY_OPTIONS.filter((country) =>
+    if (!normalized) return RESIDENCE_COUNTRY_OPTIONS
+    return RESIDENCE_COUNTRY_OPTIONS.filter((country) =>
       `${country.name} ${country.code} ${country.dialCode}`.toLowerCase().includes(normalized),
     )
   }, [query])

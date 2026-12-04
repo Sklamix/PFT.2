@@ -1,4 +1,5 @@
 import { LegalDocument } from '@/components/legal/legal-document'
+import { restrictedNamesByReason } from '@/lib/legal/restricted-jurisdictions'
 
 export const metadata = {
   title: 'AML / KYC Policy — Professional Funded Trader',
@@ -6,7 +7,11 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
-const UPDATED = '21 November 2026'
+const UPDATED = '4 December 2026'
+
+// Same registry the signup and checkout guards enforce — see Terms of Service §2.
+const SANCTIONED_JURISDICTIONS = restrictedNamesByReason('sanctions')
+const LICENSED_JURISDICTIONS = restrictedNamesByReason('regulatory')
 
 export default function AmlKycPage() {
   return (
@@ -74,13 +79,30 @@ export default function AmlKycPage() {
         {
           heading: '4. Sanctions and prohibited counterparties',
           body: (
-            <p>
-              We maintain and screen against applicable sanctions, politically-exposed-person and
-              other restricted-party lists. Residents of sanctioned or otherwise restricted
-              jurisdictions cannot participate in the platform, and we decline accounts and
-              payouts where a screening match is identified. A screening match is never resolved
-              by asking the customer to explain it away.
-            </p>
+            <>
+              <p>
+                We maintain and screen against applicable sanctions, politically-exposed-person and
+                other restricted-party lists. We decline accounts and payouts where a screening
+                match is identified. A screening match is never resolved by asking the customer to
+                explain it away.
+              </p>
+              <p>
+                Residents of the following jurisdictions cannot participate in the platform:{' '}
+                {SANCTIONED_JURISDICTIONS.join(', ')}, together with the temporarily occupied
+                territories of Ukraine. The country a trader declares is checked when the profile is
+                completed and again before a purchase is accepted, and a false declaration is itself
+                a screening failure.
+              </p>
+              <p>
+                Residents of {LICENSED_JURISDICTIONS.join(', ')} cannot participate either. The
+                products we offer would require a licence we do not hold in those jurisdictions.
+              </p>
+              <p>
+                Because a proof of address is required before a payout, the country declared at
+                signup is supported by a document. Where that document shows a different country of
+                residence, we treat the declaration as inaccurate and act under section 6.
+              </p>
+            </>
           ),
         },
         {

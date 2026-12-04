@@ -1,4 +1,5 @@
 import { LegalDocument } from '@/components/legal/legal-document'
+import { restrictedNamesByReason } from '@/lib/legal/restricted-jurisdictions'
 
 export const metadata = {
   title: 'Terms of Service — Professional Funded Trader',
@@ -6,7 +7,12 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
-const UPDATED = '1 December 2026'
+const UPDATED = '4 December 2026'
+
+// Rendered from the same registry the signup and checkout guards enforce, so this
+// clause cannot drift from what the platform actually blocks.
+const SANCTIONED_JURISDICTIONS = restrictedNamesByReason('sanctions')
+const LICENSED_JURISDICTIONS = restrictedNamesByReason('regulatory')
 
 export default function TermsPage() {
   return (
@@ -40,9 +46,28 @@ export default function TermsPage() {
             <>
               <p>
                 You must be at least 18 years old, legally able to enter into this contract, and
-                resident in a jurisdiction where the service is lawfully available. The list of
-                restricted and sanctioned jurisdictions is maintained with our AML / KYC Policy and
-                with the eligibility check applied during signup.
+                resident in a jurisdiction where the service is lawfully available. The country you
+                declare is checked when you complete your profile and again before a purchase is
+                accepted. Declaring a country you do not in fact reside in is a material breach of
+                these terms and grounds for closing the account without refund.
+              </p>
+              <p>
+                <strong>Sanctioned and embargoed jurisdictions.</strong> We do not accept residents
+                of: {SANCTIONED_JURISDICTIONS.join(', ')}, or of the temporarily occupied territories
+                of Ukraine. This list follows our sanctions obligations and is not subject to
+                commercial discretion.
+              </p>
+              <p>
+                <strong>Jurisdictions requiring a licence we do not hold.</strong>{' '}
+                {LICENSED_JURISDICTIONS.join(', ')}. Offering off-exchange retail forex, metals and
+                index products to residents of these jurisdictions requires a licence we do not
+                hold, and imposes leverage limits that our products exceed. We therefore do not
+                offer evaluations to their residents.
+              </p>
+              <p>
+                The current list is enforced by the platform and reproduced in the AML / KYC Policy.
+                We may add a jurisdiction where the legal position changes; where we do, we will not
+                cancel an evaluation you purchased in good faith unless the law requires it.
               </p>
               <p>
                 One person may hold a maximum number of accounts and a maximum total simulated

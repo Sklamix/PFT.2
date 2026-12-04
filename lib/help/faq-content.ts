@@ -476,7 +476,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'kyc',
     question: 'Which countries can join?',
     answer:
-      'Most countries can. Residents of sanctioned or restricted jurisdictions cannot be served — eligibility follows your KYC country, and the full list sits in the Terms of Service and the AML/KYC policy.',
+      'Most countries can. We do not serve residents of the United States or of sanctioned jurisdictions. The country you declare is checked when you complete your profile and again before a purchase is accepted, and the full list sits in section 2 of the Terms of Service and in the AML / KYC policy.',
     section: 2,
     keywords: 'countries eligible restricted sanctioned region',
   },

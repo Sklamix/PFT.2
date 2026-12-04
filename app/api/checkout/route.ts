@@ -20,6 +20,8 @@ import { sendCheckoutInvoiceEmail, type CheckoutInvoiceDetails } from '@/lib/ema
 import { recordActivity } from '@/lib/admin/activity'
 import { PROMO_REASON_MESSAGE, resolveBuyerId, validatePromo } from '@/lib/promo/validate'
 import { RULES_VERSION } from '@/lib/rules/version'
+import { countryByValue, residenceRestrictionError } from '@/lib/countries'
+import { residenceBlockForUser } from '@/lib/legal/residence-guard'
 import { getTraderSession } from '@/lib/trader/auth'
 import {
   createNowPaymentsInvoice,
@@ -262,7 +264,28 @@ export async function POST(req: Request) {
       chargedAmount = result.totalAfter
     }
 
-    const countryCode = typeof country === 'string' ? country : undefined
+    // Residence gate. An invoice is the point of no return: once NOWPayments has
+    // it, refusing the buyer means a refund. The country is therefore validated
+    // here as well as in the profile and preferences routes, and an unresolvable
+    // value is refused rather than treated as "unknown, so allowed" — the old
+    // hardcoded shortlist accepted an "Other" option that was never checked.
+    const residence = countryByValue(typeof country === 'string' ? country : '')
+    if (!residence) {
+      return NextResponse.json({ error: 'Select your country or region.' }, { status: 400 })
+    }
+    const residenceBlock = residenceRestrictionError(residence.code)
+    if (residenceBlock) {
+      return NextResponse.json({ error: residenceBlock }, { status: 403 })
+    }
+    // A declared country can disagree with the stored profile; the stricter of the
+    // two wins so an existing account cannot buy its way around the block.
+    if (traderSession) {
+      const accountBlock = await residenceBlockForUser(traderSession.sub)
+      if (accountBlock) {
+        return NextResponse.json({ error: accountBlock }, { status: 403 })
+      }
+    }
+    const countryCode = residence.code
     const displayName = typeof fullName === 'string' && fullName.trim() ? fullName.trim() : traderEmail.split('@')[0]
 
     // Collision-resistant: providerOrderId is unique and is the webhook's only lookup key.
