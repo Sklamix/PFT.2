@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type CSSProperties, type FocusEvent } from 'react'
-import { ArrowRight, Check, Info, ShieldCheck, RotateCcw, Zap } from 'lucide-react'
+import { ArrowRight, Check, Gem, Info, Layers, ShieldCheck, Star, RotateCcw, Zap } from 'lucide-react'
 import { CheckoutModal } from '@/components/checkout-modal'
 import { SegmentedControl } from '@/components/segmented-control'
 import { SectionHeading } from '@/components/section-heading'
@@ -21,6 +21,15 @@ import {
 } from '@/lib/challenges'
 import { trackEvent } from '@/lib/analytics/track'
 import { cn } from '@/lib/utils'
+import { ChallengePlanet, type PlanetKind } from '@/components/challenge-planet'
+
+const PLANET_BY_SIZE: Record<number, PlanetKind> = {
+  1000: 'mercury',
+  3000: 'mars',
+  5000: 'jupiter',
+  10000: 'earth',
+  25000: 'saturn',
+}
 
 const TYPE_OPTIONS = [
   { value: 'one-step', label: '1-Step Challenge' },
@@ -220,13 +229,14 @@ export function ChallengeCalculator({
           <div className="border-b border-white/10 p-5 sm:p-7">
             {/* Both grids share the hover owner: moving from a card to its chips keeps the panel open. */}
             <div onPointerLeave={() => setHoverTier(null)} onBlurCapture={handleBlur}>
-              <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
+              <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.2em] text-primary">
+                <Gem className="size-3" aria-hidden="true" />
                 Account size
               </p>
               <div
                 role="radiogroup"
                 aria-label="Account size"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+                className="grid-cols-2 gap-2.5 grid sm:grid-cols-3 lg:grid-cols-5 last:col-span-2 last:sm:col-span-1"
               >
                 {tiers.map((tier) => {
                   const selected = size === tier.size
@@ -237,25 +247,36 @@ export function ChallengeCalculator({
                       type="button"
                       role="radio"
                       aria-checked={selected}
+                      data-selected={selected}
                       onPointerEnter={() => setHoverTier(tier.size)}
                       onFocus={() => setHoverTier(tier.size)}
                       onClick={() => selectType(tier.size, type)}
                       className={cn(
-                        'home-price-card relative rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        'home-price-card group relative min-h-[112px] overflow-hidden rounded-2xl border p-4 text-left transition-[border-color,background-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:min-h-[124px]',
                         selected
-                          ? 'border-primary/60 bg-primary/15 shadow-[inset_0_0_0_1px_rgba(59,130,246,0.45),0_0_30px_-16px_rgba(59,130,246,0.9)]'
-                          : 'border-white/10 bg-white/[0.025] hover:border-primary/35 hover:bg-white/[0.05]',
+                          ? 'border-[#f5c76a]/70 bg-[#f5c76a]/[0.06] shadow-[0_0_42px_-18px_rgba(245,199,106,0.8)]'
+                          : 'border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.05]',
                       )}
                     >
-                      <span className="home-price-value block font-mono text-[15px] font-semibold tabular-nums text-white transition-colors">
-                        {formatCompact(tier.size).replace('K', 'k')}
+                      {selected ? <Star className="absolute right-3 top-3 size-4 fill-[#f5c76a] text-[#f5c76a]" aria-hidden="true" /> : null}
+                      <span className="relative z-10 flex h-full max-w-[62%] flex-col">
+                        <span className="font-mono text-[22px] font-semibold leading-none tracking-tight text-white">
+                          {formatCompact(tier.size).replace('K', 'k')}
+                        </span>
+                        <span className="mt-1.5 font-mono text-sm tabular-nums text-slate-400">
+                          {tierFee == null ? 'Loading…' : formatPrice(tierFee)}
+                        </span>
+                        <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                          <Layers className="size-3" aria-hidden="true" />
+                          {type === 'one-step' ? '1-Step' : '2-Step'}
+                        </span>
                       </span>
-                      <span className="mt-1 block font-mono text-xs tabular-nums text-slate-500">
-                        {tierFee == null ? 'Loading…' : formatPrice(tierFee)}
-                      </span>
-                      <span className="mt-1 block text-[10px] uppercase tracking-[0.14em] text-slate-600">
-                        {type === 'one-step' ? '1-step' : '2-step'}
-                      </span>
+                      <ChallengePlanet
+                        kind={PLANET_BY_SIZE[tier.size]}
+                        id={`challenge-planet-${tier.size}`}
+                        className="pointer-events-none absolute -right-4 top-1/2 size-20 -translate-y-1/2 opacity-90 transition-transform duration-500 group-hover:scale-105 lg:-right-5 lg:size-24"
+                      />
+                      <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_50%,rgba(56,189,248,0.10),transparent_55%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                     </button>
                   )
                 })}

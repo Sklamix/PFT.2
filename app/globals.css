@@ -660,7 +660,12 @@
     box-shadow: 0 16px 40px -28px rgb(59 130 246 / 0.6);
   }
 
-  .home-motion-scope .home-price-card:hover {
+  .home-motion-scope .home-price-card[data-selected='true']:hover {
+  border-color: rgb(245 199 106 / 0.8);
+  box-shadow: 0 0 30px -14px rgb(245 199 106 / 0.8);
+}
+
+.home-motion-scope .home-price-card:hover {
     transform: translateY(-2px);
     border-color: rgb(59 130 246 / 0.55);
     box-shadow: 0 0 22px -12px rgb(59 130 246 / 0.7);
