@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -59,11 +59,13 @@ export function PlanetAdvantageCard({
     >
       <span className="pointer-events-none absolute inset-x-[16%] top-0 h-px bg-linear-to-r from-transparent via-primary/80 to-transparent" />
       <CardHeader className={cn('gap-4 px-7 pt-8 pb-4 pr-16', compact && 'gap-2 px-5 pt-5 pb-3 pr-16')}>
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{spot.label}</p>
+        <p data-stagger style={{ '--i': 0 } as CSSProperties} className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{spot.label}</p>
         <CardTitle
           ref={titleRef}
           id={`planet-advantage-${spot.id}`}
           tabIndex={-1}
+          data-stagger
+          style={{ '--i': 1 } as CSSProperties}
           className={cn(
             'text-balance text-2xl leading-tight font-semibold tracking-[-0.02em] text-foreground outline-none sm:text-3xl',
             compact && 'text-xl sm:text-xl',
@@ -86,9 +88,11 @@ export function PlanetAdvantageCard({
         <X className="size-4" />
       </Button>
       <CardContent className={cn('px-7 pb-8', compact && 'px-5 pb-5')}>
-        <p className={cn('max-w-[62ch] text-base leading-7 text-foreground/80', compact && 'leading-6')}>{spot.body}</p>
+        <p data-stagger style={{ '--i': 2 } as CSSProperties} className={cn('max-w-[62ch] text-base leading-7 text-foreground/80', compact && 'leading-6')}>{spot.body}</p>
         <a
           href={spot.href}
+          data-stagger
+          style={{ '--i': 3 } as CSSProperties}
           onClick={(event) => {
             event.preventDefault()
             onNavigate(spot.href)

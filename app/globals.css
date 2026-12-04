@@ -325,6 +325,52 @@
   animation: step-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Planet card: diverges from the planet with staggered inner blocks. */
+.planet-card-shell {
+  transform-origin: 100% 50%;
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 320ms ease;
+}
+
+.planet-card-shell[data-open='false'] {
+  opacity: 0;
+  transform: translate3d(56px, 0, 0) scale(0.94);
+  filter: blur(6px);
+}
+
+.planet-card-shell[data-open='true'] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.planet-card-shell [data-stagger] {
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+
+.planet-card-shell[data-open='false'] [data-stagger] {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.planet-card-shell[data-open='true'] [data-stagger] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-card-shell,
+  .planet-card-shell [data-stagger] {
+    transition: none;
+    transition-delay: 0s;
+    transform: none;
+    filter: none;
+  }
+}
+
 /* CSS-3D phone stage: live DOM screen, no second WebGL canvas. */
 .phone-stage {
   perspective: 1200px;

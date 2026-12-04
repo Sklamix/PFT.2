@@ -10,7 +10,7 @@ import { PlanetAdvantageSheet } from '@/components/home/planet-advantage-sheet'
 import { PlanetController } from '@/components/home/planet-controller'
 import { PlanetHotspots } from '@/components/home/planet-hotspots'
 import { ScrollCraft } from '@/components/home/scroll-craft'
-import { PLANET_SPOTS, type PlanetMode, type PlanetSpotId, type PlanetTarget } from '@/components/home/planet-spots'
+import { PLANET_SPOTS, type PlanetMode, type PlanetSpot, type PlanetSpotId, type PlanetTarget } from '@/components/home/planet-spots'
 import { trackEvent } from '@/lib/analytics/track'
 import { entryPriceLabel } from '@/lib/pricing/price-list'
 import { cn } from '@/lib/utils'
@@ -38,6 +38,9 @@ const PLATFORMS = ['PFT Web Terminal']
 export function Hero() {
   const [mode, setMode] = useState<PlanetMode>('hero')
   const [activeSpotId, setActiveSpotId] = useState<PlanetSpotId | null>(null)
+  const [cardSpot, setCardSpot] = useState<PlanetSpot | null>(null)
+  const [cardOpen, setCardOpen] = useState(false)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showFirstVisitHint, setShowFirstVisitHint] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [desktopExplorer, setDesktopExplorer] = useState(false)
@@ -81,8 +84,10 @@ export function Hero() {
   }, [])
 
   const closeExplorer = useCallback((restoreFocus = true) => {
+    setCardOpen(false)
     setMode('hero')
-    setActiveSpotId(null)
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    closeTimer.current = setTimeout(() => setCardSpot(null), 300)
     if (restoreFocus) requestAnimationFrame(() => lastTrigger.current?.focus())
     else lastTrigger.current = null
   }, [])
@@ -142,6 +147,7 @@ export function Hero() {
   useEffect(
     () => () => {
       if (scrollTimer.current) clearTimeout(scrollTimer.current)
+      if (closeTimer.current) clearTimeout(closeTimer.current)
     },
     [],
   )
@@ -150,7 +156,9 @@ export function Hero() {
     trackEvent('planet_marker_open', { spot })
     lastTrigger.current = trigger
     setActiveSpotId(spot)
+    setCardSpot(PLANET_SPOTS.find((item) => item.id === spot) ?? null)
     setMode('detail')
+    requestAnimationFrame(() => setCardOpen(true))
   }, [])
 
   const navigateToSection = useCallback(
@@ -217,6 +225,15 @@ export function Hero() {
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-[25] bg-[linear-gradient(90deg,rgba(7,11,22,0.86)_0%,rgba(7,11,22,0.72)_26%,rgba(7,11,22,0.3)_54%,transparent_78%)] max-lg:bg-[linear-gradient(180deg,rgb(7,11,22)_0%,rgba(7,11,22,0.84)_32%,rgba(7,11,22,0.08)_60%,rgba(7,11,22,0.45)_84%,rgb(7,11,22)_100%)]" />
+
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-0 z-[24] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+          mode !== 'hero' ? 'opacity-100' : 'opacity-0',
+        )}
+        style={{ background: 'radial-gradient(circle at 76% 50%, rgba(56,189,248,0.16), transparent 38%)' }}
+      />
 
       <ScrollCraft dimmed={mode !== 'hero'} />
 
@@ -384,18 +401,20 @@ export function Hero() {
       <div
         inert={mode !== 'detail'}
         aria-hidden={mode !== 'detail'}
-        className={cn(
-          'pointer-events-none absolute inset-0 z-[45] hidden transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block motion-reduce:transition-none',
-          mode === 'detail' ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
-        )}
+        className="pointer-events-none absolute inset-0 z-[45] hidden lg:block"
       >
-        {desktopExplorer && activeSpot ? (
-          <div className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl items-center px-4 pt-16 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
-            <div className="pointer-events-auto w-full max-w-[520px]" onPointerDown={(event) => event.stopPropagation()}>
-              <PlanetAdvantageCard spot={activeSpot} onClose={() => closeExplorer(true)} onNavigate={navigateToSection} />
+        <div className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl items-center px-4 pt-16 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
+          {desktopExplorer && cardSpot ? (
+            <div
+              className="planet-card-shell pointer-events-auto w-full max-w-[520px]"
+              data-open={cardOpen}
+              inert={!cardOpen}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <PlanetAdvantageCard spot={cardSpot} onClose={() => closeExplorer(true)} onNavigate={navigateToSection} />
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       {sheetOpen && activeSpot ? (
