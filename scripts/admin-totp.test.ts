@@ -194,6 +194,21 @@ test('admin pages and APIs are marked non-indexable', () => {
   assert.ok(robots.includes("'/api/'"))
 })
 
+test('an unreadable secret falls back to enrollment instead of locking the account out', () => {
+  const store = read('lib/admin/totp-store.ts')
+  assert.ok(store.includes('readLoginTotpState'))
+  assert.ok(store.includes('secretIsReadable'))
+  // Rotating the encryption key must not turn a valid account into one that can
+  // neither pass the code step nor start enrollment.
+  const reset = store.slice(store.indexOf('stored secret is unreadable'))
+  assert.ok(reset.includes('totpSecretCipher: null'))
+  assert.ok(reset.includes('totpEnabledAt: null'))
+  assert.ok(reset.includes('totpRecoveryCodeHashes: { set: [] }'))
+
+  const login = read('app/api/admin/auth/login/route.ts')
+  assert.ok(login.includes('readLoginTotpState'), 'login must use the self-healing read')
+})
+
 test('the TOTP migration is registered with the production executor', () => {
   const sql = read('prisma/sql/admin-totp.sql')
   assert.ok(sql.includes('"totpSecretCipher"'))

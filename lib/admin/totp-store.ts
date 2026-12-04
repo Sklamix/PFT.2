@@ -56,6 +56,55 @@ export async function readTotpStatus(userId: string): Promise<TotpStatus | null>
   return row ? toStatus(row) : null
 }
 
+/** True when the stored secret can actually be decrypted with the current key. */
+function secretIsReadable(cipher: string): boolean {
+  try {
+    decryptTotpSecret(cipher)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * What the login flow should enforce for this account.
+ *
+ * A secret that cannot be decrypted — the encryption key was rotated, or the
+ * row was written by another environment — must never be treated as "enabled":
+ * the account could then never pass the code step and could never enroll
+ * either, which is a permanent lockout. Instead the stale state is wiped and
+ * the account is walked through enrollment again.
+ */
+export async function readLoginTotpState(
+  userId: string,
+): Promise<{ enabled: boolean; enrollmentStarted: boolean } | null> {
+  if (!process.env.DATABASE_URL) return null
+  const row = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { totpSecretCipher: true, totpEnabledAt: true },
+  })
+  if (!row) return null
+
+  if (row.totpSecretCipher && !secretIsReadable(row.totpSecretCipher)) {
+    console.warn('[pft admin totp] stored secret is unreadable; resetting enrollment', { userId })
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        totpSecretCipher: null,
+        totpEnabledAt: null,
+        totpRecoveryCodeHashes: { set: [] },
+        totpLastUsedStep: null,
+      },
+    })
+    return { enabled: false, enrollmentStarted: false }
+  }
+
+  return {
+    enabled: Boolean(row.totpEnabledAt && row.totpSecretCipher),
+    enrollmentStarted: Boolean(row.totpSecretCipher),
+  }
+}
+
 /**
  * Creates (or replaces) the unverified secret for an account. Replacing is safe:
  * nothing is enforced until `totpEnabledAt` is written by `activateTotp`.
@@ -91,7 +140,15 @@ export async function activateTotp(userId: string, code: string): Promise<Activa
   })
   if (!row?.totpSecretCipher) return { ok: false, reason: 'missing' }
 
-  const step = verifyTotp(decryptTotpSecret(row.totpSecretCipher), code)
+  let secret: string
+  try {
+    secret = decryptTotpSecret(row.totpSecretCipher)
+  } catch {
+    // Unreadable secret: report it as "not enrolled" so the caller restarts
+    // enrollment instead of failing with a 500 forever.
+    return { ok: false, reason: 'missing' }
+  }
+  const step = verifyTotp(secret, code)
   if (step === null) return { ok: false, reason: 'invalid' }
 
   const recoveryCodes = generateRecoveryCodes()
@@ -148,12 +205,17 @@ export async function consumeSecondFactor(
     return { ok: true, method: 'recovery', recoveryCodesLeft: remaining.length }
   }
 
-  const step = verifyTotp(decryptTotpSecret(row.totpSecretCipher), code)
+  let secret: string
+  try {
+    secret = decryptTotpSecret(row.totpSecretCipher)
+  } catch {
+    return { ok: false, reason: 'missing' }
+  }
+  const step = verifyTotp(secret, code)
   if (step === null) return { ok: false, reason: 'invalid' }
   if (row.totpLastUsedStep !== null && step <= row.totpLastUsedStep) {
     return { ok: false, reason: 'replayed' }
-  }
-  await prisma.user.update({ where: { id: userId }, data: { totpLastUsedStep: step } })
+  }  await prisma.user.update({ where: { id: userId }, data: { totpLastUsedStep: step } })
   return { ok: true, method: 'totp', recoveryCodesLeft: hashes.length }
 }
 

@@ -10,7 +10,7 @@ import {
 import { recordActivity } from '@/lib/admin/activity'
 import { jsonError, safeError } from '@/lib/admin/http'
 import { adminRepo } from '@/lib/admin/repository'
-import { readTotpStatus } from '@/lib/admin/totp-store'
+import { readLoginTotpState } from '@/lib/admin/totp-store'
 import { secondFactorRequired } from '@/lib/admin/totp'
 import { createReservationLimiter, type RateLimitReservation } from '@/lib/security/attempt-limiter'
 import { clientIp } from '@/lib/security/client-ip'
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
         : 0
       const role = user.role as Exclude<Role, 'TRADER'>
 
-      const totp = await readTotpStatus(user.id)
+      const totp = await readLoginTotpState(user.id)
       const enforcement = secondFactorRequired()
 
       if (totp?.enabled) {
