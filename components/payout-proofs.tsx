@@ -69,6 +69,9 @@ function PayoutCard({
         {payout.certificateId ? (
           <a
             href={`/verify/${payout.certificateId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Verify certificate (opens in a new tab)"
             // The marquee duplicates every card for the seamless loop; those copies
             // are aria-hidden, so their links must stay out of the tab order.
             tabIndex={duplicate ? -1 : undefined}
@@ -129,6 +132,9 @@ function CertificateCard({
         </div>
         <a
           href={`/verify/${certificate.publicId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Verify certificate (opens in a new tab)"
           tabIndex={duplicate ? -1 : undefined}
           onClick={() => trackEvent('proof_verify_click', { from: 'certificate' })}
           className="inline-flex items-center gap-1 self-start text-[11px] uppercase tracking-[0.18em] text-highlight/85 underline-offset-2 transition hover:text-highlight hover:underline"
@@ -143,6 +149,8 @@ function CertificateCard({
           stays out of the tab order. */}
       <a
         href={`/verify/${certificate.publicId}`}
+        target="_blank"
+        rel="noopener noreferrer"
         tabIndex={-1}
         aria-hidden="true"
         className="relative w-[104px] shrink-0 -rotate-2 overflow-hidden rounded-lg border border-white/10 shadow-[0_10px_30px_-16px_rgb(0_0_0/0.9)] transition-transform duration-300 group-hover:rotate-0 lg:w-[132px]"
