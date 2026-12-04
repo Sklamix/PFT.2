@@ -399,6 +399,12 @@
   }
 }
 
+/* The craft lives at the page root; hide it while the planet explorer is open. */
+html[data-planet-mode='focus'] .hero-craft-lane,
+html[data-planet-mode='detail'] .hero-craft-lane {
+  opacity: 0;
+}
+
 .craft-flame {
   filter: drop-shadow(0 0 6px rgb(56 189 248 / 0.75));
   transform-origin: 50% 100%;

@@ -9,7 +9,6 @@ import { PlanetAdvantageCard } from '@/components/home/planet-advantage-card'
 import { PlanetAdvantageSheet } from '@/components/home/planet-advantage-sheet'
 import { PlanetController } from '@/components/home/planet-controller'
 import { PlanetHotspots } from '@/components/home/planet-hotspots'
-import { ScrollCraft } from '@/components/home/scroll-craft'
 import { PLANET_SPOTS, type PlanetMode, type PlanetSpot, type PlanetSpotId, type PlanetTarget } from '@/components/home/planet-spots'
 import { trackEvent } from '@/lib/analytics/track'
 import { entryPriceLabel } from '@/lib/pricing/price-list'
@@ -62,6 +61,15 @@ export function Hero() {
     media.addEventListener('change', sync)
     return () => media.removeEventListener('change', sync)
   }, [])
+
+  // The craft lane lives at the page root now; this flag lets CSS hide it while
+  // the planet explorer is open without threading state through the page.
+  useEffect(() => {
+    document.documentElement.dataset.planetMode = mode
+    return () => {
+      delete document.documentElement.dataset.planetMode
+    }
+  }, [mode])
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -234,8 +242,6 @@ export function Hero() {
         )}
         style={{ background: 'radial-gradient(circle at 76% 50%, rgba(56,189,248,0.16), transparent 38%)' }}
       />
-
-      <ScrollCraft dimmed={mode !== 'hero'} />
 
       <div
         aria-hidden={!contentHidden}

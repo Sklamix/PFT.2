@@ -10,6 +10,7 @@ import { FaqSection } from '@/components/faq-section'
 import { FinalCta } from '@/components/final-cta'
 import { SiteFooter } from '@/components/site-footer'
 import { HomeMotion } from '@/components/home-motion'
+import { ScrollCraft } from '@/components/home/scroll-craft'
 import { ViewTracker } from '@/components/analytics/view-tracker'
 import { PlerdyScript } from '@/components/analytics/plerdy'
 import { SupportLaunchWidget } from '@/components/support/launch-widget'
@@ -20,18 +21,21 @@ export default function Page() {
       <PlerdyScript />
       <SiteHeader />
       <HomeMotion>
-        <main>
-          <Hero />
-          <TerminalTeaser />
-          <ViewTracker id="challenges" event="pricing_section_view" />
-          <HowItWorks />
-          <PayoutProofs />
-          <ChallengeCalculator />
-          <FeaturesBento />
-          <RulesSection />
-          <FaqSection />
-          <FinalCta />
-        </main>
+        <div className="relative">
+          <main>
+            <Hero />
+            <TerminalTeaser />
+            <ViewTracker id="challenges" event="pricing_section_view" />
+            <HowItWorks />
+            <PayoutProofs />
+            <ChallengeCalculator />
+            <FeaturesBento />
+            <RulesSection />
+            <FaqSection />
+            <FinalCta />
+          </main>
+          <ScrollCraft />
+        </div>
         <SiteFooter />
       </HomeMotion>
       <SupportLaunchWidget />
