@@ -168,7 +168,7 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
           />
         </svg>
 
-        <div ref={craftRef} className="absolute left-0 top-0 will-change-transform">
+        <div ref={craftRef} className="absolute left-0 top-0 origin-top-left will-change-transform">
           <svg width="30" height="40" viewBox="0 0 34 46" className="craft-flame">
             <path d="M17 16 L2 27 L2 31 L17 25 L32 31 L32 27 Z" fill="#93c5fd" />
             <path d="M17 3 C20 9 21 20 21 29 L13 29 C13 20 14 9 17 3 Z" fill="#e0f2fe" />
