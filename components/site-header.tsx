@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 import { trackEvent } from '@/lib/analytics/track'
@@ -18,7 +19,7 @@ const NAV_LINKS: ReadonlyArray<{ label: string; href: string; wide?: boolean }> 
   { label: 'Payouts', href: '#payouts' },
   { label: 'How it works', href: '#how-it-works' },
   { label: 'Terminal', href: '/terminal', wide: true },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'Help', href: '/help' },
 ]
 
 export function SiteHeader({ actions = true, terminal = false }: { actions?: boolean; terminal?: boolean }) {
@@ -28,6 +29,9 @@ export function SiteHeader({ actions = true, terminal = false }: { actions?: boo
   // button's visibility, while the floating mobile button keeps its scroll gate.
   const [heroCtaVisible, setHeroCtaVisible] = useState(true)
   const { proofs, certificates } = usePublicStats()
+  // In-page anchors only resolve on the landing page; elsewhere they point home.
+  const pathname = usePathname()
+  const anchor = (href: string) => (href.startsWith('#') && pathname !== '/' ? `/${href}` : href)
 
   // The Payouts entry only exists while there is something public to verify.
   const navLinks = NAV_LINKS.filter(
@@ -72,14 +76,14 @@ export function SiteHeader({ actions = true, terminal = false }: { actions?: boo
     <>
       <header className="sticky top-0 z-50 border-b border-white/5 bg-background/55 backdrop-blur-2xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
-          <BrandLogo href={terminal ? '/' : '#top'} terminal={terminal} />
+          <BrandLogo href={terminal ? '/' : anchor('#top')} terminal={terminal} />
 
           <nav aria-label="Primary" className="hidden lg:block">
             <ul className="flex items-center gap-1">
               {navLinks.map((link) => (
                 <li key={link.href} className={link.wide ? 'hidden xl:block' : undefined}>
                   <a
-                    href={link.href}
+                    href={anchor(link.href)}
                     className="whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
                   >
                     {link.label}
@@ -92,7 +96,7 @@ export function SiteHeader({ actions = true, terminal = false }: { actions?: boo
           {actions ? (
             <div className="flex items-center gap-3">
               <a
-                href="#challenges"
+                href={anchor('#challenges')}
                 onClick={() => trackEvent('sticky_cta_click')}
                 aria-hidden={heroCtaVisible}
                 tabIndex={heroCtaVisible ? -1 : 0}
@@ -135,7 +139,7 @@ export function SiteHeader({ actions = true, terminal = false }: { actions?: boo
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <a
-                    href={link.href}
+                    href={anchor(link.href)}
                     onClick={() => setOpen(false)}
                     className="block rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
                   >
@@ -149,7 +153,7 @@ export function SiteHeader({ actions = true, terminal = false }: { actions?: boo
       </header>
       {actions ? (
         <a
-          href="#challenges"
+          href={anchor('#challenges')}
           onClick={() => trackEvent('sticky_cta_click')}
           aria-hidden={!showStickyCta}
           tabIndex={showStickyCta ? 0 : -1}

@@ -15,7 +15,7 @@ const COLUMNS = [
       { label: 'How it works', href: '#how-it-works' },
       { label: 'Evaluation Rules', href: '#rules' },
       { label: 'Payouts', href: '#payouts' },
-      { label: 'FAQ', href: '#faq' },
+      { label: 'Help Center', href: '/help' },
     ],
   },
   {

@@ -80,6 +80,12 @@ export function FaqSection() {
           >
             Contact support
           </button>
+          <a
+            href="/help"
+            className="home-button mt-6 ml-3 inline-flex h-11 items-center rounded-full px-5 text-sm font-medium text-primary transition-colors hover:text-highlight"
+          >
+            All answers →
+          </a>
         </div>
         <Accordion className="cosmic-card rounded-[1.75rem] px-5">
           {FAQS.map((faq) => (
