@@ -3,20 +3,31 @@
 What now protects `/admin`, and what the owner still has to switch on outside the
 repository.
 
-## Current state (2026-12-04)
+## Current state (2026-12-04, after the Cloudflare cutover)
 
 | Layer | State |
 | --- | --- |
+| Cloudflare Access | **live** — team domain `yellow-fire-1ba0`, two self-hosted apps: path `admin` and path `api/admin`, policy `Owner only` (Emails) |
+| Access sign-in method | **Cloudflare** account OAuth (the only IdP enabled), not email one-time PIN |
 | Password + TOTP | **live** — `ops2@pft.local` enrolled, 10 recovery codes |
 | `__Host-` cookies | live |
-| Basic Auth gate | **live** — `ADMIN_BASIC_AUTH_USER` / `ADMIN_BASIC_AUTH_PASS` set in Vercel Production |
+| Basic Auth gate | **removed** — the env vars were deleted once Access covered both paths |
 | Retired accounts | `ops@pft.local`, `uatranslationformods@gmail.com` archived (cannot authenticate, sessions killed) |
-| Cloudflare Access | **not yet** — the DNS record is DNS-only (grey cloud), so Access is not in the path |
+| Zone proxy | **proxied** — `A` records resolve to Cloudflare, `CF-RAY` present, SSL mode Full (strict) |
 
-Verified on production: `/admin/login` returns `401 + WWW-Authenticate` without
-credentials and `200` with them; `/api/admin/*` returns the Basic challenge
-first and then our JSON `401` when the session is missing; the public site is
-unaffected.
+Verified from an external client after the cutover:
+
+| Path | Response |
+| --- | --- |
+| `/` | 200 — public site |
+| `/dashboard` | 307 → `/auth/login` — traders unaffected |
+| `/admin`, `/admin/login` | 302 → `cloudflareaccess.com` |
+| `/api/admin/*` | 302 → `cloudflareaccess.com` |
+| `/api/webhooks/payment-success` | 405 from our own route — **not** behind Access, so provider IPNs still land |
+| `/robots.txt` | 200, disallows `/admin`, `/api/`, `/staff` |
+
+The effective login chain is now: Cloudflare Access → desk password → authenticator
+code → desk.
 
 ## What the code enforces (already deployed)
 
@@ -40,44 +51,52 @@ password login. Nothing can skip it while `ADMIN_REQUIRE_TOTP` is unset.
 | `ADMIN_SESSION_SECRET` | already set | signs session cookies; also the fallback TOTP encryption key |
 | `ADMIN_TOTP_KEY` | optional, recommended | dedicated AES-256-GCM key for stored TOTP secrets |
 | `ADMIN_REQUIRE_TOTP` | optional | `0` turns the second factor off (break-glass only) |
-| `ADMIN_BASIC_AUTH_USER` | optional | switches the edge Basic Auth gate on |
-| `ADMIN_BASIC_AUTH_PASS` | optional | password for that gate |
+| `ADMIN_BASIC_AUTH_USER` | unused | edge Basic Auth gate; switched off after Access went live |
+| `ADMIN_BASIC_AUTH_PASS` | unused | password for that gate |
 
 Rotating the TOTP encryption key does **not** lock anybody out: an unreadable
 secret is wiped and the account is sent back through enrollment
 (`readLoginTotpState`).
 
-## Cloudflare Access (the outermost layer)
+## Cloudflare Access — how it was set up
 
-The domain's nameservers are already Cloudflare (`moura` / `indie.ns.cloudflare.com`),
-but the `A` records resolve straight to Vercel (`64.29.17.65`), which means the
-record is **DNS-only**. Access is enforced at Cloudflare's edge, so it does
-nothing until the record is proxied.
+The domain's nameservers were already Cloudflare (`moura` / `indie.ns.cloudflare.com`),
+but the `A` records resolved straight to Vercel, i.e. **DNS-only**. Access is
+enforced at Cloudflare's edge, so it does nothing until the record is proxied —
+that was the step that made every earlier attempt look broken.
 
 1. **First** SSL/TLS → Overview → **Full (strict)**. Flipping the proxy before
    this gives `ERR_TOO_MANY_REDIRECTS`.
 2. DNS → the `professionalfundedtrader.com` record → **Proxied** (orange cloud).
-   Confirm the site still loads.
-3. Zero Trust → Access → Applications → *Add an application* → **Self-hosted**:
-   domain `professionalfundedtrader.com`, path `admin` (a second app for
-   `api/admin` if the API should be gated at the edge too).
-4. Policy 1: **Allow**, include **Emails** → the owner's address only.
-   Policy 2: **Block**, include **Everyone**.
-5. Session duration 8 hours. Enable **Require MFA** on the policy.
-6. Open `/admin` in a private window: Cloudflare should ask for the emailed PIN
-   before our own login form is even served.
+3. Zero Trust (`one.dash.cloudflare.com`) → Access controls → Applications →
+   **Add an application** → **Public DNS** → Continue:
+   domain `professionalfundedtrader.com`, path `admin`. Repeat with path
+   `api/admin`.
+4. Policy: **Allow**, include **Emails** → the owner's address only.
+5. Save at the bottom of the page — the policy is saved separately from the
+   application, and forgetting the second save leaves no application at all.
+6. Open `/admin` in a private window: Cloudflare must challenge **before** our
+   login form is served.
 
-Once Access is live the Basic Auth gate can be removed (delete both env vars and
-redeploy) — it is only there to cover the gap.
+Two things that cost time and are worth remembering:
+
+- The **Path** field takes `admin`, not `/admin`, and a stray character
+  (`ad,om`) silently stops the app from matching anything.
+- Access changes take a minute or two to reach every edge location, so an
+  immediate test from a different region can still show the origin.
+
+Once Access covered both paths, `ADMIN_BASIC_AUTH_USER` / `ADMIN_BASIC_AUTH_PASS`
+were deleted from Vercel and the project redeployed.
 
 ## Break-glass (locked out of the authenticator)
 
 In order of preference:
 
 1. Use one of the recovery codes on the code screen (each works once).
-2. **Locked out of Basic Auth?** Delete `ADMIN_BASIC_AUTH_USER` and
-   `ADMIN_BASIC_AUTH_PASS` in Vercel → Settings → Environment Variables, then
-   redeploy. The gate is a no-op when either is unset.
+2. **Locked out of Cloudflare Access?** Any Cloudflare account admin can edit the
+   policy (Zero Trust → Access controls → Applications → `professionalfundedtrader.com`
+   → Policies). Keep a second Cloudflare account admin, or an API token, so a
+   lost phone does not lock the desk permanently.
 3. Set `ADMIN_REQUIRE_TOTP=0` in Vercel, redeploy, sign in with the password, open
    **Security** in the desk header, enroll a new authenticator, then remove the
    variable and redeploy.
@@ -88,10 +107,15 @@ In order of preference:
 ## Verifying a deployment
 
 ```bash
-curl -s https://professionalfundedtrader.com/robots.txt            # Disallow: /admin
-curl -sI https://professionalfundedtrader.com/admin/login | grep -i x-robots-tag
-curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/api/admin/auth/totp/status   # 401
+curl -s https://professionalfundedtrader.com/robots.txt                 # Disallow: /admin
+curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/          # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/admin     # 302 -> cloudflareaccess.com
+curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/api/admin/auth/me  # 302 -> cloudflareaccess.com
+curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/api/webhooks/payment-success  # 405, never 302
 ```
+
+The last line is the one that matters commercially: if the webhook ever answers
+302, Access has started covering `/api` and provider IPNs are being dropped.
 
 The unit guard is `npm run test:admin-totp`; it includes the RFC 6238 Appendix B
 vectors, so a change to the TOTP core fails loudly.
