@@ -32,3 +32,10 @@ Bias: caution over speed on non-trivial work.
   answers describe an older tree.
 - The graph covers code only. Never use it to infer database state, migration
   status, or runtime configuration — query the database for that.
+
+## 6. Worker Prompts
+
+- Every prompt written for a worker agent MUST also be saved as a file under
+  `docs/<topic>-worker-prompt.md` in the same turn, not only pasted into chat.
+- Name the file after the task, keep it self-contained (context, files, acceptance
+  criteria, tests, constraints) and mention the file path in the chat reply.
