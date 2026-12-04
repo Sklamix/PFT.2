@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BrandLogo } from '@/components/brand-logo'
+import { SecurityPanel } from '@/components/admin/security-panel'
 import type { AdminSession } from '@/lib/admin/types'
 
 export function AdminDeskFrame({
@@ -24,6 +25,7 @@ export function AdminDeskFrame({
           </div>
           <div className="flex items-center gap-2">
             <p className="hidden font-mono text-xs text-muted-foreground md:block">{user.email}</p>
+            <SecurityPanel />
             {actions}
           </div>
         </div>
