@@ -269,21 +269,23 @@ export async function POST(req: Request) {
     // here as well as in the profile and preferences routes, and an unresolvable
     // value is refused rather than treated as "unknown, so allowed" — the old
     // hardcoded shortlist accepted an "Other" option that was never checked.
+    //
+    // The intent claimed above is released on refusal. Without that, a blocked
+    // buyer who retried with a different country would get 202 PROCESSING until
+    // the claim expired instead of a clear answer.
+    const refuseResidence = async (message: string, status: 400 | 403) => {
+      if (claimedIntentKey) await failCheckoutIntent(prisma, claimedIntentKey)
+      return NextResponse.json({ error: message }, { status })
+    }
     const residence = countryByValue(typeof country === 'string' ? country : '')
-    if (!residence) {
-      return NextResponse.json({ error: 'Select your country or region.' }, { status: 400 })
-    }
+    if (!residence) return await refuseResidence('Select your country or region.', 400)
     const residenceBlock = residenceRestrictionError(residence.code)
-    if (residenceBlock) {
-      return NextResponse.json({ error: residenceBlock }, { status: 403 })
-    }
+    if (residenceBlock) return await refuseResidence(residenceBlock, 403)
     // A declared country can disagree with the stored profile; the stricter of the
     // two wins so an existing account cannot buy its way around the block.
     if (traderSession) {
       const accountBlock = await residenceBlockForUser(traderSession.sub)
-      if (accountBlock) {
-        return NextResponse.json({ error: accountBlock }, { status: 403 })
-      }
+      if (accountBlock) return await refuseResidence(accountBlock, 403)
     }
     const countryCode = residence.code
     const displayName = typeof fullName === 'string' && fullName.trim() ? fullName.trim() : traderEmail.split('@')[0]
