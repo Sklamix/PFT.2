@@ -1,11 +1,25 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'crypto'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { ADMIN_COOKIE } from '@/lib/admin/constants'
+import {
+  ADMIN_COOKIE,
+  adminCookieName,
+  adminCookieNames,
+  pendingCookieName,
+  pendingCookieNames,
+} from '@/lib/admin/constants'
 import type { AdminSession, Role } from '@/lib/admin/types'
 
 export { ADMIN_COOKIE }
 const STAFF_ROLES: Role[] = ['ADMIN', 'RISK_MANAGER', 'SUPPORT']
+
+/** Verified staff session lifetime. */
+export const SESSION_TTL_SEC = 60 * 60 * 12
+/**
+ * How long a password-verified visitor may take to finish the second factor.
+ * Deliberately short: the pending cookie is a half-authenticated credential.
+ */
+export const PENDING_TTL_SEC = 10 * 60
 
 function sessionSecret() {
   const secret = process.env.ADMIN_SESSION_SECRET
@@ -112,7 +126,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(actual, expected)
 }
 
-export function signSession(payload: AdminSession, ttlSec = 60 * 60 * 12) {
+export function signSession(payload: AdminSession, ttlSec = SESSION_TTL_SEC) {
   const body = { ...payload, exp: Math.floor(Date.now() / 1000) + ttlSec }
   const encoded = Buffer.from(JSON.stringify(body)).toString('base64url')
   const sig = createHmac('sha256', sessionSecret()).update(encoded).digest('base64url')
@@ -148,24 +162,126 @@ export function verifySessionToken(token: string | undefined | null): AdminSessi
 }
 
 export function applySessionCookie(response: NextResponse, token: string) {
-  response.cookies.set(ADMIN_COOKIE, token, {
+  response.cookies.set(adminCookieName(), token, {
     httpOnly: true,
+    // Lax, not Strict: a strict cookie is dropped on cross-site top-level
+    // navigations, which is exactly what an SSO / Cloudflare Access return
+    // looks like — staff would be bounced back to the login form on every
+    // entry. Lax already withholds the cookie from cross-site POST/PUT/DELETE,
+    // which is the CSRF vector that matters here (all mutating admin calls are
+    // POST), and the token itself is HMAC-signed and httpOnly.
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 12,
+    maxAge: SESSION_TTL_SEC,
   })
+  // A fresh verified session supersedes any half-authenticated state.
+  response.cookies.set(pendingCookieName(), '', { httpOnly: true, path: '/', maxAge: 0 })
   return response
 }
 
 export function clearSessionCookie(response: NextResponse) {
-  response.cookies.set(ADMIN_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 })
+  for (const name of adminCookieNames()) {
+    response.cookies.set(name, '', { httpOnly: true, path: '/', maxAge: 0 })
+  }
+  for (const name of pendingCookieNames()) {
+    response.cookies.set(name, '', { httpOnly: true, path: '/', maxAge: 0 })
+  }
   return response
+}
+
+/**
+ * State between "password accepted" and "second factor accepted".
+ *
+ * `enroll` is true when the account has no authenticator yet and must set one
+ * up before it can be granted a session.
+ */
+export type PendingAuth = {
+  sub: string
+  email: string
+  name: string
+  role: Exclude<Role, 'TRADER'>
+  tokenVersion: number
+  enroll: boolean
+}
+
+export function signPendingToken(payload: PendingAuth, ttlSec = PENDING_TTL_SEC): string {
+  const body = { ...payload, purpose: 'admin-pending', exp: Math.floor(Date.now() / 1000) + ttlSec }
+  const encoded = Buffer.from(JSON.stringify(body)).toString('base64url')
+  const sig = createHmac('sha256', sessionSecret()).update(`pending.${encoded}`).digest('base64url')
+  return `${encoded}.${sig}`
+}
+
+export function verifyPendingToken(token: string | undefined | null): PendingAuth | null {
+  if (!token) return null
+  const [encoded, sig] = token.split('.')
+  if (!encoded || !sig) return null
+  const expected = createHmac('sha256', sessionSecret()).update(`pending.${encoded}`).digest('base64url')
+  const a = Buffer.from(sig)
+  const b = Buffer.from(expected)
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString()) as PendingAuth & {
+      exp: number
+      purpose: string
+    }
+    if (payload.purpose !== 'admin-pending') return null
+    if (!Number.isFinite(payload.exp) || payload.exp < Math.floor(Date.now() / 1000)) return null
+    if (!STAFF_ROLES.includes(payload.role)) return null
+    return {
+      sub: payload.sub,
+      email: payload.email,
+      name: payload.name,
+      role: payload.role,
+      tokenVersion: Number.isInteger(payload.tokenVersion) ? payload.tokenVersion : 0,
+      enroll: payload.enroll === true,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function applyPendingCookie(response: NextResponse, token: string) {
+  response.cookies.set(pendingCookieName(), token, {
+    httpOnly: true,
+    // Safe to be Strict here: this cookie only ever lives inside the login flow,
+    // which is a same-site fetch from our own page.
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: PENDING_TTL_SEC,
+  })
+  return response
+}
+
+export function clearPendingCookie(response: NextResponse) {
+  for (const name of pendingCookieNames()) {
+    response.cookies.set(name, '', { httpOnly: true, path: '/', maxAge: 0 })
+  }
+  return response
+}
+
+/** Reads the half-authenticated state from the request cookies. */
+export async function getPendingAuth(): Promise<PendingAuth | null> {
+  const store = await cookies()
+  for (const name of pendingCookieNames()) {
+    const pending = verifyPendingToken(store.get(name)?.value)
+    if (pending) return pending
+  }
+  return null
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
   const store = await cookies()
-  const session = verifySessionToken(store.get(ADMIN_COOKIE)?.value)
+  let token: string | undefined
+  for (const name of adminCookieNames()) {
+    const value = store.get(name)?.value
+    if (value) {
+      token = value
+      break
+    }
+  }
+  const session = verifySessionToken(token)
   if (!session || !process.env.DATABASE_URL) return session
 
   try {

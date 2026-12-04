@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server'
-import { applySessionCookie, signSession, verifyPassword, hashPassword } from '@/lib/admin/auth'
+import {
+  applyPendingCookie,
+  applySessionCookie,
+  signPendingToken,
+  signSession,
+  verifyPassword,
+  hashPassword,
+} from '@/lib/admin/auth'
 import { recordActivity } from '@/lib/admin/activity'
 import { jsonError, safeError } from '@/lib/admin/http'
 import { adminRepo } from '@/lib/admin/repository'
+import { readTotpStatus } from '@/lib/admin/totp-store'
+import { secondFactorRequired } from '@/lib/admin/totp'
 import { createReservationLimiter, type RateLimitReservation } from '@/lib/security/attempt-limiter'
 import { clientIp } from '@/lib/security/client-ip'
 import type { Role } from '@/lib/admin/types'
@@ -49,6 +58,17 @@ async function releaseQuietly(
   }
 }
 
+/**
+ * Step 1 of staff authentication: the password.
+ *
+ * On success the response NEVER carries a session cookie directly when a second
+ * factor is in play. It either
+ *   - asks for the authenticator code (`twoFactorRequired`), or
+ *   - asks the account to enroll one (`totpEnrollmentRequired`),
+ * and hands back a short-lived, httpOnly "pending" cookie that proves only the
+ * password step. `proxy.ts` and `requireStaff()` both ignore that cookie, so a
+ * half-authenticated visitor cannot reach a single admin screen or API.
+ */
 export async function POST(request: Request) {
   try {
     const { email, password } = (await request.json()) as { email?: string; password?: string }
@@ -95,7 +115,7 @@ export async function POST(request: Request) {
         return jsonError('Staff role required', 403)
       }
 
-      // Successful authentication: release the in-flight reservations and keep the
+      // Successful password: release the in-flight reservations and keep the
       // existing successful-login reset for the account bucket.
       await Promise.all([
         releaseQuietly(emailLimiter, emailReservation),
@@ -109,22 +129,75 @@ export async function POST(request: Request) {
       const tokenVersion = typeof tokenVersionValue === 'number' && Number.isInteger(tokenVersionValue)
         ? tokenVersionValue
         : 0
+      const role = user.role as Exclude<Role, 'TRADER'>
+
+      const totp = await readTotpStatus(user.id)
+      const enforcement = secondFactorRequired()
+
+      if (totp?.enabled) {
+        const response = NextResponse.json({ twoFactorRequired: true, method: 'totp' as const })
+        applyPendingCookie(
+          response,
+          signPendingToken({
+            sub: user.id,
+            email: user.email,
+            name: user.name,
+            role,
+            tokenVersion,
+            enroll: false,
+          }),
+        )
+        void recordActivity({
+          actorId: user.id,
+          action: 'STAFF_LOGIN_PASSWORD',
+          request,
+          metadata: { role, secondFactor: 'required' },
+        })
+        return response
+      }
+
+      if (enforcement) {
+        const response = NextResponse.json({
+          totpEnrollmentRequired: true,
+          method: 'totp' as const,
+        })
+        applyPendingCookie(
+          response,
+          signPendingToken({
+            sub: user.id,
+            email: user.email,
+            name: user.name,
+            role,
+            tokenVersion,
+            enroll: true,
+          }),
+        )
+        void recordActivity({
+          actorId: user.id,
+          action: 'STAFF_LOGIN_PASSWORD',
+          request,
+          metadata: { role, secondFactor: 'enrollment-required' },
+        })
+        return response
+      }
+
       const token = signSession({
         sub: user.id,
         email: user.email,
         name: user.name,
-        role: user.role as Exclude<Role, 'TRADER'>,
+        role,
         tokenVersion,
         canConfirmPayouts: false,
       })
       const response = NextResponse.json({
         user: { id: user.id, email: user.email, name: user.name, role: user.role },
+        secondFactor: 'disabled' as const,
       })
       void recordActivity({
         actorId: user.id,
         action: 'STAFF_LOGIN',
         request,
-        metadata: { role: user.role },
+        metadata: { role: user.role, secondFactor: 'not-required' },
       })
       return applySessionCookie(response, token)
     } catch (error) {

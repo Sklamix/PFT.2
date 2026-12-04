@@ -683,6 +683,15 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     file: 'checkout-currency-preference.sql',
     postconditions: [columnExists('User', 'preferredPayCurrency')],
   },
+  {
+    file: 'admin-totp.sql',
+    postconditions: [
+      columnExists('User', 'totpSecretCipher'),
+      columnExists('User', 'totpEnabledAt'),
+      columnExists('User', 'totpRecoveryCodeHashes'),
+      columnExists('User', 'totpLastUsedStep'),
+    ],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

@@ -95,6 +95,7 @@ const ALLOWED_SQL_FILES = [
   'certificate-payout-link.sql',
   'checkout-preferences.sql',
   'checkout-currency-preference.sql',
+  'admin-totp.sql',
 ]
 
 /**
