@@ -9,11 +9,13 @@ import { nextScrollDirection, shortestTurn } from './hero-orbit-math'
  * x=50, so the tangent is continuous at the joints.
  */
 const CRAFT_PATH =
-  'M 50 90 C 24 150, 76 210, 50 270 ' +
+  'M 50 90 ' +
+  'C 24 150, 76 210, 50 270 ' +
   'C 24 330, 76 390, 50 450 ' +
-  'C 24 510, 76 570, 50 630 ' +
-  'C 24 690, 76 750, 50 810 ' +
-  'C 24 870, 76 930, 50 990'
+  'C 24 500, 76 535, 50 560 ' +
+  // U-turn: left arc down, back up on the right
+  'C 30 572, 22 596, 40 604 ' +
+  'C 58 612, 66 588, 50 574'
 
 export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
   const laneRef = useRef<HTMLDivElement>(null)
@@ -111,7 +113,7 @@ export function ScrollCraft({ dimmed }: { dimmed: boolean }) {
           (ahead.y - point.y) * scaleY,
           (ahead.x - point.x) * scaleX,
         )
-        const flip = directionRef.current === -1 && progress > 0.02 && progress < 0.98
+        const flip = directionRef.current === -1 && progress > 0.02
         const target = (tangent * 180) / Math.PI + 90 + (flip ? 180 : 0)
         const alpha = reducedRef.current ? 1 : 1 - Math.exp(-11 * dt)
         headingRef.current += shortestTurn(headingRef.current, target) * alpha
