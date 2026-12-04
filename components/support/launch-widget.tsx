@@ -166,7 +166,7 @@ export function SupportLaunchWidget() {
         type="button"
         aria-label={t.ask}
         onClick={() => setOpen((value) => !value)}
-        className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-blue-950/40 transition-transform hover:scale-105"
+        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-50 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-blue-950/40 transition-transform hover:scale-105 lg:right-5 lg:bottom-5"
       >
         {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
       </button>
@@ -174,7 +174,7 @@ export function SupportLaunchWidget() {
       {open && (
         <section
           aria-label="PFT support"
-          className="fixed bottom-24 right-5 z-50 flex h-[min(640px,76vh)] w-[min(390px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#070d1c] text-white shadow-2xl shadow-black/60"
+          className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+9rem)] z-50 flex h-[min(640px,72vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#070d1c] text-white shadow-2xl shadow-black/60 lg:right-5 lg:bottom-24"
         >
           <header className="shrink-0 bg-[#0b1f4b] px-4 pb-5 pt-4">
             <div className="flex items-center gap-3">
