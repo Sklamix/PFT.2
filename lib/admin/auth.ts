@@ -161,6 +161,23 @@ export function verifySessionToken(token: string | undefined | null): AdminSessi
   }
 }
 
+/**
+ * Attributes for a Set-Cookie that REMOVES a cookie.
+ *
+ * `Secure` is not optional here: a browser rejects any `__Host-` cookie that is
+ * not Secure, including the empty one used to delete it — the pending cookie
+ * would then survive the successful login until it expired on its own.
+ */
+function clearCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  }
+}
+
 export function applySessionCookie(response: NextResponse, token: string) {
   response.cookies.set(adminCookieName(), token, {
     httpOnly: true,
@@ -176,16 +193,16 @@ export function applySessionCookie(response: NextResponse, token: string) {
     maxAge: SESSION_TTL_SEC,
   })
   // A fresh verified session supersedes any half-authenticated state.
-  response.cookies.set(pendingCookieName(), '', { httpOnly: true, path: '/', maxAge: 0 })
+  response.cookies.set(pendingCookieName(), '', clearCookieOptions())
   return response
 }
 
 export function clearSessionCookie(response: NextResponse) {
   for (const name of adminCookieNames()) {
-    response.cookies.set(name, '', { httpOnly: true, path: '/', maxAge: 0 })
+    response.cookies.set(name, '', clearCookieOptions())
   }
   for (const name of pendingCookieNames()) {
-    response.cookies.set(name, '', { httpOnly: true, path: '/', maxAge: 0 })
+    response.cookies.set(name, '', clearCookieOptions())
   }
   return response
 }
@@ -256,7 +273,7 @@ export function applyPendingCookie(response: NextResponse, token: string) {
 
 export function clearPendingCookie(response: NextResponse) {
   for (const name of pendingCookieNames()) {
-    response.cookies.set(name, '', { httpOnly: true, path: '/', maxAge: 0 })
+    response.cookies.set(name, '', clearCookieOptions())
   }
   return response
 }
