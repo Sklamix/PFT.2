@@ -29,6 +29,7 @@ export const ANALYTICS_EVENTS = [
   'terminal_download_open',
   'terminal_download_android',
   'terminal_download_ios',
+  'faq_contact_support',
 ] as const
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number]

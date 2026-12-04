@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { cn } from '@/lib/utils'
 import {
   BookOpen,
   Bot,
@@ -103,6 +104,18 @@ export function SupportLaunchWidget() {
     setLang(browserLang.startsWith('uk') || browserLang.startsWith('ru') ? 'uk' : 'en')
   }, [])
 
+  // Opened from the FAQ section ("Contact support") as well as the launcher.
+  useEffect(() => {
+    const openWidget = () => {
+      setOpen(true)
+      setTab('home')
+      setSelected(null)
+      setError('')
+    }
+    window.addEventListener('pft:support-open', openWidget)
+    return () => window.removeEventListener('pft:support-open', openWidget)
+  }, [])
+
   useEffect(() => {
     if (!open || tab !== 'faqs' || faqs.length) return
     void fetch('/api/support/ai/faqs?locale=' + lang)
@@ -171,11 +184,17 @@ export function SupportLaunchWidget() {
         {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
       </button>
 
-      {open && (
-        <section
-          aria-label="PFT support"
-          className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+9rem)] z-50 flex h-[min(640px,72vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#070d1c] text-white shadow-2xl shadow-black/60 lg:right-5 lg:bottom-24"
-        >
+      <section
+        aria-label="PFT support"
+        aria-hidden={!open}
+        inert={!open}
+        className={cn(
+          'fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+9rem)] z-50 flex h-[min(640px,72vh)] w-[min(390px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#070d1c] text-white shadow-2xl shadow-black/60 transition-all duration-300 ease-out motion-reduce:transition-none lg:right-5 lg:bottom-24',
+          open
+            ? 'translate-y-0 scale-100 opacity-100'
+            : 'pointer-events-none translate-y-4 scale-95 opacity-0',
+        )}
+      >
           <header className="shrink-0 bg-[#0b1f4b] px-4 pb-5 pt-4">
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold tracking-wide">PFT <span className="font-normal text-white/60">SUPPORT</span></span>
@@ -349,8 +368,7 @@ export function SupportLaunchWidget() {
               </button>
             ))}
           </nav>
-        </section>
-      )}
+      </section>
     </>
   )
 }

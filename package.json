@@ -17,7 +17,7 @@
     "db:seed-instruments": "tsx scripts/seed-instrument-registry.ts",
     "db:migrate:test": "tsx scripts/run-test-migrations.ts",
     "qa:smoke": "node scripts/qa-smoke.cjs",
-    "test:support-ui": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/support-live.test.ts scripts/support-desk.test.ts",
+    "test:support-ui": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/support-live.test.ts scripts/support-desk.test.ts scripts/support-widget-open.test.ts",
     "rules:build": "tsx scripts/build-rulebook.ts",
     "test:rulebook": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/rulebook-build.test.ts",
     "test:market-hours": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/market-hours.test.ts",

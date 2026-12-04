@@ -68,12 +68,18 @@ export function FaqSection() {
             description="Can't find what you need? Contact our support desk."
             align="left"
           />
-          <a
-            href="mailto:support@professionalfundedtrader.com"
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent('faq_contact_support')
+              // The support widget is mounted at the page root; a DOM event keeps
+              // this section free of a prop-drilled open callback.
+              window.dispatchEvent(new CustomEvent('pft:support-open'))
+            }}
             className="home-button mt-6 inline-flex h-11 items-center rounded-full border border-white/15 bg-white/[0.035] px-5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:border-primary/50 hover:bg-primary/10"
           >
             Contact support
-          </a>
+          </button>
         </div>
         <Accordion className="cosmic-card rounded-[1.75rem] px-5">
           {FAQS.map((faq) => (
