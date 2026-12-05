@@ -63,9 +63,13 @@ test('the desk has a dedicated Sales tab backed by its own API', () => {
   assert.match(api, /requireAdmin\(\)/)
   assert.match(api, /clampDays/)
   const panel = read('components/admin/pipeline-panel.tsx')
+  assert.match(panel, /TableHeader/)
   assert.match(panel, /card\.customer\.email/)
-  assert.match(panel, /stalled/)
-  assert.match(panel, /StageBar/)
+  assert.match(panel, /label="Step" column="stage"/)
+  assert.match(panel, /useState<Sort>\(\{ key: 'stage', direction: 'asc' \}\)/)
+  assert.match(panel, /STAGE_ORDER\.indexOf\(stage\)/)
+  assert.match(panel, /step \{stageRank\(card\.stage\) \+ 1\}/)
+  assert.match(panel, /b\.stalledHours - a\.stalledHours/, 'longest-stalled first inside a step')
 })
 
 test('the collector carries customer, product and delivery data', () => {

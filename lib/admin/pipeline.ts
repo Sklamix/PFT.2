@@ -73,7 +73,7 @@ export const STAGE_LABELS: Record<PipelineStageId, string> = {
   lost: 'Closed without payment',
 }
 
-const STAGE_ORDER: PipelineStageId[] = ['created', 'invoice', 'paid', 'provisioned', 'credentials']
+export const STAGE_ORDER: PipelineStageId[] = ['created', 'invoice', 'paid', 'provisioned', 'credentials']
 
 export function clampDays(input: unknown): number {
   const parsed = typeof input === 'string' || typeof input === 'number' ? Number(input) : Number.NaN
