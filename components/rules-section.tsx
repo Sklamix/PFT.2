@@ -1,4 +1,4 @@
-import { Gauge, Scale, Globe, Ban } from 'lucide-react'
+import { ArrowRight, Gauge, Scale, Globe, Ban } from 'lucide-react'
 import { DrawdownExplainer } from '@/components/drawdown-explainer'
 import { SectionHeading } from '@/components/section-heading'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -62,6 +62,13 @@ export function RulesSection() {
             description="Drawdowns, consistency and trading windows appear in your portal as you trade."
             align="left"
           />
+          <a
+            href="/rules"
+            className="group inline-flex items-center gap-2 self-start rounded-full border border-white/15 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-300 transition hover:border-primary/60 hover:text-white"
+          >
+            Read the full rulebook
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </a>
           <Accordion
             defaultValue={['drawdown']}
             className="cosmic-card rounded-[1.75rem] px-5"

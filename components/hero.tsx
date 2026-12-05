@@ -299,6 +299,16 @@ export function Hero() {
             ))}
           </ul>
 
+          {/* The three chips above are claims the rulebook qualifies. Saying so here, in one line,
+              is cheaper than answering it in support after a breach. */}
+          <p className="mt-2.5 hidden max-w-xl text-[11px] leading-relaxed text-slate-500 sm:block [@media(max-height:760px)]:hidden">
+            No deadline to pass — inactivity only: a warning at 60 days without a closed trade, closure at 90.
+            Payouts run every 7 days once three profitable days are met.{' '}
+            <a href="/rules" className="text-slate-400 underline-offset-4 transition hover:text-white hover:underline">
+              Rulebook §8, §17
+            </a>
+          </p>
+
           <div data-hero-cta className="mt-[clamp(1.25rem,min(1.8vw,2.7vh),1.75rem)] flex flex-col gap-3 sm:flex-row">
             <a
               href="#challenges"

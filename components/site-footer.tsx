@@ -1,20 +1,22 @@
 import { BrandLogo } from '@/components/brand-logo'
 
+// Anchors are absolute: the footer renders on /help, /rules and the legal pages too, where a
+// bare "#challenges" scrolls nowhere.
 const COLUMNS = [
   {
     title: 'Programs',
     links: [
-      { label: '1-Step Challenge', href: '#challenges' },
-      { label: '2-Step Evaluation', href: '#challenges' },
-      { label: 'Scaling Plan', href: '#challenges' },
+      { label: '1-Step Challenge', href: '/#challenges' },
+      { label: '2-Step Evaluation', href: '/#challenges' },
+      { label: 'Scaling Plan', href: '/#challenges' },
     ],
   },
   {
     title: 'Resources',
     links: [
-      { label: 'How it works', href: '#how-it-works' },
-      { label: 'Evaluation Rules', href: '#rules' },
-      { label: 'Payouts', href: '#payouts' },
+      { label: 'How it works', href: '/#how-it-works' },
+      { label: 'Evaluation Rules', href: '/rules' },
+      { label: 'Payouts', href: '/rules#payouts' },
       { label: 'Help Center', href: '/help' },
     ],
   },
@@ -23,7 +25,7 @@ const COLUMNS = [
     links: [
       { label: 'Terminal', href: '/terminal' },
       { label: 'Trader Portal', href: '/dashboard' },
-      { label: 'Risk disclaimer', href: '#disclaimer' },
+      { label: 'Risk disclaimer', href: '/#disclaimer' },
       { label: 'Contact', href: 'mailto:support@professionalfundedtrader.com' },
     ],
   },

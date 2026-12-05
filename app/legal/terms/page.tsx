@@ -1,5 +1,6 @@
 import { LegalDocument } from '@/components/legal/legal-document'
 import { restrictedNamesByReason } from '@/lib/legal/restricted-jurisdictions'
+import { RULEBOOK_EFFECTIVE, RULEBOOK_VERSION } from '@/lib/rules/public-rulebook'
 
 export const metadata = {
   title: 'Terms of Service — Professional Funded Trader',
@@ -100,10 +101,14 @@ export default function TermsPage() {
           body: (
             <>
               <p>
-                Each evaluation is governed by the Evaluation Rules, which are shown in full
-                before purchase and are also available on this website. The rules cover profit
-                targets, daily loss, overall drawdown, minimum trading days, inactivity, permitted
-                instruments, leverage, prohibited practices, account limits and the payout
+                Each evaluation is governed by the Evaluation Rules, which are shown in full before
+                purchase and are also published at{' '}
+                <a href="/rules" className="text-primary underline-offset-4 hover:underline">
+                  professionalfundedtrader.com/rules
+                </a>{' '}
+                as rulebook version {RULEBOOK_VERSION}, effective {RULEBOOK_EFFECTIVE}. The rules
+                cover profit targets, daily loss, overall drawdown, minimum trading days, inactivity,
+                permitted instruments, leverage, prohibited practices, account limits and the payout
                 process.
               </p>
               <p>
