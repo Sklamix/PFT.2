@@ -75,6 +75,13 @@ test('the desk has a dedicated Sales tab backed by its own API', () => {
   assert.match(panel, /board\.scrollLeft \+= event\.deltaY/)
   assert.match(panel, /data-pipeline-column/)
   assert.match(panel, /flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain/, 'each column scrolls on its own')
+  // Dedicated wheel/drag strip in the empty band above the columns.
+  assert.match(panel, /function ScrollStrip/)
+  assert.match(panel, /<ScrollStrip info=\{scrollInfo\} onScrollTo=\{scrollBoardTo\} onWheelDelta=\{scrollBoardBy\} \/>/)
+  assert.match(panel, /strip\.addEventListener\('wheel', onWheel, \{ passive: false \}\)/)
+  assert.match(panel, /onScrollTo\(ratio \* Math\.max\(0, info\.width - info\.client\)\)/)
+  assert.match(panel, /new ResizeObserver\(update\)/)
+  assert.match(panel, /<Board cards=\{cards\} byStage=\{report\.byStage\} boardRef=\{boardRef\} \/>/)
   // The table is kept as a secondary view, still stage-sorted.
   assert.match(panel, /function TableView/)
   assert.match(panel, /label="Step" column="stage"/)

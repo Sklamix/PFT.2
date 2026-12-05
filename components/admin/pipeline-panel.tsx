@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, ExternalLink, LayoutGrid, List, RefreshCw, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -30,6 +30,83 @@ function columnClass(stage: PipelineStageId): string {
   if (stage === 'lost') return 'bg-destructive/5'
   if (stage === 'credentials') return 'bg-highlight/5'
   return 'bg-secondary/25'
+}
+
+type ScrollInfo = { left: number; width: number; client: number }
+
+/**
+ * Dedicated horizontal control in the empty band above the columns.
+ *
+ * A long column captures the wheel for its own vertical scroll, so wheeling the
+ * board itself is not a reliable way to reach the columns on the right. This
+ * strip always scrolls the board sideways: wheel, drag the thumb, or click the
+ * track.
+ */
+function ScrollStrip({
+  info,
+  onScrollTo,
+  onWheelDelta,
+}: {
+  info: ScrollInfo
+  onScrollTo: (left: number) => void
+  onWheelDelta: (delta: number) => void
+}) {
+  const stripRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [dragging, setDragging] = useState(false)
+
+  useEffect(() => {
+    const strip = stripRef.current
+    if (!strip) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      onWheelDelta(event.deltaY)
+    }
+    strip.addEventListener('wheel', onWheel, { passive: false })
+    return () => strip.removeEventListener('wheel', onWheel)
+  }, [onWheelDelta])
+
+  const max = Math.max(1, info.width - info.client)
+  const thumbWidth = Math.min(100, Math.max(8, (info.client / Math.max(info.width, 1)) * 100))
+  const thumbLeft = (info.left / max) * (100 - thumbWidth)
+
+  function moveTo(clientX: number) {
+    const track = trackRef.current
+    if (!track) return
+    const rect = track.getBoundingClientRect()
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    onScrollTo(ratio * Math.max(0, info.width - info.client))
+  }
+
+  return (
+    <div
+      ref={stripRef}
+      className="hidden min-w-[160px] flex-1 cursor-grab select-none px-3 lg:block"
+      title="Mouse wheel, drag or click here to scroll the columns sideways"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId)
+        setDragging(true)
+        moveTo(event.clientX)
+      }}
+      onPointerMove={(event) => {
+        if (dragging) moveTo(event.clientX)
+      }}
+      onPointerUp={(event) => {
+        setDragging(false)
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }}
+    >
+      <div ref={trackRef} className="relative h-2 rounded-full bg-muted">
+        <div
+          className="absolute top-0 h-2 rounded-full bg-primary shadow-[0_0_12px_-2px_rgba(59,130,246,0.9)]"
+          style={{ left: `${thumbLeft}%`, width: `${thumbWidth}%` }}
+        />
+      </div>
+      <p className="mt-1.5 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+        scroll ← →
+      </p>
+    </div>
+  )
 }
 
 function SortHead({
@@ -125,9 +202,15 @@ function BoardCard({ card }: { card: PipelineCard }) {
   )
 }
 
-function Board({ cards, byStage }: { cards: PipelineCard[]; byStage: PipelineReport['byStage'] }) {
-  const boardRef = useRef<HTMLDivElement>(null)
-
+function Board({
+  cards,
+  byStage,
+  boardRef,
+}: {
+  cards: PipelineCard[]
+  byStage: PipelineReport['byStage']
+  boardRef: RefObject<HTMLDivElement | null>
+}) {
   // Wheel over a column scrolls that column vertically; everywhere else on the
   // board (headers, gaps, empty columns) it scrolls the whole board sideways.
   // A native non-passive listener is needed because preventDefault() cannot be
@@ -150,7 +233,7 @@ function Board({ cards, byStage }: { cards: PipelineCard[]; byStage: PipelineRep
     }
     board.addEventListener('wheel', onWheel, { passive: false })
     return () => board.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [boardRef])
 
   return (
     <div
@@ -349,6 +432,34 @@ export function PipelinePanel({
   const [view, setView] = useState<'board' | 'table'>('board')
   const [stage, setStage] = useState<PipelineStageId | 'all'>('all')
   const [sort, setSort] = useState<Sort>({ key: 'stage', direction: 'asc' })
+  const boardRef = useRef<HTMLDivElement>(null)
+  const [scrollInfo, setScrollInfo] = useState<ScrollInfo>({ left: 0, width: 0, client: 0 })
+
+  useEffect(() => {
+    const element = boardRef.current
+    if (!element) return
+    const update = () =>
+      setScrollInfo({ left: element.scrollLeft, width: element.scrollWidth, client: element.clientWidth })
+    update()
+    element.addEventListener('scroll', update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => {
+      element.removeEventListener('scroll', update)
+      observer.disconnect()
+    }
+  }, [view])
+
+  // The strip owns the interaction, the panel owns the DOM ref. Keeping the
+  // mutation here also keeps the ref out of the strip's props.
+  const scrollBoardTo = useCallback((left: number) => {
+    const element = boardRef.current
+    if (element) element.scrollLeft = left
+  }, [])
+  const scrollBoardBy = useCallback((delta: number) => {
+    const element = boardRef.current
+    if (element) element.scrollLeft += delta
+  }, [])
 
   const cards = useMemo(() => {
     const filtered = (report?.cards ?? []).filter((card) => stage === 'all' || card.stage === stage)
@@ -390,6 +501,9 @@ export function PipelinePanel({
             Orders grouped by the step the customer stopped at — longest-stalled first.
           </p>
         </div>
+        {view === 'board' ? (
+          <ScrollStrip info={scrollInfo} onScrollTo={scrollBoardTo} onWheelDelta={scrollBoardBy} />
+        ) : null}
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-border p-0.5">
             <button
@@ -435,7 +549,7 @@ export function PipelinePanel({
       </div>
 
       {view === 'board' ? (
-        <Board cards={cards} byStage={report.byStage} />
+        <Board cards={cards} byStage={report.byStage} boardRef={boardRef} />
       ) : (
         <>
           <div className="mt-4 flex flex-wrap gap-2">
