@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isOpsHost, normaliseHost } from '../lib/admin/host-gate'
+import { isOpsHost, normaliseHost, NOT_FOUND_HTML } from '../lib/admin/host-gate'
 
 /** The host gate is pure so it can be tested for real, without Next or Prisma. */
 const root = join(import.meta.dirname, '..')
@@ -46,6 +46,16 @@ test('rollout mode and development keep the desk reachable', () => {
   assert.equal(isOpsHost(request('professionalfundedtrader.com', '')), true)
   assert.equal(isOpsHost(request('anything', 'ops.example.com', 'development')), true)
   assert.equal(isOpsHost(request('anything', 'ops.example.com', 'test')), true)
+})
+
+test('the 404 is a styled page, not a bare text response', () => {
+  assert.match(NOT_FOUND_HTML, /^<!doctype html>/)
+  assert.match(NOT_FOUND_HTML, /<title>404/)
+  assert.match(NOT_FOUND_HTML, /Page not found/)
+  assert.match(NOT_FOUND_HTML, /href="\/"/)
+  assert.match(NOT_FOUND_HTML, /<style>/)
+  assert.ok(!/https?:\/\//.test(NOT_FOUND_HTML), 'no external assets in an Edge response')
+  assert.match(read('proxy.ts'), /'Content-Type': 'text\/html; charset=utf-8'/)
 })
 
 test('proxy answers 404 before any login redirect', () => {

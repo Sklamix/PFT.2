@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { adminCookieNames } from '@/lib/admin/constants'
-import { isOpsHost } from '@/lib/admin/host-gate'
+import { isOpsHost, NOT_FOUND_HTML } from '@/lib/admin/host-gate'
 import { TRADER_COOKIE } from '@/lib/trader/constants'
 
 /**
@@ -59,9 +59,13 @@ function basicAuthChallenge() {
  * public origin behaves like a site with no admin surface at all.
  */
 function surfaceNotFound() {
-  return new NextResponse('Not Found', {
+  return new NextResponse(NOT_FOUND_HTML, {
     status: 404,
-    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+    },
   })
 }
 
