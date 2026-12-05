@@ -38,6 +38,9 @@ import {
   normalizeEmail,
 } from '@/lib/payments/checkout-intent'
 
+/** Placeholder written for a user created by an unpaid guest checkout. */
+const PENDING_INVITE_HASH = 'pending-invite'
+
 const PAY_CURRENCY_LABELS: Record<string, string> = {
   usdttrc20: 'USDT (TRC20)',
   usdterc20: 'USDT (ERC20)',
@@ -135,20 +138,25 @@ export async function POST(req: Request) {
     }
     const { prisma } = await import('@/lib/prisma')
 
-    // Guest checkout is for new customers only. Without this, anyone could type a
-    // stranger's email and attach a paid challenge — or overwrite their profile
-    // name — without ever proving access to that mailbox. Existing traders buy
-    // from the dashboard, where the session proves the account is theirs.
+    // Guest checkout is for people without a registered account. Without this,
+    // anyone could type a stranger's email and attach a paid challenge — or
+    // overwrite their profile name — without proving access to that mailbox.
+    //
+    // A `pending-invite` row is NOT a registered account: it is the placeholder
+    // an earlier unfinished guest checkout created. It has no password, no login
+    // and no history, so refusing it would strand a returning buyer in a loop
+    // ("sign in" → cannot sign in). Let them finish the purchase; the set-password
+    // link arrives with the credentials after payment.
     if (!traderSession) {
       const existing = await prisma.user.findFirst({
         where: { email: { equals: traderEmail, mode: 'insensitive' } },
-        select: { id: true },
+        select: { id: true, passwordHash: true },
       })
-      if (existing) {
+      if (existing && existing.passwordHash !== PENDING_INVITE_HASH) {
         return NextResponse.json(
           {
             error:
-              'This email already has a PFT account. Sign in and buy the challenge from your dashboard — purchases for an existing account cannot be made from the public site.',
+              'This email already has a PFT account. Sign in and buy the challenge from your dashboard — purchases for an existing account cannot be made from the public site. If you never set a password, use Forgot password on the sign-in page.',
             code: 'ACCOUNT_EXISTS',
           },
           { status: 409 },
@@ -447,7 +455,7 @@ async function persistPendingOrder(
         .create({
           data: {
             email,
-            passwordHash: 'pending-invite',
+            passwordHash: PENDING_INVITE_HASH,
             name: order.fullName,
             role: 'TRADER',
           },

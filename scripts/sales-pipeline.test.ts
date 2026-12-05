@@ -44,6 +44,12 @@ test('guest checkout cannot claim an existing account', () => {
   assert.match(route, /code: 'ACCOUNT_EXISTS'/)
   assert.match(route, /status: 409/)
   assert.match(route, /mode: 'insensitive'/)
+  // A pending-invite row created by an earlier unpaid checkout is not a
+  // registered account: blocking it would strand a returning buyer.
+  assert.match(route, /select: \{ id: true, passwordHash: true \}/)
+  assert.match(route, /existing\.passwordHash !== PENDING_INVITE_HASH/)
+  assert.match(route, /const PENDING_INVITE_HASH = 'pending-invite'/)
+  assert.match(route, /Forgot password on the sign-in page/)
   // The signed-in path must keep working: it already matched the session email.
   assert.match(route, /traderSession\.email\.toLowerCase\(\) !== traderEmail/)
 })
