@@ -282,7 +282,7 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] max-w-xl text-pretty text-[clamp(1rem,1.15vw,1.35rem)] leading-[1.7] text-muted-foreground [@media(max-height:760px)]:hidden xl:max-w-2xl">
+          <p className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] max-w-xl text-pretty text-[clamp(1rem,1.15vw,1.35rem)] leading-[1.7] text-muted-foreground xl:max-w-2xl">
             Institutional-grade evaluations for disciplined traders. Trade at your own pace, get credentials instantly,
             and request a reward every 7 days. Accounts {entryPriceLabel()}.
           </p>

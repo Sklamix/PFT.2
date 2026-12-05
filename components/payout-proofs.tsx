@@ -395,13 +395,63 @@ function CertificateConveyor({ certificates }: { certificates: PublicCertificate
   )
 }
 
+/**
+ * Shown when there is nothing published yet. The footer links to `#payouts`, so the anchor must
+ * resolve even before the first certificate exists — and the question "how do I actually get
+ * paid" deserves an answer on the landing page rather than only in the Help Center.
+ */
+function PayoutTermsSection() {
+  return (
+    <section
+      id="payouts"
+      aria-labelledby="payouts-heading"
+      className="relative overflow-hidden border-b border-white/5 py-16 sm:py-20"
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(37,99,235,0.18),transparent_58%)]" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
+        <SectionHeading
+          id="payouts-heading"
+          eyebrow="Payouts"
+          title="How payouts work"
+          description="Funded accounts keep 80% of the profit and can request a withdrawal every 7 days, counted from the first trade on the funded account."
+        />
+        <ul className="mx-auto mt-10 grid max-w-4xl gap-3 text-sm sm:grid-cols-3">
+          {[
+            '80% profit split, paid from simulated trading results',
+            'Withdrawals requested weekly, no time limit on the evaluation',
+            'Conditions published in full — profitable days, consistency, window',
+          ].map((line) => (
+            <li
+              key={line}
+              className="rounded-2xl border border-white/10 bg-white/[0.025] px-4 py-4 leading-relaxed text-slate-300"
+            >
+              {line}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 text-center text-sm">
+          <a
+            href="/help"
+            className="inline-flex items-center gap-1.5 text-primary underline-offset-4 transition hover:underline"
+          >
+            Read the payout conditions
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </a>
+        </p>
+      </div>
+    </section>
+  )
+}
+
 export function PayoutProofs() {
   const { payouts, certificates } = usePublicStats()
   const cards = payouts.slice(0, 12)
   const proofCards = certificates.slice(0, 6)
 
-  // An empty heading above half a screen of nothing is worse than no section.
-  if (cards.length === 0 && proofCards.length === 0) return null
+  // An empty heading above half a screen of nothing is worse than no section — but the footer
+  // links here, so the anchor has to resolve. Fall back to the payout terms, which are true
+  // whether or not a single certificate has been published yet.
+  if (cards.length === 0 && proofCards.length === 0) return <PayoutTermsSection />
 
   const useMarquee = cards.length >= 5
   const marquee = [...cards, ...cards]

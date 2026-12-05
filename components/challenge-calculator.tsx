@@ -379,7 +379,7 @@ export function ChallengeCalculator({
                 )}
                 <MetricRow
                   label="Max daily drawdown"
-                  hint="Measured from the higher of balance or equity at 00:00 server time (CE(S)T). Same limit in both phases."
+                  hint="Measured from the higher of balance or equity at 00:00 CET/CEST. Same limit in both phases."
                   value={`${activeDailyLoss}%`}
                   subValue={formatCurrency(dailyAmount)}
                 />
@@ -501,7 +501,8 @@ export function ChallengeCalculator({
                   </li>
                   <li className="flex items-center gap-2.5 text-slate-300">
                     <Zap className="size-4 text-primary" aria-hidden="true" />
-                    Min. {rules.minTradingDays} trading days · unlimited overall
+                    Min. {rules.minTradingDays} trading days
+                    {type === 'two-step' ? ' per phase (8 total)' : ''} · unlimited overall
                   </li>
                 </ul>
 
@@ -514,7 +515,7 @@ export function ChallengeCalculator({
                   Start {formatCompact(size).replace('K', 'k')} — {fee == null ? 'Loading price…' : formatPrice(fee)}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
-                <p className="mt-3 text-center text-xs text-slate-500">Instant activation · USDT, USDC, BTC</p>
+                <p className="mt-3 text-center text-xs text-slate-500">Instant activation · pay in USDT (TRC-20 / ERC-20 / TON)</p>
               </div>
             </aside>
           </div>

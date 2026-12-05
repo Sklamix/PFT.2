@@ -107,7 +107,8 @@ export function DrawdownExplainer() {
             <span className="h-0.5 w-4 rounded bg-danger" /> Breach level
           </span>
           <span className="ml-auto font-mono text-slate-300">
-            Buffer: <span className="text-primary">${(buffer * 1000).toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
+            Buffer from current equity:{' '}
+            <span className="text-primary">${(buffer * 1000).toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
           </span>
         </figcaption>
       </figure>

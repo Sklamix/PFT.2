@@ -39,7 +39,7 @@ export const QUICK_REPLIES: readonly QuickReply[] = [
   {
     id: 'drawdown',
     label: 'How drawdown is measured',
-    body: 'Daily drawdown resets at 00:00 server time and is measured from the higher of your balance or equity at that moment; floating losses count. Overall drawdown is either static (fixed below your initial balance) or trailing (a fixed buffer below your equity high-water mark that only moves up).',
+    body: 'Daily drawdown resets at 00:00 CET/CEST and is measured from the higher of your balance or equity at that moment; floating losses count. Overall drawdown is either static (fixed below your initial balance) or trailing (a fixed buffer below your equity high-water mark that only moves up).',
   },
   {
     id: 'reset',

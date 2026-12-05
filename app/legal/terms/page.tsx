@@ -108,8 +108,10 @@ export default function TermsPage() {
               </p>
               <p>
                 Prohibited practices include hedging across accounts, arbitrage and latency
-                exploitation, tick scalping, martingale and grid systems, account sharing, and
-                reliance on price-feed errors in the simulated environment. Breach of these rules
+                exploitation, tick scalping, account sharing, and reliance on price-feed errors in
+                the simulated environment. Martingale and grid strategies are not prohibited as
+                such, but they remain fully subject to the daily loss limit and the maximum
+                drawdown, and using them to evade those limits is prohibited. Breach of these rules
                 may result in closure of the account without payout, and repeated abuse may lead
                 to permanent exclusion.
               </p>

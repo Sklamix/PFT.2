@@ -67,10 +67,11 @@ export function TradingConditionsCard() {
             <Activity className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <h3 className="text-lg font-semibold text-white sm:text-xl">Raw spreads & zero slippage</h3>
+            <h3 className="text-lg font-semibold text-white sm:text-xl">Raw spreads, simulated fills</h3>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-              Direct tier-1 liquidity feeds aggregated from top-tier banks. Institutional pricing on every
-              instrument, with execution under 30ms.
+              Pricing is modelled on live interbank feeds with an indicative spread. Fills are simulated, so
+              during gaps and news the slippage you get can differ materially from the live market — and stops
+              are not guaranteed.
             </p>
           </div>
         </div>

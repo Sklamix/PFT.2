@@ -46,7 +46,7 @@ export const PLANET_SPOTS: readonly PlanetSpot[] = [
     id: 'rules',
     label: 'Evaluation Rules',
     heading: 'No time limit. Clear limits.',
-    body: 'Zero time limits and no calendar pressure. Daily loss resets at 00:00 server time; overall drawdown is static or trailing. On funded accounts no single day may exceed 20% of total profit in a payout cycle.',
+    body: 'Zero time limits and no calendar pressure. Daily loss resets at 00:00 CET/CEST; overall drawdown is static or trailing. On funded accounts no single day may exceed 20% of total profit in a payout cycle.',
     ctaLabel: 'Read the rules',
     href: '#rules',
     position: latLon(-20, -55),

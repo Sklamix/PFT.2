@@ -9,7 +9,7 @@ const RULES = [
     icon: Gauge,
     title: 'Drawdown calculations',
     content: [
-      'Daily drawdown resets at 00:00 server time and is measured from the higher of your balance or equity at that moment. Floating losses count toward the limit.',
+      'Daily drawdown resets at 00:00 CET/CEST and is measured from the higher of your balance or equity at that moment. Floating losses count toward the limit.',
       'Overall drawdown is either static (fixed below your initial balance) or trailing (a fixed 6% / 10% buffer below your equity high-water mark; the floor only moves up).',
     ],
   },
