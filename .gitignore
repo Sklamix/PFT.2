@@ -63,6 +63,9 @@ graphify-out/
 s.txt
 tmp-probe/
 
+# Worker sandbox clone — a separate checkout with its own tsconfig; lint must not parse it
+.session/
+
 # APK static-export build output (regenerate with scripts/build-apk-web.cjs)
 .next-apk/
 api-stashed-for-apk-build/

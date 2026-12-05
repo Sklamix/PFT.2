@@ -22,6 +22,9 @@ export default tseslint.config(
     ignores: [
       '.next/**',
       '.next-apk/**',
+      // Worker sandbox clone: its own tsconfig and a broken `_next/static`
+      // symlink make `eslint .` fail before it reaches our files.
+      '.session/**',
       'terminal-app/www/**',
       'terminal-app/android/app/src/main/assets/**',
       'api-stashed-for-apk-build/**',
