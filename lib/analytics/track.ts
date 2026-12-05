@@ -1,5 +1,6 @@
 'use client'
 
+import { hasOptionalConsent, readConsentCookie } from '@/lib/consent'
 import type { AnalyticsEventName, AnalyticsProps } from './events'
 
 const ENDPOINT = '/api/events'
@@ -33,6 +34,9 @@ function getSessionId(): string | undefined {
  */
 export function trackEvent(name: AnalyticsEventName, props?: AnalyticsProps): void {
   if (typeof window === 'undefined') return
+  // Consent is checked before anything is written: no sessionStorage id and no
+  // request at all until the visitor has accepted optional analytics.
+  if (!hasOptionalConsent(readConsentCookie())) return
 
   try {
     const body = JSON.stringify({

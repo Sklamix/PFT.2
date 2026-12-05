@@ -1,4 +1,8 @@
+'use client'
+
+import { useSyncExternalStore } from 'react'
 import Script from 'next/script'
+import { hasOptionalConsent, readConsentCookie, subscribeToConsent } from '@/lib/consent'
 
 /**
  * Plerdy behavioural analytics (heatmaps, session replay, conversion funnels).
@@ -26,8 +30,16 @@ d.head.appendChild(s);
 })(window,document);
 `
 
+const getAllowed = () => hasOptionalConsent(readConsentCookie())
+const getServerAllowed = () => false
+
 export function PlerdyScript() {
-  if (process.env.NODE_ENV !== 'production') return null
+  // Session replay is non-essential: the provider script must not even be
+  // requested before the visitor accepts. The banner's CONSENT_EVENT updates
+  // this snapshot, so accepting starts replay in the same page view.
+  const allowed = useSyncExternalStore(subscribeToConsent, getAllowed, getServerAllowed)
+
+  if (process.env.NODE_ENV !== 'production' || !allowed) return null
 
   return (
     <Script

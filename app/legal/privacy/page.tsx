@@ -6,7 +6,7 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
-const UPDATED = '21 November 2026'
+const UPDATED = '5 December 2026'
 
 export default function PrivacyPage() {
   return (
@@ -119,8 +119,16 @@ export default function PrivacyPage() {
                 this data for its own advertising.
               </p>
               <p>
-                We do not use advertising cookies or cross-site tracking cookies. You can block
-                the analytics script with any content blocker without losing access to the site.
+                We do not use advertising cookies or cross-site tracking cookies.
+              </p>
+              <p>
+                Plerdy, our anonymous first-party event analytics, the timezone and intro
+                preferences, and offer-attribution cookies are set only after you choose
+                <strong> Accept all</strong> in the consent banner. Choosing <strong>Essential
+                only</strong> leaves sign-in sessions and Cloudflare Access intact and prevents
+                those optional scripts and cookies from loading at all. Your choice is stored in
+                a single <code>pft_consent</code> cookie for one year; it contains no identifier.
+                You can change it at any time by clearing that cookie and reloading the site.
               </p>
             </>
           ),

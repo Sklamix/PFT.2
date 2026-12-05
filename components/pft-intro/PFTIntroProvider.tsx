@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { hasOptionalConsent, readConsentCookie } from '@/lib/consent'
 import { PFTLoadingScreen } from './PFTLoadingScreen'
 
 type IntroState = 'playing' | 'exiting' | 'done'
@@ -11,7 +12,10 @@ const HARD_TIMEOUT_MS = 4500
 const COOKIE_NAME = 'pft_intro'
 
 function markIntroShown() {
-  document.cookie = `${COOKIE_NAME}=1; max-age=31536000; path=/`
+  // The layout only starts the intro after consent; keep the write guarded so
+  // a future caller cannot silently create a non-essential cookie.
+  if (!hasOptionalConsent(readConsentCookie())) return
+  document.cookie = `${COOKIE_NAME}=1; max-age=31536000; path=/; SameSite=Lax`
 }
 
 /**

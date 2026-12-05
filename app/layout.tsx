@@ -1,9 +1,12 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PFTIntroProvider } from '@/components/pft-intro/PFTIntroProvider'
+import { ConsentBanner } from '@/components/consent/consent-banner'
+import { isOpsHost } from '@/lib/admin/host-gate'
+import { CONSENT_COOKIE, hasOptionalConsent } from '@/lib/consent'
 import './globals.css'
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
@@ -53,7 +56,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const introShown = await readIntroShown()
+  const store = await cookies()
+  const consent = hasOptionalConsent(store.get(CONSENT_COOKIE)?.value)
+  const onOpsHost = isOpsHost({
+    host: (await headers()).get('host'),
+    configuredOpsHost: process.env.OPS_HOST,
+    nodeEnv: process.env.NODE_ENV,
+  })
+  // The brand intro writes a cookie, so it may only play after consent. The
+  // operations desk gets neither banner nor marketing analytics.
+  const introShown = onOpsHost || !consent || (await readIntroShown())
 
   return (
     <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable} bg-background`}>
@@ -61,7 +73,8 @@ export default async function RootLayout({
         <TooltipProvider>
           <PFTIntroProvider initialShow={!introShown}>{children}</PFTIntroProvider>
         </TooltipProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {!onOpsHost ? <ConsentBanner /> : null}
+        {consent && !onOpsHost && process.env.NODE_ENV === 'production' ? <Analytics /> : null}
       </body>
     </html>
   )

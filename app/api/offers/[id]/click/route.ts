@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { requireTrader } from '@/lib/trader/auth'
 import { isOfferVisible } from '@/lib/offers/active'
+import { CONSENT_COOKIE, hasOptionalConsent } from '@/lib/consent'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +27,9 @@ async function recordClickAndRedirect(id: string) {
   })
 
   const response = NextResponse.redirect(new URL(offer.targetUrl), 302)
+  // Attribution is non-essential; the redirect works identically without it.
+  const consent = (await cookies()).get(CONSENT_COOKIE)?.value
+  if (!hasOptionalConsent(consent)) return response
   response.cookies.set('pft_offer', offer.id, {
     httpOnly: true,
     sameSite: 'lax',

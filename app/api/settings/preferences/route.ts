@@ -4,6 +4,7 @@ import { requireTrader } from '@/lib/trader/auth'
 import { getUserPreferences, saveUserPreferences, validatePreferences } from '@/lib/settings/preferences'
 import { recordActivity } from '@/lib/admin/activity'
 import { TIMEZONE_COOKIE } from '@/lib/mobile/copy'
+import { CONSENT_COOKIE, hasOptionalConsent } from '@/lib/consent'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,8 +45,10 @@ export async function PATCH(request: Request) {
     const response = NextResponse.json({ preferences })
     if (result.data.timeZone) {
       // Mirror the saved zone into a readable cookie so the terminal and calendar pick it up
-      // immediately, including on a fresh device before localStorage is populated.
+      // immediately. This is a preference, so it is written only after consent;
+      // the terminal still reads the authoritative value from localStorage.
       const store = await cookies()
+      if (!hasOptionalConsent(store.get(CONSENT_COOKIE)?.value)) return response
       store.set(TIMEZONE_COOKIE, result.data.timeZone, {
         httpOnly: false,
         sameSite: 'lax',
