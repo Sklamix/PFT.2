@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isOpsHost, normaliseHost, NOT_FOUND_HTML } from '../lib/admin/host-gate'
+import { isOpsHost, normaliseHost } from '../lib/admin/host-gate'
 
 /** The host gate is pure so it can be tested for real, without Next or Prisma. */
 const root = join(import.meta.dirname, '..')
@@ -48,22 +48,23 @@ test('rollout mode and development keep the desk reachable', () => {
   assert.equal(isOpsHost(request('anything', 'ops.example.com', 'test')), true)
 })
 
-test('the 404 is a styled page, not a bare text response', () => {
-  assert.match(NOT_FOUND_HTML, /^<!doctype html>/)
-  assert.match(NOT_FOUND_HTML, /<title>404/)
-  assert.match(NOT_FOUND_HTML, /Page not found/)
-  assert.match(NOT_FOUND_HTML, /href="\/"/)
-  assert.match(NOT_FOUND_HTML, /<style>/)
-  assert.ok(!/https?:\/\//.test(NOT_FOUND_HTML), 'no external assets in an Edge response')
-  assert.match(read('proxy.ts'), /'Content-Type': 'text\/html; charset=utf-8'/)
+test('the gate renders the app branded 404, not a proxy-authored page', () => {
+  const proxy = read('proxy.ts')
+  assert.match(proxy, /NextResponse\.rewrite\(new URL\('\/no-route', request\.url\)/)
+  const target = read('app/no-route/page.tsx')
+  assert.match(target, /notFound\(\)/)
+  // The existing public 404 is reused; the gate must not define its own markup.
+  assert.match(read('app/not-found.tsx'), /This page is off the chart\./)
+  assert.ok(!proxy.includes('<!doctype html>'))
+  assert.ok(!read('lib/admin/host-gate.ts').includes('NOT_FOUND_HTML'))
 })
 
 test('proxy answers 404 before any login redirect', () => {
   const source = read('proxy.ts')
-  assert.match(source, /return surfaceNotFound\(\)/)
+  assert.match(source, /return surfaceNotFound\(request\)/)
   const body = source.slice(source.indexOf('export function proxy'))
-  assert.ok(body.indexOf('surfaceNotFound()') < body.indexOf('basicAuthSatisfied(request)'))
-  assert.ok(body.indexOf('surfaceNotFound()') < body.indexOf("url.pathname = '/admin/login'"))
+  assert.ok(body.indexOf('surfaceNotFound(request)') < body.indexOf('basicAuthSatisfied(request)'))
+  assert.ok(body.indexOf('surfaceNotFound(request)') < body.indexOf("url.pathname = '/admin/login'"))
   assert.match(source, /pathname\.startsWith\('\/api\/admin\/'\)/)
   assert.match(source, /pathname === '\/staff'/)
 })

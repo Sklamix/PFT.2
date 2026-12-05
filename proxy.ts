@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { adminCookieNames } from '@/lib/admin/constants'
-import { isOpsHost, NOT_FOUND_HTML } from '@/lib/admin/host-gate'
+import { isOpsHost } from '@/lib/admin/host-gate'
 import { TRADER_COOKIE } from '@/lib/trader/constants'
 
 /**
@@ -57,15 +57,14 @@ function basicAuthChallenge() {
  * A 404 answers nothing; a redirect to a login confirms that something is here.
  * This runs before every other check, including the cookie redirect, so the
  * public origin behaves like a site with no admin surface at all.
+ *
+ * The proxy cannot render `app/not-found.tsx`, so it rewrites to a route that
+ * calls `notFound()`. The browser keeps the original URL and Next renders our
+ * own branded 404 page with a genuine 404 status.
  */
-function surfaceNotFound() {
-  return new NextResponse(NOT_FOUND_HTML, {
-    status: 404,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Robots-Tag': 'noindex',
-    },
+function surfaceNotFound(request: NextRequest) {
+  return NextResponse.rewrite(new URL('/no-route', request.url), {
+    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
   })
 }
 
@@ -88,7 +87,7 @@ export function proxy(request: NextRequest) {
     pathname === '/staff' ||
     pathname.startsWith('/staff/')
   if (isAdminSurface && !onOpsHost) {
-    return surfaceNotFound()
+    return surfaceNotFound(request)
   }
 
   // Both hostnames point at the same deployment. On the operations host the
