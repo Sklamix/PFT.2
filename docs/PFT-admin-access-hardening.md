@@ -7,15 +7,48 @@ repository.
 
 | Layer | State |
 | --- | --- |
-| Cloudflare Access | **live** — team domain `yellow-fire-1ba0`, two self-hosted apps: path `admin` and path `api/admin`, policy `Owner only` (Emails) |
+| Cloudflare Access | **live** — team domain `yellow-fire-1ba0`, one app covering the whole host `ops.professionalfundedtrader.com`, policy `Owner only` (Emails) |
 | Access sign-in method | **Cloudflare** account OAuth (the only IdP enabled), not email one-time PIN |
 | Password + TOTP | **live** — `ops2@pft.local` enrolled, 10 recovery codes |
 | `__Host-` cookies | live |
 | Basic Auth gate | **removed** — the env vars were deleted once Access covered both paths |
 | Retired accounts | `ops@pft.local`, `uatranslationformods@gmail.com` archived (cannot authenticate, sessions killed) |
-| Zone proxy | **proxied** — `A` records resolve to Cloudflare, `CF-RAY` present, SSL mode Full (strict) |
+| Zone proxy | **proxied** — apex `A` record and `ops` `CNAME` both proxied, SSL mode Full (strict) |
+| Operations host gate | **live** — `OPS_HOST`; `/admin`, `/api/admin/*` and `/staff` answer 404 on every other host |
 
-Verified from an external client after the cutover:
+## 2026-12-05: the desk moved off the public domain
+
+The public domain no longer has an admin surface. Admin and staff paths answer
+**404** there, before Basic Auth and before any login redirect — a 404 confirms
+nothing, while a redirect to a login confirms that something exists.
+
+| Item | Final state |
+| --- | --- |
+| Desk URL | `https://ops.professionalfundedtrader.com/admin` |
+| Vercel | `ops.professionalfundedtrader.com` added to `pft-app-prod`, Production, no redirect |
+| Cloudflare DNS | `CNAME ops → 65baaf26887e0a9.vercel-dns-017.com`, **Proxied** |
+| Access | one app on the **whole** ops host (path left empty), `Owner only (allow)` |
+| Old apex app | deleted — its `admin` and `api/admin` destinations are gone |
+| `OPS_HOST` | set in Vercel Production as **Config**, not Secret: the Edge proxy needs it inlined at build |
+| `robots.txt` | no longer lists `/admin` or `/staff` |
+
+Because both hostnames point at the same deployment, the ops host root redirects
+to `/admin` when `OPS_HOST` is set — otherwise a successful Access login landed
+on a second copy of the marketing homepage.
+
+Rollback: remove `OPS_HOST` and redeploy. The gate becomes inert and the desk
+returns to the previous behaviour; no Access or DNS change is needed.
+
+Verified after the host move (public origin):
+
+| Path | Response |
+| --- | --- |
+| `/admin`, `/api/admin/readiness`, `/staff` | 404, `X-Robots-Tag: noindex` |
+| `/` | 200 |
+| `/api/webhooks/payment-success` | 405 — provider IPNs still bypass Access |
+| ops `/admin` and `/api/admin/readiness` | 302 to Access, identical `kid=90e57033a1b1` |
+
+Verified from an external client after the earlier cutover (before the host move):
 
 | Path | Response |
 | --- | --- |
@@ -87,6 +120,9 @@ Two things that cost time and are worth remembering:
 
 ### One application, not two
 
+*Historical: the path-based setup below was superseded on 2026-12-05 by one app
+covering the whole `ops` host — see the cutover section at the top.*
+
 The first attempt created a separate application per path (`admin` and
 `api/admin`). That breaks the desk: **each application has its own session and
 its own `kid`**, so the page could authenticate against app A while every `fetch`
@@ -139,15 +175,32 @@ In order of preference:
 ## Verifying a deployment
 
 ```bash
-curl -s https://professionalfundedtrader.com/robots.txt                 # Disallow: /admin
+curl -s https://professionalfundedtrader.com/robots.txt                 # /admin is no longer listed
 curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/          # 200
 curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/admin     # 302 -> cloudflareaccess.com
 curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/api/admin/auth/me  # 302 -> cloudflareaccess.com
 curl -s -o /dev/null -w '%{http_code}\n' https://professionalfundedtrader.com/api/webhooks/payment-success  # 405, never 302
 ```
 
-The last line is the one that matters commercially: if the webhook ever answers
-302, Access has started covering `/api` and provider IPNs are being dropped.
+Those commands describe the earlier cutover. After the ops-host move, verify the
+public origin like this instead:
+
+```bash
+for p in /admin /api/admin/readiness /staff / /api/webhooks/payment-success; do
+  printf '%-32s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "https://professionalfundedtrader.com$p"; done
+# expect 404, 404, 404, 200, 405
+```
+
+and both ops paths must challenge with the same Access application:
+
+```bash
+for p in /admin /api/admin/readiness; do
+  curl -s -o /dev/null -D - "https://ops.professionalfundedtrader.com$p" | grep -i '^location:' | grep -oE 'kid=[a-f0-9]{12}'; done
+# the two kid values must be identical
+```
+
+The webhook line is the one that matters commercially: if it ever answers 302
+or 404, provider IPNs are being dropped.
 
 The unit guard is `npm run test:admin-totp`; it includes the RFC 6238 Appendix B
 vectors, so a change to the TOTP core fails loudly.
