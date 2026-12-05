@@ -33,6 +33,16 @@ export const INTERNAL_DOMAINS: readonly string[] = [
 const PROBE_LOCAL_PART = /^pftprobe\d*$/
 
 /**
+ * Whole addresses confirmed as bots rather than customers. Exact match, `+tag`
+ * included: `lucasbrenner717+788641@gmail.com` is a fabricated address — Google
+ * sign-in reports that no such account exists — so the unpaid $64.50 checkout
+ * was never real demand. A plain `lucasbrenner717@gmail.com` stays external.
+ */
+export const INTERNAL_EXACT_ADDRESSES: readonly string[] = [
+  'lucasbrenner717+788641@gmail.com',
+]
+
+/**
  * Operator/CI address? Deliberately exact on the local part: a real buyer whose
  * address merely contains an owner's name must never disappear from the funnel.
  * `+tag` variants are the same mailbox, so they are stripped before comparison,
@@ -45,6 +55,7 @@ export function isInternalEmail(email: string | null | undefined): boolean {
   const at = normalised.indexOf('@')
   // No local part, no domain, or multiple @ signs are not an address we own.
   if (at <= 0 || at !== normalised.lastIndexOf('@') || at === normalised.length - 1) return false
+  if (INTERNAL_EXACT_ADDRESSES.includes(normalised)) return true
 
   // Trailing non-alphanumerics only: `andripigij.fan` keeps its dot and stays
   // external, because a dot can be a real distinction and punctuation cannot.

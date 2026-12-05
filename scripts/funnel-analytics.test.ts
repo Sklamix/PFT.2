@@ -25,13 +25,17 @@ test('operator and CI addresses are classified as internal', () => {
     'ops2@pft.local',
     'someone@example.com',
     'dev@mail.pft.local',
+    'lucasbrenner717+788641@gmail.com',
   ]) {
     assert.equal(isInternalEmail(address), true, `${address} must be internal`)
   }
 })
 
-test('the one genuine external lead stays visible', () => {
-  assert.equal(isInternalEmail('lucasbrenner717+788641@gmail.com'), false)
+test('a fabricated mailbox is not a lead, but the untagged one stays external', () => {
+  // Google sign-in confirms the +788641 mailbox does not exist: the $64.50
+  // unpaid checkout was a bot, not customer demand.
+  assert.equal(isInternalEmail('lucasbrenner717+788641@gmail.com'), true)
+  assert.equal(isInternalEmail('lucasbrenner717@gmail.com'), false)
 })
 
 test('production artefacts are classified the way they actually are', () => {

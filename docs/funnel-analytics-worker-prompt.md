@@ -62,7 +62,7 @@ Read from the **production** database (`PFT_PROD_DATABASE_URL`, host `ep-jolly-r
 
 - Invoice creation succeeded **28 / 28**: every row has a non-null `paymentUrl`. The NOWPayments integration is not the bottleneck.
 - `invoiceEmailStatus = SKIPPED` on **6** orders, including the only `PAID` one — the mail transport was unconfigured at the time. Newer rows are `SENT`.
-- Exactly **one** genuine external lead ever existed: `lucasbrenner717+788641@gmail.com`, **$64.50**, 10000 2-Step, declared country **United States**, status `PENDING`, never paid.
+- **No genuine external lead has been recorded.** The $64.50, 10000 2-Step, `PENDING` order from `lucasbrenner717+788641@gmail.com` is a bot artefact: Google sign-in reports that mailbox does not exist. It is now classified as internal.
 - 8 users, 4 `TradingAccount` rows.
 - `ChallengePricing` holds 15 rows, **$9 – $159** (25k 1-Step $159, 2-Step5 $148, 2-Step3 $109).
 - `ACCOUNT_TIERS` in `lib/challenges.ts` marks 50k / 100k / 200k as `isAvailable: false`, yet historical orders exist for 200k. The panel must not imply those tiers are purchasable.
@@ -121,10 +121,11 @@ export function isInternalEmail(email: string | null | undefined): boolean
 Requirements for `isInternalEmail`:
 
 - Return `false` for `null`, `undefined`, `''`, and anything without an `@`.
-- Normalise with `trim().toLowerCase()`, then strip a `+tag` suffix from the local part before comparing.
+- Normalise with `trim().toLowerCase()`. Check the **full exact address first**, before stripping the `+tag` — a few confirmed bot mailboxes are only identifiable by their tag.
+- Then strip a `+tag` suffix from the local part before comparing the rest.
 - Match the local part **exactly** (`===`), never by substring. A future customer `andripigij.fan@gmail.com` must stay external; a substring rule would hide a real buyer.
 - Match the domain exactly, or as a suffix on a subdomain (`mail.pft.local` counts, `notpft.local` does not).
-- `lucasbrenner717+788641@gmail.com` **must** return `false`. Add a test for it.
+- `lucasbrenner717+788641@gmail.com` **must** return `true` (fabricated mailbox). The untagged `lucasbrenner717@gmail.com` stays `false`. Add tests for both.
 
 ---
 
@@ -341,7 +342,7 @@ New file `scripts/funnel-analytics.test.ts`, DB-free, `node:test` + `node:assert
 Required cases:
 
 1. `isInternalEmail` — the three owner addresses, a `+tag` variant, `ops2@pft.local`, `someone@example.com`, `dev@mail.pft.local` → all `true`.
-2. `isInternalEmail('lucasbrenner717+788641@gmail.com')` → **`false`**. This is the only real lead ever recorded; if the classifier swallows it, the panel hides the one data point that exists.
+2. `isInternalEmail('lucasbrenner717+788641@gmail.com')` → **`true`**. The mailbox does not exist, so the order is a bot artefact; `isInternalEmail('lucasbrenner717@gmail.com')` stays `false`.
 3. `isInternalEmail` on `null`, `''`, `'no-at-sign'`, `'@pft.local'` → `false`, no throw.
 4. Exact-local-part rule: `andripigij.fan@gmail.com` and `notandripigij@gmail.com` → `false`.
 5. `rate(0, 0)` → `null`; `rate(5, 0)` → `null`; `rate(5, 5)` → `100`; `rate(1, 3)` → `33.3`.
