@@ -132,6 +132,18 @@ export function FunnelPanel({
         {' · '}External revenue ${report.external.revenue.toFixed(2)}.
       </p>
 
+      {report.orderStatus.length > 0 ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          All orders by status:{' '}
+          {report.orderStatus.map((row, index) => (
+            <span key={row.status}>
+              {index > 0 ? ' · ' : ''}
+              <span className="font-mono tabular-nums">{row.status}</span> {row.count}
+            </span>
+          ))}
+        </p>
+      ) : null}
+
       <ul className="mt-3 divide-y divide-border border-t border-border">
         {report.caveats.map((caveat) => (
           <li key={caveat.id} className="py-2">

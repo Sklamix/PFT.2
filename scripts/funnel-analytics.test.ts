@@ -34,6 +34,17 @@ test('the one genuine external lead stays visible', () => {
   assert.equal(isInternalEmail('lucasbrenner717+788641@gmail.com'), false)
 })
 
+test('production artefacts are classified the way they actually are', () => {
+  // Real rows from the production Order and CheckoutIntent tables: a typo in the
+  // owner's own mailbox, a synthetic probe, and an address on an RFC 2606
+  // reserved TLD. All three would otherwise be reported as external demand that
+  // never existed.
+  assert.equal(isInternalEmail('andripigij!@gmail.com'), true)
+  assert.equal(isInternalEmail('pftprobe3927@gmail.com'), true)
+  assert.equal(isInternalEmail('payment-probe@pft.test'), true)
+  assert.equal(isInternalEmail('efrg@gmail.com'), false, 'ambiguous, so kept external on purpose')
+})
+
 test('malformed addresses are external and never throw', () => {
   for (const address of [null, undefined, '', 'no-at-sign', '@pft.local']) {
     assert.equal(isInternalEmail(address), false)
