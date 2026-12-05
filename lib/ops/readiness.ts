@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { pendingLegalDocuments } from '@/lib/legal/status'
 import { evaluatePayoutOwnerReadiness } from '@/lib/admin/payout-owner'
+import { marketStatus } from '@/lib/market/market-hours'
+import { CRON_STALE_MS, pausedScanDetail, scanSeverity } from '@/lib/ops/cron-freshness'
 
 /**
  * Release readiness report: every external dependency, secret and schema
@@ -41,7 +43,6 @@ export type ReadinessReport = {
 }
 
 const CRON_FRESH_MS = 20 * 60_000
-const CRON_STALE_MS = 2 * 60 * 60_000
 const MIN_SECRET_LENGTH = 32
 
 /** Columns added by the idempotent migrations in `prisma/sql`. */
@@ -421,13 +422,24 @@ async function cronChecks(): Promise<ReadinessCheck[]> {
       })
     } else {
       const age = Date.now() - scan.createdAt.getTime()
+      const minutes = Math.round(age / 60_000)
+      // A closed market pauses the hourly scans by design; only an open market
+      // makes a stale scan a fault. See lib/ops/cron-freshness.ts.
+      const status = marketStatus('EURUSD')
+      const severity = scanSeverity(age, status)
       checks.push({
         id: 'cron-trading',
         area: 'cron',
         label: 'Trading cron heartbeat',
-        severity: age <= CRON_STALE_MS ? 'ok' : 'blocker',
-        detail: `${scan.action} ${Math.round(age / 60_000)} min ago`,
-        hint: age <= CRON_STALE_MS ? undefined : 'Check Cloudflare worker schedule, CRON_SECRET and Vercel logs.',
+        severity,
+        detail:
+          severity === 'ok' && age > CRON_STALE_MS
+            ? `${scan.action} ${minutes} min ago — ${pausedScanDetail(status)} (${status}).`
+            : `${scan.action} ${minutes} min ago`,
+        hint:
+          severity === 'blocker'
+            ? 'The market is open but the scan has not run: check the feed, Cloudflare worker schedule, CRON_SECRET and Vercel logs.'
+            : undefined,
       })
     }
   } catch (error) {
