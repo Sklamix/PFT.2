@@ -18,11 +18,13 @@ import {
 import { isEmailConfigured } from '@/lib/email/resend'
 import { sendCheckoutInvoiceEmail, type CheckoutInvoiceDetails } from '@/lib/email/checkout-invoice'
 import { recordActivity } from '@/lib/admin/activity'
-import { PROMO_REASON_MESSAGE, resolveBuyerId, validatePromo } from '@/lib/promo/validate'
+import { resolveBuyerId, validatePromo } from '@/lib/promo/validate'
 import { RULES_VERSION } from '@/lib/rules/version'
 import { countryByValue, residenceRestrictionError } from '@/lib/countries'
 import { residenceBlockForUser } from '@/lib/legal/residence-guard'
 import { getTraderSession } from '@/lib/trader/auth'
+import { isRateLimited } from '@/lib/trader/rate-limit'
+import { PROMO_PUBLIC_ERROR } from '@/lib/promo/validate'
 import {
   createNowPaymentsInvoice,
   isSupportedPayCurrency,
@@ -80,13 +82,19 @@ export async function POST(req: Request) {
   let claimedIntentKey: string | null = null
   try {
     const body = await req.json()
-    const { email, fullName, paymentMethod, country, promoCode, payCurrency } = body as {
+    const { email, fullName, paymentMethod, country, promoCode, payCurrency, company } = body as {
       email?: unknown
       fullName?: unknown
       paymentMethod?: unknown
       country?: unknown
       promoCode?: unknown
       payCurrency?: unknown
+      /** Hidden honeypot: humans never see this field, bots tend to fill it. */
+      company?: unknown
+    }
+    if (typeof company === 'string' && company.trim().length > 0) {
+      // Same answer as a normal decline: do not confirm the trap to a bot.
+      return NextResponse.json({ error: 'Unable to start checkout. Please try again.' }, { status: 400 })
     }
 
     const planSize = parsePlanSize(body.planSize)
@@ -110,6 +118,20 @@ export async function POST(req: Request) {
     const traderSession = await getTraderSession()
     if (traderSession && traderSession.email.toLowerCase() !== traderEmail) {
       return NextResponse.json({ error: 'Challenge purchases must use the email address on your signed-in account.' }, { status: 403 })
+    }
+
+    // Bound the cost of abandoned checkouts: each one creates a DB identity,
+    // a provider invoice and an email even when nobody pays. Per-IP is generous
+    // so a shared office/VPN is not punished; per-email is tighter.
+    const [ipLimited, emailLimited] = await Promise.all([
+      isRateLimited(`checkout-ip:${clientIp(req)}`, 15, 60 * 60_000),
+      isRateLimited(`checkout-email:${traderEmail}`, 5, 60 * 60_000),
+    ])
+    if (ipLimited || emailLimited) {
+      return NextResponse.json(
+        { error: 'Too many checkout attempts. Please wait an hour before trying again.' },
+        { status: 429, headers: { 'Retry-After': '3600' } },
+      )
     }
 
     if (paymentMethod && paymentMethod !== 'crypto') {
@@ -290,10 +312,7 @@ export async function POST(req: Request) {
         amount,
       )
       if (!result.ok) {
-        return NextResponse.json(
-          { error: PROMO_REASON_MESSAGE[result.reason], reason: result.reason },
-          { status: 400 },
-        )
+        return NextResponse.json({ error: PROMO_PUBLIC_ERROR }, { status: 400 })
       }
       appliedPromo = result
       chargedAmount = result.totalAfter

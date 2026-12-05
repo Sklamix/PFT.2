@@ -139,6 +139,8 @@ export function CheckoutModal({
   // Set when the email already belongs to an account: the only way forward is
   // to sign in and buy from the dashboard, so the error needs a link, not text.
   const [accountExists, setAccountExists] = useState(false)
+  // Hidden honeypot. The server refuses any request where this is filled.
+  const [company, setCompany] = useState('')
   const [networkMinUsd, setNetworkMinUsd] = useState<number | null>(null)
   const [preferredBackup, setPreferredBackup] = useState(false)
   const [payCurrency, setPayCurrency] = useState<string>('usdttrc20')
@@ -357,6 +359,7 @@ export function CheckoutModal({
         dailyLossType: evaluationType === 'two-step' ? dailyLossType : undefined,
         hasFrozenBackup,
         totalAmount,
+        company,
       }
       const response = await fetch('/api/checkout', {
         method: 'POST',
@@ -496,6 +499,14 @@ export function CheckoutModal({
                 </span>
               </p>
             )}
+
+            {/* Honeypot: visually and tab-order hidden, but present for bots. */}
+            <div aria-hidden="true" className="absolute left-[-9999px] top-0 h-0 w-0 overflow-hidden">
+              <label>
+                Company
+                <input tabIndex={-1} autoComplete="off" value={company} onChange={(event) => setCompany(event.target.value)} />
+              </label>
+            </div>
 
             <fieldset className="space-y-3">
               <legend className="text-xs font-medium uppercase tracking-wider text-muted-foreground">

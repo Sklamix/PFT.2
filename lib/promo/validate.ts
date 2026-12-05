@@ -133,6 +133,14 @@ export async function validatePromo(code: string, context: PromoContext, total: 
   )
 }
 
+/**
+ * Public rejections must be identical. Distinct messages ("not found" vs
+ * "expired" vs "already used") tell a bot which codes exist and let it enumerate
+ * the whole promo table. The detailed reasons are still returned by
+ * `validatePromo` for internal use and admin tooling.
+ */
+export const PROMO_PUBLIC_ERROR = 'This promo code is invalid or cannot be applied to this purchase.'
+
 export const PROMO_REASON_MESSAGE: Record<PromoReason, string> = {
   NOT_FOUND: 'This code was not found.',
   INACTIVE: 'This code is no longer active.',

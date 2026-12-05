@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { FROZEN_BACKUP_RATE, STATIC_DRAWDOWN_PREMIUM, getCheckoutTotal } from '@/lib/challenges'
 import { prisma } from '@/lib/prisma'
 import { priceFromPricingRow } from '@/lib/pricing/preview-price'
-import { PROMO_REASON_MESSAGE, validatePromo } from '@/lib/promo/validate'
+import { PROMO_PUBLIC_ERROR, validatePromo } from '@/lib/promo/validate'
 import { clientIp } from '@/lib/security/client-ip'
 import { reserveRateLimit } from '@/lib/security/rate-limit-store'
 
@@ -47,17 +47,8 @@ export async function POST(request: Request) {
 
   const result = await validatePromo(code, { accountSize, challengeType, dailyLossType, backupAmount: frozenBackupPrice }, total)
   if (!result.ok) {
-    return NextResponse.json(
-      {
-        reason: result.reason,
-        error: PROMO_REASON_MESSAGE[result.reason],
-        scope: result.scope,
-        endsAt: result.endsAt?.toISOString() ?? null,
-        redeemedCount: result.redeemedCount,
-        maxRedemptions: result.maxRedemptions,
-      },
-      { status: 400 },
-    )
+    // Never tell a caller whether a code exists — only whether it worked.
+    return NextResponse.json({ error: PROMO_PUBLIC_ERROR }, { status: 400 })
   }
   return NextResponse.json({
     amountOff: result.amountOff,
