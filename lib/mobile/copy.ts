@@ -187,7 +187,7 @@ export const MOBILE_COPY = {
     trailingDrawdown: 'Trailing drawdown',
     newsWindows: 'News windows',
     newsRule:
-      'On funded accounts, opening or increasing a position is prohibited 5 minutes before and 5 minutes after high-impact news.',
+      'On funded accounts, opening or increasing a position is prohibited 5 minutes before and 5 minutes after high-impact news. A position opened at least 60 minutes before the event may stay open through it — that is an email warning, not a breach.',
     weekend: 'Overnight / weekend',
     weekendRule: 'No overnight or weekend holding. Close all positions before daily market close.',
     calendar: 'Economic calendar',

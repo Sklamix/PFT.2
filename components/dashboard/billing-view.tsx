@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Download, Frown, Plus, ReceiptText, Wallet, X } from 'lucide-react'
+import { Download, Frown, Plus, ReceiptText, X } from 'lucide-react'
 import { useBilling, type BillingOrder } from '@/lib/stores/useBilling'
 import { SpaceBackground } from './space-background'
 import { cn } from '@/lib/utils'
@@ -359,19 +359,10 @@ export function BillingView() {
           {refundMessage ? <p className="mt-2 text-[11px] text-[#94A3B8]">{refundMessage}</p> : null}
         </Card>
 
-        {/* Payment methods / credits */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <Card title="Store Credits">
-            <div className="flex items-center gap-3">
-              <Wallet className="size-5 text-[#94A3B8]" />
-              <div>
-                <p className="font-mono text-xl font-semibold tabular-nums text-slate-100">$0.00</p>
-                <p className="mt-0.5 text-[11px] text-[#94A3B8]">
-                  No store credits on this account. Refunds arrive here as credits first.
-                </p>
-              </div>
-            </div>
-          </Card>
+        {/* Payment methods. The "Store Credits" panel was removed: no credit ledger exists, and
+            "refunds arrive here as credits first" contradicted the refund policy, which returns
+            approved refunds to the original payment method. */}
+        <div className="mt-6">
           <Card title="Payment Methods">
             <div className="flex items-center gap-3">
               <ReceiptText className="size-5 text-[#94A3B8]" />
