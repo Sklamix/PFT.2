@@ -136,6 +136,9 @@ export function CheckoutModal({
   const [hasFrozenBackup, setHasFrozenBackup] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Set when the email already belongs to an account: the only way forward is
+  // to sign in and buy from the dashboard, so the error needs a link, not text.
+  const [accountExists, setAccountExists] = useState(false)
   const [networkMinUsd, setNetworkMinUsd] = useState<number | null>(null)
   const [preferredBackup, setPreferredBackup] = useState(false)
   const [payCurrency, setPayCurrency] = useState<string>('usdttrc20')
@@ -309,6 +312,7 @@ export function CheckoutModal({
 
   function resetTransient() {
     setError(null)
+    setAccountExists(false)
     setSubmitting(false)
     setHasFrozenBackup(false)
   }
@@ -318,6 +322,7 @@ export function CheckoutModal({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    setAccountExists(false)
 
     if (!fullName.trim()) {
       setError('Enter your full name as it should appear on your trader profile.')
@@ -362,6 +367,7 @@ export function CheckoutModal({
       const data = (await response.json()) as {
         url?: string
         error?: string
+        code?: string
         status?: string
         message?: string
       }
@@ -389,6 +395,7 @@ export function CheckoutModal({
           status: response.status,
           reason: response.status === 403 ? 'residence' : response.status === 400 ? 'validation' : 'provider',
         })
+        setAccountExists(data.code === 'ACCOUNT_EXISTS')
         setError(data.error || 'Unable to create your invoice. Please try again.')
         setSubmitting(false)
         return
@@ -476,7 +483,17 @@ export function CheckoutModal({
                 className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
               >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                {error}
+                <span>
+                  {error}
+                  {accountExists ? (
+                    <>
+                      {' '}
+                      <a href="/auth/login?next=%2Fdashboard" className="font-semibold underline underline-offset-2">
+                        Sign in
+                      </a>
+                    </>
+                  ) : null}
+                </span>
               </p>
             )}
 

@@ -11,6 +11,8 @@ import { AppealQueue, type AppealItem } from '@/components/admin/appeal-queue'
 import { OverrideApprovals } from '@/components/admin/override-approvals'
 import { ReadinessPanel, type ReadinessSummary } from '@/components/admin/readiness-panel'
 import { FunnelPanel, type FunnelSummary } from '@/components/admin/funnel-panel'
+import { PipelinePanel } from '@/components/admin/pipeline-panel'
+import type { PipelineReport } from '@/lib/admin/pipeline'
 import { CreateStaffDialog } from '@/components/admin/staff-dialog'
 import { KpiBar } from '@/components/admin/kpi-bar'
 import { KycDialog } from '@/components/admin/kyc-dialog'
@@ -56,6 +58,7 @@ const FILTERS: { id: TraderFilter; label: string }[] = [
 /** Sections of the admin desk, rendered one at a time to keep the panel uncluttered. */
 const SECTIONS = [
   { id: 'monitor', label: 'Risk Monitor' },
+  { id: 'pipeline', label: 'Sales' },
   { id: 'reviews', label: 'Reviews & Approvals' },
   { id: 'operations', label: 'Telemetry' },
   { id: 'support', label: 'Support' },
@@ -91,6 +94,8 @@ export function AdminDesk({ user }: { user: AdminSession }) {
   const [readiness, setReadiness] = useState<ReadinessSummary | null>(null)
   const [funnel, setFunnel] = useState<FunnelSummary | null>(null)
   const [funnelDays, setFunnelDays] = useState(30)
+  const [pipeline, setPipeline] = useState<PipelineReport | null>(null)
+  const [pipelineDays, setPipelineDays] = useState(30)
   const [abuse, setAbuse] = useState<AbuseOverview | null>(null)
   const [appeals, setAppeals] = useState<AppealItem[]>([])
   const [telemetry, setTelemetry] = useState<TelemetryState | null>(null)
@@ -153,6 +158,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       appealItemsResult,
       abuseResult,
       funnelResult,
+      pipelineResult,
     ] = await Promise.allSettled([
       api<OverviewMetrics>('/api/admin/metrics/overview'),
       api<{ items: TraderRow[] }>(`/api/admin/traders?q=${encodeURIComponent(query)}&filter=${filter}`),
@@ -177,6 +183,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       user.role === 'ADMIN'
         ? api<FunnelSummary>(`/api/admin/funnel?days=${funnelDays}`)
         : Promise.resolve(null),
+      api<PipelineReport>(`/api/admin/pipeline?days=${pipelineDays}`),
     ])
 
     const failed: string[] = []
@@ -196,13 +203,14 @@ export function AdminDesk({ user }: { user: AdminSession }) {
     apply(appealItemsResult, 'appeals', (value) => setAppeals(value.items))
     apply(abuseResult, 'abuse monitor', setAbuse)
     apply(funnelResult, 'funnel', setFunnel)
+    apply(pipelineResult, 'pipeline', setPipeline)
 
     setError(
       failed.length === 0
         ? null
         : `Some panels could not refresh: ${failed.join(', ')}. The rest of the desk is still available.`,
     )
-  }, [filter, query, user.role, funnelDays])
+  }, [filter, query, user.role, funnelDays, pipelineDays])
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -576,6 +584,9 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       {section === 'messages' ? <StaffMessages /> : null}
       {section === 'support' ? <SupportDesk role={user.role} userId={user.sub} /> : null}
       {section === 'activity' ? <ActivityLog role={user.role} /> : null}
+      {section === 'pipeline' ? (
+        <PipelinePanel report={pipeline} days={pipelineDays} onDaysChange={setPipelineDays} onRefresh={() => void load()} />
+      ) : null}
       {section === 'offers' ? <OffersManagement /> : null}
       {section === 'homepage' ? <HomepageAchievementsPanel /> : null}
       {section === 'promo-codes' ? <PromoCodesManagement /> : null}

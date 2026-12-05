@@ -135,6 +135,27 @@ export async function POST(req: Request) {
     }
     const { prisma } = await import('@/lib/prisma')
 
+    // Guest checkout is for new customers only. Without this, anyone could type a
+    // stranger's email and attach a paid challenge — or overwrite their profile
+    // name — without ever proving access to that mailbox. Existing traders buy
+    // from the dashboard, where the session proves the account is theirs.
+    if (!traderSession) {
+      const existing = await prisma.user.findFirst({
+        where: { email: { equals: traderEmail, mode: 'insensitive' } },
+        select: { id: true },
+      })
+      if (existing) {
+        return NextResponse.json(
+          {
+            error:
+              'This email already has a PFT account. Sign in and buy the challenge from your dashboard — purchases for an existing account cannot be made from the public site.',
+            code: 'ACCOUNT_EXISTS',
+          },
+          { status: 409 },
+        )
+      }
+    }
+
     const evaluationLabel = evaluationType === 'one-step' ? '1-Step' : '2-Step'
 
     // Resume an existing pending order for the same plan instead of creating a
