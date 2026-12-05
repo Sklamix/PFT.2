@@ -19,25 +19,64 @@ const findTrader = (trader: string) =>
 export async function GET(request: Request) {
   const { error } = await requireAdmin()
   if (error) return error
-  const trader = new URL(request.url).searchParams.get('trader')?.trim() ?? ''
-  if (!trader) return NextResponse.json({ error: 'trader is required.' }, { status: 400 })
-  const user = await findTrader(trader)
-  if (!user) return NextResponse.json({ error: 'Trader not found.' }, { status: 404 })
 
+  const params = new URL(request.url).searchParams
+  const trader = params.get('trader')?.trim() ?? ''
+  const status = params.get('status')
+  let where: { userId?: string; status?: string } = {}
+  if (trader.length > 0) {
+    const user = await findTrader(trader)
+    if (!user) return NextResponse.json({ error: 'Trader not found.' }, { status: 404 })
+    where = { userId: user.id }
+  } else if (status === 'VERIFIED' || status === 'REVOKED') {
+    where = { status }
+  }
+
+  // Without `trader` this is the homepage feed: bounded, newest first, so the
+  // desk can show exactly what the marketing section draws from.
+  const take = trader.length > 0 ? 100 : Math.min(100, Math.max(1, Number(params.get('limit')) || 50))
   const certificates = await prisma.certificate.findMany({
-    where: { userId: user.id },
+    where,
     orderBy: { issuedAt: 'desc' },
-    select: { publicId: true, type: true, status: true, issuedAt: true, eventKey: true },
+    take,
+    select: {
+      publicId: true,
+      type: true,
+      status: true,
+      issuedAt: true,
+      eventKey: true,
+      displayNameMode: true,
+      revokeReason: true,
+      user: { select: { name: true, legalName: true, certificateNameConsentAt: true } },
+      account: { select: { planSize: true, challengeType: true } },
+    },
   })
+
   return NextResponse.json({
-    certificates: certificates.map((cert) => ({
-      publicId: cert.publicId,
-      type: cert.type,
-      status: cert.status,
-      issuedAt: cert.issuedAt.toISOString(),
-      manual: isManualCertificate(cert.eventKey),
-      renderUrl: `/api/certificates/${cert.publicId}/render`,
-    })),
+    certificates: certificates.map((cert) => {
+      const kycName =
+        cert.displayNameMode === 'KYC' && cert.user.legalName && cert.user.certificateNameConsentAt
+          ? cert.user.legalName
+          : null
+      const challenge =
+        cert.account?.challengeType === 'ONE_STEP'
+          ? '1-Step'
+          : cert.account?.challengeType === 'TWO_STEP'
+            ? '2-Step'
+            : null
+      return {
+        publicId: cert.publicId,
+        type: cert.type,
+        status: cert.status,
+        issuedAt: cert.issuedAt.toISOString(),
+        manual: isManualCertificate(cert.eventKey),
+        displayName: kycName ?? cert.user.name,
+        accountLabel: cert.account ? `${cert.account.planSize.toString()}${challenge ? ` · ${challenge}` : ''}` : null,
+        revokeReason: cert.revokeReason,
+        renderUrl: `/api/certificates/${cert.publicId}/render`,
+        verifyUrl: `/verify/${cert.publicId}`,
+      }
+    }),
   })
 }
 

@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { OffersManagement } from './offers-management'
 import { PromoCodesManagement } from './promo-codes-management'
 import { CertificatesPanel } from './certificates-panel'
+import { HomepageAchievementsPanel } from './homepage-achievements-panel'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type {
   AccountStatus,
@@ -61,6 +62,7 @@ const SECTIONS = [
   { id: 'messages', label: 'Messages' },
   { id: 'activity', label: 'Activity log' },
   { id: 'offers', label: 'Offers' },
+  { id: 'homepage', label: 'Homepage' },
   { id: 'promo-codes', label: 'Promo codes' },
   { id: 'certificates', label: 'Certificates' },
   { id: 'diagnostics', label: 'Diagnostics' },
@@ -555,6 +557,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
       {section === 'support' ? <SupportDesk role={user.role} userId={user.sub} /> : null}
       {section === 'activity' ? <ActivityLog role={user.role} /> : null}
       {section === 'offers' ? <OffersManagement /> : null}
+      {section === 'homepage' ? <HomepageAchievementsPanel /> : null}
       {section === 'promo-codes' ? <PromoCodesManagement /> : null}
       {section === 'certificates' ? <CertificatesPanel /> : null}
       {section === 'diagnostics' && user.role === 'ADMIN' ? <DiagnosticsPanel /> : null}
