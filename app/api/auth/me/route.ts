@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireTrader } from '@/lib/trader/auth'
+import { renewTraderCookie, requireTrader } from '@/lib/trader/auth'
 import { listTraderAccounts } from '@/lib/trader/accounts'
 import { prisma } from '@/lib/prisma'
 
@@ -14,12 +14,14 @@ export async function GET() {
       where: { id: session.sub },
       select: { lastActiveAccountId: true, timeZone: true },
     })
-    return NextResponse.json({
+    const response = NextResponse.json({
       trader: session,
       accounts: await listTraderAccounts(session.sub),
       lastActiveAccountId: user?.lastActiveAccountId ?? null,
       timeZone: user?.timeZone ?? null,
     })
+    // Every terminal/tab load extends the session, so it lasts until logout.
+    return renewTraderCookie(response, session)
   } catch (error) {
     console.error('Trader session lookup failed', error)
     return NextResponse.json({ error: 'Unable to load your accounts' }, { status: 500 })

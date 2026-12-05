@@ -6,9 +6,9 @@ import { clientIp } from '@/lib/security/client-ip'
 export const dynamic = 'force-dynamic'
 
 /**
- * Signs the trader out of every device. The architecture keeps a single active
- * session per account, so revoking it means clearing the active slot and
- * bumping tokenVersion so any previously signed cookie is rejected server-side.
+ * Signs the trader out of every device. Tokens remain valid on their own until
+ * cleared locally, so revocation is done by bumping tokenVersion: every signed
+ * cookie then fails server-side validation.
  */
 export async function POST(request: Request) {
   const { session, error } = await requireTrader()

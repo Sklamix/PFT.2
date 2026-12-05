@@ -7,7 +7,13 @@ import { recordSessionRisk } from '@/lib/security/session-risk'
 import { TRADER_COOKIE } from '@/lib/trader/constants'
 
 export { TRADER_COOKIE }
-const SESSION_TTL_SEC = 60 * 60 * 24 * 7
+/**
+ * Session lifetime. Traders stay signed in until they explicitly sign out;
+ * `/api/auth/me` re-issues the cookie on every visit, so an active trader never
+ * reaches the expiry. The long expiry only covers a trader who disappears for
+ * an entire year.
+ */
+export const SESSION_TTL_SEC = 60 * 60 * 24 * 365
 export const MIN_PASSWORD_LENGTH = 8
 
 export interface TraderSession {
@@ -62,7 +68,7 @@ export function verifyTraderSession(token: string | undefined | null): TraderSes
   }
 }
 
-/** Issues a new single active session, invalidating any other trader cookie. */
+/** Issues a new trader session. Other devices keep their own signed cookie. */
 export async function issueTraderSession(session: TraderSession, request: Request): Promise<TraderSession> {
   const sessionId = randomBytes(24).toString('base64url')
   if (process.env.DATABASE_URL) {
@@ -78,7 +84,7 @@ export async function issueTraderSession(session: TraderSession, request: Reques
   return { ...session, sessionId }
 }
 
-/** Revokes the current single active session, if the caller still owns it. */
+/** Clears the active-session marker, if the caller still owns it. */
 export async function endTraderSession(): Promise<void> {
   if (!process.env.DATABASE_URL) return
   try {
@@ -108,9 +114,11 @@ export async function getTraderSession(): Promise<TraderSession | null> {
     })
     if (!user || user.role !== 'TRADER' || user.tokenVersion !== session.tokenVersion) return null
     if (user.archivedAt != null) return null
-    // Require the exact active session. A missing id (legacy cookie) or a cleared slot
-    // (logout) must not keep a previously signed cookie alive.
-    if (!session.sessionId || user.activeSessionId !== session.sessionId) return null
+    // A signed cookie is valid until it is cleared on that device (logout) or
+    // tokenVersion is bumped ("sign out everywhere", password change).
+    // Do NOT pin it to `activeSessionId`: signing in on another device must not
+    // silently sign this one out. A legacy cookie without an id stays invalid.
+    if (!session.sessionId) return null
     return session
   } catch (error) {
     console.error('[pft auth] Trader session validation failed', error)
@@ -135,6 +143,15 @@ export function applyTraderCookie(response: NextResponse, session: TraderSession
     maxAge: SESSION_TTL_SEC,
   })
   return response
+}
+
+/**
+ * Sliding renewal. `/api/auth/me` is called on every terminal load and tab
+ * change, so an active trader's cookie and token are continuously pushed
+ * forward instead of expiring during a long-lived session.
+ */
+export function renewTraderCookie(response: NextResponse, session: TraderSession) {
+  return applyTraderCookie(response, session)
 }
 
 export function clearTraderCookie(response: NextResponse) {
