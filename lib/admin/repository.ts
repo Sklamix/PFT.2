@@ -329,7 +329,13 @@ export async function applyAccountOverrideInTransaction(
 
   const current = await tx.tradingAccount.findUniqueOrThrow({
     where: { id },
-    select: { initialBalance: true, currentBalance: true, status: true, phase: true },
+    select: {
+      initialBalance: true,
+      currentBalance: true,
+      status: true,
+      phase: true,
+      user: { select: { kycStatus: true } },
+    },
   })
 
   const fxGate = unresolvedFxGate(
@@ -368,6 +374,17 @@ export async function applyAccountOverrideInTransaction(
       },
     })
     return { alreadyApplied: true }
+  }
+
+  // Rulebook §21: KYC comes after the pass and before funded credentials. Funding an
+  // unverified trader is the one admin action a later check cannot repair — the account
+  // is already trading simulated capital under a real name. Sits after the no-op return
+  // above so a repeated override on an already-funded account stays idempotent.
+  if (status === 'FUNDED' && current.user.kycStatus !== 'APPROVED') {
+    throw new AccountOverrideError(
+      'KYC is not approved for this trader. Approve KYC before funding the account.',
+      'kyc_not_approved',
+    )
   }
 
   const data: Prisma.TradingAccountUncheckedUpdateInput = {

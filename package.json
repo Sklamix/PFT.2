@@ -37,7 +37,7 @@
     "support:backfill-brief": "tsx scripts/support-brief-backfill.ts",
     "test:ai-support": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/ai-support.test.ts scripts/ai-support-route.test.ts scripts/ai-support-kyc-handoff.test.ts scripts/ai-support-escalation.test.ts scripts/ai-support-agent-tools.test.ts scripts/ai-concurrent-idempotency.test.ts scripts/ai-provider-fallback.test.ts scripts/ai-reliability-hardening.test.ts scripts/ai-agent-reply.test.ts",
     "test:diagnostics": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/diagnostics.test.ts scripts/ai-support-diagnostics.test.ts",
-    "test:kyc": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/kyc-didit.test.ts scripts/kyc-route.test.ts",
+    "test:kyc": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/kyc-didit.test.ts scripts/kyc-route.test.ts scripts/funding-kyc-gate.test.ts",
     "test:instruments": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/instruments.test.ts scripts/instrument-seed-policy.test.ts",
     "test:entry-price": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/entry-price.test.ts",
     "test:promo-codes": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/promo-codes.test.ts scripts/promo-messages.test.ts",

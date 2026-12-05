@@ -190,7 +190,9 @@ export async function approveAccountOverride(
           ? 'open_positions'
           : error.code === 'fx_unresolved'
             ? 'fx_unresolved'
-            : 'not_found',
+            : error.code === 'kyc_not_approved'
+              ? 'not_eligible'
+              : 'not_found',
       )
     }
     throw error

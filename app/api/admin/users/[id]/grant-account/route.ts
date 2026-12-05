@@ -47,8 +47,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return jsonError('A short reason (min 4 characters) is required for the audit trail.', 400)
     }
 
-    const trader = await prisma.user.findUnique({ where: { id }, select: { id: true, email: true } })
+    const trader = await prisma.user.findUnique({ where: { id }, select: { id: true, email: true, kycStatus: true } })
     if (!trader) return jsonError('Trader not found.', 404)
+
+    // Rulebook §21: KYC comes after the pass and before funded credentials. A granted
+    // funded account is funded credentials — it must not skip verification just because
+    // an admin created it instead of the automatic passing flow.
+    if (grantAs === 'funded' && trader.kycStatus !== 'APPROVED') {
+      return jsonError('KYC must be approved before an account can be granted as funded.', 409)
+    }
 
     const plan: ChallengePlan = {
       planSize,
