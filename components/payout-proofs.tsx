@@ -126,7 +126,11 @@ function CertificateCard({
         <div>
           <p className="text-sm font-semibold text-white">{certificate.label}</p>
           <p className="mt-1 text-sm text-slate-300">{certificate.displayName}</p>
-          {certificate.accountLabel ? (
+          {certificate.amountLabel ? (
+            // Payout cards answer "how much was actually paid" first; the amount
+            // comes from the Payout row, or from the manual issue record.
+            <p className="mt-1 font-mono text-xs font-semibold tabular-nums text-highlight">{certificate.amountLabel}</p>
+          ) : certificate.accountLabel ? (
             <p className="mt-1 font-mono text-xs text-muted-foreground">{certificate.accountLabel}</p>
           ) : null}
         </div>

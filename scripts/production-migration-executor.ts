@@ -673,6 +673,10 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     postconditions: [columnExists('Certificate', 'payoutId')],
   },
   {
+    file: 'certificate-amount.sql',
+    postconditions: [columnExists('Certificate', 'amount')],
+  },
+  {
     file: 'checkout-preferences.sql',
     postconditions: [
       columnExists('User', 'preferFrozenBackup'),

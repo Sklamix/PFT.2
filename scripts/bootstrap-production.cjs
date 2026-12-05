@@ -93,6 +93,7 @@ const ALLOWED_SQL_FILES = [
   'promo-codes-backup.sql',
   'terminal-password-cipher.sql',
   'certificate-payout-link.sql',
+  'certificate-amount.sql',
   'checkout-preferences.sql',
   'checkout-currency-preference.sql',
   'admin-totp.sql',

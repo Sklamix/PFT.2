@@ -1358,6 +1358,9 @@ model Certificate {
   displayNameMode String    @default("PROFILE")
   /// Payout certificates only: whether to show the confirmed amount publicly.
   showAmount      Boolean   @default(true)
+  /// Manual PAYOUT certificates only: the confirmed amount, used when no Payout
+  /// row is linked. Linked certificates read `payout.amount` / `paidAmount`.
+  amount          Decimal?  @db.Decimal(14, 2)
   issuedAt        DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

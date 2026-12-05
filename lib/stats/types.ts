@@ -38,6 +38,8 @@ export type PublicCertificate = {
   label: string
   displayName: string
   accountLabel: string | null
+  /** PAYOUT certificates only, and only while the trader allows the amount. */
+  amountLabel: string | null
   achievedAt: string
 }
 

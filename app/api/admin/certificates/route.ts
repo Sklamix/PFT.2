@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
 import { newPublicId } from '@/lib/certificates/issue'
 import { isManualCertificate, manualDisplayMode, manualEventKey } from '@/lib/certificates/admin-issue'
+import { certificateAmountValue } from '@/lib/certificates/service'
 import { isCertificateType } from '@/lib/certificates/types'
 
 export const dynamic = 'force-dynamic'
@@ -47,8 +49,11 @@ export async function GET(request: Request) {
       eventKey: true,
       displayNameMode: true,
       revokeReason: true,
+      showAmount: true,
+      amount: true,
       user: { select: { name: true, legalName: true, certificateNameConsentAt: true } },
       account: { select: { planSize: true, challengeType: true } },
+      payout: { select: { amount: true, paidAmount: true } },
     },
   })
 
@@ -72,6 +77,10 @@ export async function GET(request: Request) {
         manual: isManualCertificate(cert.eventKey),
         displayName: kycName ?? cert.user.name,
         accountLabel: cert.account ? `${cert.account.planSize.toString()}${challenge ? ` · ${challenge}` : ''}` : null,
+        amountLabel:
+          cert.type === 'PAYOUT' && cert.showAmount
+            ? certificateAmountValue({ amount: cert.amount, payout: cert.payout })
+            : null,
         revokeReason: cert.revokeReason,
         renderUrl: `/api/certificates/${cert.publicId}/render`,
         verifyUrl: `/verify/${cert.publicId}`,
@@ -97,8 +106,14 @@ export async function POST(request: Request) {
   const trader = typeof body.trader === 'string' ? body.trader.trim() : ''
   if (!trader) return NextResponse.json({ error: 'trader is required.' }, { status: 400 })
   if (!isCertificateType(body.type)) return NextResponse.json({ error: 'Unsupported certificate type.' }, { status: 400 })
-  if (body.amount !== undefined && (typeof body.amount !== 'number' || !Number.isFinite(body.amount))) {
-    return NextResponse.json({ error: 'amount must be a number.' }, { status: 400 })
+  if (
+    body.amount !== undefined &&
+    (typeof body.amount !== 'number' ||
+      !Number.isFinite(body.amount) ||
+      body.amount <= 0 ||
+      body.amount > 10_000_000)
+  ) {
+    return NextResponse.json({ error: 'amount must be a positive number below 10,000,000.' }, { status: 400 })
   }
 
   const user = await findTrader(trader)
@@ -112,6 +127,12 @@ export async function POST(request: Request) {
       type: body.type,
       eventKey,
       accountId: typeof body.accountId === 'string' && body.accountId.trim() ? body.accountId.trim() : null,
+      // The confirmed amount only exists for PAYOUT certificates; storing it on
+      // any other type would be a number nothing ever renders.
+      amount:
+        body.type === 'PAYOUT' && typeof body.amount === 'number'
+          ? new Prisma.Decimal(body.amount.toFixed(2))
+          : null,
       issuedAt: new Date(),
       displayNameMode: manualDisplayMode(user),
     },

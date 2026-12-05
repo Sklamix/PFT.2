@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { formatCurrency } from '@/lib/challenges'
 import { TYPE_LABELS } from '@/lib/certificates/types'
+import { certificateAmountValue } from '@/lib/certificates/service'
 import { prisma } from '@/lib/prisma'
 import { DEFAULT_PLATFORM_STATS } from './defaults'
 import type {
@@ -116,7 +117,10 @@ async function listPublicCertificates(): Promise<PublicCertificate[]> {
       type: true,
       issuedAt: true,
       displayNameMode: true,
+      showAmount: true,
+      amount: true,
       account: { select: { planSize: true, challengeType: true } },
+      payout: { select: { amount: true, paidAmount: true } },
       user: { select: { name: true, legalName: true, certificateNameConsentAt: true } },
     },
   })
@@ -140,6 +144,11 @@ async function listPublicCertificates(): Promise<PublicCertificate[]> {
       accountLabel: row.account
         ? `${formatCurrency(row.account.planSize)}${challenge ? ` · ${challenge}` : ''}`
         : null,
+      // A payout card without its amount is the one thing visitors check first.
+      amountLabel:
+        row.type === 'PAYOUT' && row.showAmount
+          ? certificateAmountValue({ amount: row.amount, payout: row.payout })
+          : null,
       achievedAt: row.issuedAt.toISOString(),
     }
   })

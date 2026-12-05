@@ -15,6 +15,8 @@ type CertificateWithRelations = {
   symbol: string | null
   displayNameMode: string
   showAmount: boolean
+  /** Manual PAYOUT certificates only; linked certificates use the Payout row. */
+  amount: Decimal | null
   issuedAt: Date
   revokedAt: Date | null
   revokeReason: string | null
@@ -41,6 +43,25 @@ export function accountLabel(account: { planSize: number; challengeType: string 
 export function payoutAmountValue(payout: { amount: Decimal; paidAmount: Decimal | null } | null): string | null {
   if (!payout) return null
   const value = Number(payout.paidAmount ?? payout.amount)
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+/**
+ * The amount shown on a PAYOUT certificate.
+ *
+ * A linked Payout row always wins: it is the authoritative financial record.
+ * Manual certificates have no payout, so the amount captured at issuance is
+ * used instead. `null` means "do not print a number" — never `$0.00`.
+ */
+export function certificateAmountValue(cert: {
+  amount: Decimal | null
+  payout: { amount: Decimal; paidAmount: Decimal | null } | null
+}): string | null {
+  const fromPayout = payoutAmountValue(cert.payout)
+  if (fromPayout) return fromPayout
+  if (cert.amount == null) return null
+  const value = Number(cert.amount)
+  if (!Number.isFinite(value) || value <= 0) return null
   return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
@@ -107,6 +128,7 @@ const OWNER_SELECT = {
   symbol: true,
   displayNameMode: true,
   showAmount: true,
+  amount: true,
   issuedAt: true,
   revokedAt: true,
   revokeReason: true,
@@ -155,7 +177,7 @@ async function serializeOwner(
     showAmount,
     displayName: resolveDisplayName(withUser),
     accountLabel: accountLabel(cert.account),
-    amountLabel: showAmount ? payoutAmountValue(payout) : null,
+    amountLabel: showAmount ? certificateAmountValue({ amount: cert.amount, payout }) : null,
     issuedAt: achievedAt.toISOString(),
     achievedAt: achievedAt.toISOString(),
   }
@@ -183,7 +205,7 @@ export async function getPublicCertificate(publicId: string) {
     symbol: cert.symbol,
     displayName: resolveDisplayName(cert),
     accountLabel: accountLabel(cert.account),
-    amountLabel: showAmount ? payoutAmountValue(payout) : null,
+    amountLabel: showAmount ? certificateAmountValue({ amount: cert.amount, payout }) : null,
     issuedAt: achievedAt.toISOString(),
     achievedAt: achievedAt.toISOString(),
     revokeReason: cert.revokeReason,

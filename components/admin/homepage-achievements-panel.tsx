@@ -13,6 +13,7 @@ type Row = {
   manual: boolean
   displayName: string
   accountLabel: string | null
+  amountLabel: string | null
   revokeReason: string | null
   renderUrl: string
   verifyUrl: string
@@ -118,6 +119,35 @@ export function HomepageAchievementsPanel() {
     }
   }
 
+  async function editAmount(row: Row) {
+    const current = row.amountLabel ? row.amountLabel.replace(/[^0-9.]/g, '') : ''
+    const input = window.prompt(`Amount paid on ${row.publicId} in USD. Leave empty to clear it.`, current)
+    if (input === null) return
+    const trimmed = input.trim()
+    const value = trimmed === '' ? null : Number(trimmed)
+    if (value !== null && (!Number.isFinite(value) || value <= 0)) {
+      setError('Enter a positive number, or leave the field empty to clear the amount.')
+      return
+    }
+    setBusy(row.publicId)
+    try {
+      const response = await fetch(`/api/admin/certificates/${encodeURIComponent(row.publicId)}/amount`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: value }),
+      })
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string }
+        throw new Error(data.error ?? 'Unable to update the amount.')
+      }
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to update the amount.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const verified = rows.filter((row) => row.status === 'VERIFIED')
   const onHomepage = new Set(verified.slice(0, HOMEPAGE_LIMIT).map((row) => row.publicId))
 
@@ -179,6 +209,7 @@ export function HomepageAchievementsPanel() {
               <th className="px-3 py-2">Trader</th>
               <th className="px-3 py-2">Type</th>
               <th className="px-3 py-2">Account</th>
+              <th className="px-3 py-2">Amount</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Issued</th>
               <th className="px-3 py-2">Links</th>
@@ -187,7 +218,7 @@ export function HomepageAchievementsPanel() {
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">No certificates yet.</td></tr>
+              <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">No certificates yet.</td></tr>
             ) : (
               rows.map((row) => (
                 <tr key={row.publicId} className="border-b border-border/60 last:border-0">
@@ -197,6 +228,9 @@ export function HomepageAchievementsPanel() {
                   </td>
                   <td className="px-3 py-2 font-mono text-[11px]">{row.type}</td>
                   <td className="px-3 py-2">{row.accountLabel ?? '—'}</td>
+                  <td className="px-3 py-2 font-mono tabular-nums">
+                    {row.amountLabel ?? (row.type === 'PAYOUT' ? <span className="text-amber-500">not set</span> : '—')}
+                  </td>
                   <td className="px-3 py-2">
                     <span className={row.status === 'VERIFIED' ? 'text-highlight' : 'text-muted-foreground'}>
                       {row.status}
@@ -218,9 +252,16 @@ export function HomepageAchievementsPanel() {
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <Button size="sm" variant={row.status === 'VERIFIED' ? 'destructive' : 'outline'} disabled={busy === row.publicId} onClick={() => void changeStatus(row, row.status === 'VERIFIED' ? 'revoke' : 'restore')}>
-                      {busy === row.publicId ? 'Working…' : row.status === 'VERIFIED' ? 'Remove' : 'Restore'}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      {row.type === 'PAYOUT' ? (
+                        <Button size="sm" variant="ghost" disabled={busy === row.publicId} onClick={() => void editAmount(row)}>
+                          Amount
+                        </Button>
+                      ) : null}
+                      <Button size="sm" variant={row.status === 'VERIFIED' ? 'destructive' : 'outline'} disabled={busy === row.publicId} onClick={() => void changeStatus(row, row.status === 'VERIFIED' ? 'revoke' : 'restore')}>
+                        {busy === row.publicId ? 'Working…' : row.status === 'VERIFIED' ? 'Remove' : 'Restore'}
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))

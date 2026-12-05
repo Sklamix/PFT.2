@@ -57,3 +57,27 @@ test('the desk exposes the panel as its own section', () => {
 test('the verify page marks revoked certificates rather than 404-ing them', () => {
   assert.match(read('app/verify/[publicId]/page.tsx'), /cert\.status === 'REVOKED'/)
 })
+
+test('a payout card can show the amount it paid', () => {
+  // Storage: an additive, nullable column registered like every other migration.
+  assert.match(read('prisma/schema.prisma'), /amount\s+Decimal\?\s+@db\.Decimal\(14, 2\)/)
+  assert.match(read('prisma/sql/certificate-amount.sql'), /ADD COLUMN IF NOT EXISTS "amount" DECIMAL\(14, 2\)/)
+  assert.match(read('scripts/production-migration-executor.ts'), /file: 'certificate-amount\.sql'/)
+  assert.match(read('scripts/bootstrap-production.cjs'), /'certificate-amount\.sql'/)
+
+  // Projection: the public feed carries the label, the card renders it first.
+  assert.match(read('lib/stats/public-stats.ts'), /amountLabel:/)
+  assert.match(read('lib/stats/types.ts'), /amountLabel: string \| null/)
+  assert.match(read('components/payout-proofs.tsx'), /certificate\.amountLabel/)
+
+  // Capture: manual issuance stores it, and only for PAYOUT.
+  const admin = read('app/api/admin/certificates/route.ts')
+  assert.match(admin, /body\.type === 'PAYOUT' && typeof body\.amount === 'number'/)
+  assert.match(admin, /new Prisma\.Decimal\(body\.amount\.toFixed\(2\)\)/)
+
+  // Correction path for cards issued before the column existed.
+  const patch = read('app/api/admin/certificates/[publicId]/amount/route.ts')
+  assert.match(patch, /session\.role !== 'ADMIN'/)
+  assert.match(patch, /cert\.type !== 'PAYOUT'/)
+  assert.match(patch, /CERTIFICATE_AMOUNT_UPDATED/)
+})

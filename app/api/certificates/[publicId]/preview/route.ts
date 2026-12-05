@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { accountLabel, formatIssueDate, payoutAmountValue, resolveAchievementDate } from '@/lib/certificates/service'
+import { accountLabel, certificateAmountValue, formatIssueDate, resolveAchievementDate } from '@/lib/certificates/service'
 import { isApprovedSymbol, isNameMode, isTheme } from '@/lib/certificates/types'
 import { renderCertificateSvg } from '@/lib/certificates/render'
 import { requireTrader } from '@/lib/trader/auth'
@@ -44,7 +44,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
     type: cert.type as Parameters<typeof renderCertificateSvg>[0]['type'],
     displayName: resolved,
     accountLabel: accountLabel(cert.account),
-    amountLabel: cert.type === 'PAYOUT' && showAmount ? payoutAmountValue(cert.payout) : null,
+    amountLabel: cert.type === 'PAYOUT' && showAmount ? certificateAmountValue(cert) : null,
     achievedAt: formatIssueDate(achievedAt),
     status: cert.status === 'VERIFIED' ? 'VERIFIED' : 'REVOKED',
   })

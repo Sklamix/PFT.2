@@ -61,6 +61,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['terminal-credentials.sql', 'CREATE TABLE IF NOT EXISTS "TerminalCredential"'],
   ['terminal-password-cipher.sql', 'ADD COLUMN IF NOT EXISTS "passwordCipher"'],
   ['certificate-payout-link.sql', 'UPDATE "Certificate" c'],
+  ['certificate-amount.sql', 'ADD COLUMN IF NOT EXISTS "amount"'],
   ['checkout-preferences.sql', 'ADD COLUMN IF NOT EXISTS "preferFrozenBackup"'],
   ['checkout-currency-preference.sql', 'ADD COLUMN IF NOT EXISTS "preferredPayCurrency"'],
   ['admin-totp.sql', 'ADD COLUMN IF NOT EXISTS "totpSecretCipher"'],
@@ -111,6 +112,9 @@ function conditionOwner(sql: string): string | null {
   // reports the column as already present before the backfill has run.
   if (sql.includes("table_name='Certificate'") && sql.includes("column_name='payoutId'"))
     return 'certificate-payout-link.sql'
+  // Same table, different column: the payoutId rule above must not swallow it.
+  if (sql.includes("table_name='Certificate'") && sql.includes("column_name='amount'"))
+    return 'certificate-amount.sql'
   if (sql.includes('preferFrozenBackup')) return 'checkout-preferences.sql'
   if (sql.includes('preferredPayCurrency')) return 'checkout-currency-preference.sql'
   if (sql.includes('totpSecretCipher') || sql.includes('totpRecoveryCodeHashes')) return 'admin-totp.sql'
@@ -318,6 +322,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'terminal-credentials.sql',
       'terminal-password-cipher.sql',
       'certificate-payout-link.sql',
+      'certificate-amount.sql',
       'checkout-preferences.sql',
       'checkout-currency-preference.sql',
       'admin-totp.sql',

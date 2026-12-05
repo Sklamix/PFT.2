@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { Prisma } from '@prisma/client'
 import { renderCertificateSvg, type CertificateRenderInput } from '../lib/certificates/render'
-import { payoutAmountValue, resolveAchievementDate } from '../lib/certificates/service'
+import { certificateAmountValue, payoutAmountValue, resolveAchievementDate } from '../lib/certificates/service'
 import { TYPE_BODY, TYPE_TITLES } from '../lib/certificates/types'
 import { isManualCertificate, manualDisplayMode, manualEventKey } from '../lib/certificates/admin-issue'
 
@@ -81,6 +81,22 @@ test('SVG embeds the Inter font and the signed image', async () => {
 test('payout amount uses the paid amount when present', () => {
   assert.equal(payoutAmountValue({ amount: new Prisma.Decimal(12480), paidAmount: null }), '$12,480.00')
   assert.equal(payoutAmountValue({ amount: new Prisma.Decimal(100), paidAmount: new Prisma.Decimal(250.5) }), '$250.50')
+})
+
+test('a payout certificate falls back to the amount captured at issuance', () => {
+  // Linked payout wins — it is the financial record.
+  assert.equal(
+    certificateAmountValue({
+      amount: new Prisma.Decimal(999),
+      payout: { amount: new Prisma.Decimal(100), paidAmount: null },
+    }),
+    '$100.00',
+  )
+  // Manual certificate: no payout row, so the stored amount is used.
+  assert.equal(certificateAmountValue({ amount: new Prisma.Decimal(3000), payout: null }), '$3,000.00')
+  // Nothing known — never print $0.00.
+  assert.equal(certificateAmountValue({ amount: null, payout: null }), null)
+  assert.equal(certificateAmountValue({ amount: new Prisma.Decimal(0), payout: null }), null)
 })
 
 test('manual issuance produces unique keys and safe display modes', () => {
