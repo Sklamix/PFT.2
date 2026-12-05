@@ -67,6 +67,13 @@ function surfaceNotFound() {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
+  // Once OPS_HOST is configured, admin and staff paths exist only there. Until
+  // then the gate is inert (rollout mode) so the desk keeps working.
+  const onOpsHost = isOpsHost({
+    host: request.headers.get('host'),
+    configuredOpsHost: process.env.OPS_HOST,
+    nodeEnv: process.env.NODE_ENV,
+  })
 
   // The support desk (/staff) is a staff surface too: it must sit behind the
   // same outer gate, even though the page also checks the session itself.
@@ -76,17 +83,16 @@ export function proxy(request: NextRequest) {
     pathname.startsWith('/api/admin/') ||
     pathname === '/staff' ||
     pathname.startsWith('/staff/')
-  // Once OPS_HOST is configured, admin and staff paths exist only there. Until
-  // then the gate is inert (rollout mode) so the desk keeps working.
-  if (
-    isAdminSurface &&
-    !isOpsHost({
-      host: request.headers.get('host'),
-      configuredOpsHost: process.env.OPS_HOST,
-      nodeEnv: process.env.NODE_ENV,
-    })
-  ) {
+  if (isAdminSurface && !onOpsHost) {
     return surfaceNotFound()
+  }
+
+  // Both hostnames point at the same deployment. On the operations host the
+  // root is the desk, not a second copy of the public marketing site.
+  if (onOpsHost && process.env.OPS_HOST && pathname === '/') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/admin'
+    return NextResponse.redirect(url)
   }
 
   if (isAdminSurface && !basicAuthSatisfied(request)) {
@@ -115,6 +121,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
     '/admin/:path*',
     '/admin',
     '/api/admin/:path*',

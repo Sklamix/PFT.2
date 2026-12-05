@@ -58,6 +58,14 @@ test('proxy answers 404 before any login redirect', () => {
   assert.match(source, /pathname === '\/staff'/)
 })
 
+test('the operations host root sends the owner to the desk', () => {
+  const source = read('proxy.ts')
+  assert.match(source, /onOpsHost && process\.env\.OPS_HOST && pathname === '\/'/)
+  assert.match(source, /matcher: \[\s*'\/',/, 'the proxy must actually run on /')
+  const body = source.slice(source.indexOf('export function proxy'))
+  assert.ok(body.indexOf("url.pathname = '/admin'") > body.indexOf("pathname === '/'"))
+})
+
 test('readiness surfaces an unconfigured gate instead of failing open silently', () => {
   const source = read('lib/ops/readiness.ts')
   assert.match(source, /id: 'ops-host'/)
