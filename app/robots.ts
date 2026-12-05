@@ -3,9 +3,10 @@ import type { MetadataRoute } from 'next'
 /**
  * Public crawl policy.
  *
- * `/admin` is disallowed here and additionally carries an `X-Robots-Tag:
- * noindex` header (see next.config.mjs), because robots.txt only asks — a
- * crawler that ignores it still gets told not to index the response.
+ * Admin and staff paths are not listed on purpose: they no longer exist on this
+ * host, and they answer 404 rather than a login redirect (see proxy.ts). Listing
+ * them would advertise a surface that is intentionally absent here. The desk
+ * itself still carries `X-Robots-Tag: noindex` on its own host.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -13,7 +14,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin', '/admin/', '/api/', '/staff', '/staff/', '/dashboard', '/dashboard/', '/profile/'],
+        disallow: ['/api/', '/dashboard', '/dashboard/', '/profile/'],
       },
     ],
   }

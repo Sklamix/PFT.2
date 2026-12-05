@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { adminCookieNames } from '@/lib/admin/constants'
+import { isOpsHost } from '@/lib/admin/host-gate'
 import { TRADER_COOKIE } from '@/lib/trader/constants'
 
 /**
@@ -52,6 +53,18 @@ function basicAuthChallenge() {
   })
 }
 
+/**
+ * A 404 answers nothing; a redirect to a login confirms that something is here.
+ * This runs before every other check, including the cookie redirect, so the
+ * public origin behaves like a site with no admin surface at all.
+ */
+function surfaceNotFound() {
+  return new NextResponse('Not Found', {
+    status: 404,
+    headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+  })
+}
+
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
@@ -63,6 +76,19 @@ export function proxy(request: NextRequest) {
     pathname.startsWith('/api/admin/') ||
     pathname === '/staff' ||
     pathname.startsWith('/staff/')
+  // Once OPS_HOST is configured, admin and staff paths exist only there. Until
+  // then the gate is inert (rollout mode) so the desk keeps working.
+  if (
+    isAdminSurface &&
+    !isOpsHost({
+      host: request.headers.get('host'),
+      configuredOpsHost: process.env.OPS_HOST,
+      nodeEnv: process.env.NODE_ENV,
+    })
+  ) {
+    return surfaceNotFound()
+  }
+
   if (isAdminSurface && !basicAuthSatisfied(request)) {
     return basicAuthChallenge()
   }

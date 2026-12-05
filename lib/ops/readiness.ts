@@ -4,6 +4,7 @@ import { pendingLegalDocuments } from '@/lib/legal/status'
 import { evaluatePayoutOwnerReadiness } from '@/lib/admin/payout-owner'
 import { marketStatus } from '@/lib/market/market-hours'
 import { CRON_STALE_MS, pausedScanDetail, scanSeverity } from '@/lib/ops/cron-freshness'
+import { normaliseHost } from '@/lib/admin/host-gate'
 
 /**
  * Release readiness report: every external dependency, secret and schema
@@ -471,8 +472,40 @@ function legalChecks(): ReadinessCheck[] {
   ]
 }
 
+function opsHostChecks(): ReadinessCheck[] {
+  if (process.env.NODE_ENV !== 'production') return []
+  const configured = normaliseHost(process.env.OPS_HOST)
+  if (!configured) {
+    return [
+      {
+        id: 'ops-host',
+        area: 'security',
+        label: 'Operations host gate',
+        severity: 'warning',
+        detail: 'OPS_HOST is not set — the desk is still reachable from the public domain.',
+        hint: 'Add ops.professionalfundedtrader.com to Vercel, set OPS_HOST, then redeploy.',
+      },
+    ]
+  }
+  return [
+    {
+      id: 'ops-host',
+      area: 'security',
+      label: 'Operations host gate',
+      severity: 'ok',
+      detail: `Admin and staff paths are served only on ${configured}`,
+    },
+  ]
+}
+
 export async function collectReadiness(): Promise<ReadinessReport> {
-  const checks = [...staticChecks(), ...(await databaseChecks()), ...(await cronChecks()), ...legalChecks()]
+  const checks = [
+    ...staticChecks(),
+    ...(await databaseChecks()),
+    ...(await cronChecks()),
+    ...legalChecks(),
+    ...opsHostChecks(),
+  ]
   return {
     generatedAt: new Date().toISOString(),
     blockers: checks.filter((check) => check.severity === 'blocker').length,
