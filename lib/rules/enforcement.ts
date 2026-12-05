@@ -77,7 +77,7 @@ export async function enforceBreachMatrix(now = new Date()): Promise<Enforcement
       breachReason: true,
       frozenAt: true,
       updatedAt: true,
-      user: { select: { name: true, email: true } },
+      user: { select: { name: true, email: true, abuseFlaggedAt: true } },
     },
   })
 
@@ -109,7 +109,7 @@ export async function enforceBreachMatrix(now = new Date()): Promise<Enforcement
     // be derived from the state this run just applied: a breach dated now.
     const breachedAt = account.frozenAt ?? now
     const discount = resetDiscount(
-      { status: 'BREACHED', breachReason: reason, frozenAt: breachedAt, updatedAt: now },
+      { status: 'BREACHED', breachReason: reason, frozenAt: breachedAt, updatedAt: now, abuseFlagged: Boolean(account.user.abuseFlaggedAt) },
       now,
     )
 
@@ -265,7 +265,7 @@ export async function recordOvernightHolding(input: {
       breachReason: true,
       frozenAt: true,
       updatedAt: true,
-      user: { select: { name: true, email: true } },
+      user: { select: { name: true, email: true, abuseFlaggedAt: true } },
     },
   })
   if (!account) return null
@@ -289,7 +289,7 @@ export async function recordOvernightHolding(input: {
     // Pre-breach snapshot again: date the discount from the breach this call applied.
     const breachedAt = account.frozenAt ?? new Date()
     const discount = resetDiscount(
-      { status: 'BREACHED', breachReason: input.reason, frozenAt: breachedAt, updatedAt: breachedAt },
+      { status: 'BREACHED', breachReason: input.reason, frozenAt: breachedAt, updatedAt: breachedAt, abuseFlagged: Boolean(account.user.abuseFlaggedAt) },
       breachedAt,
     )
     await sendBreachNotice({

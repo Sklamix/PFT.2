@@ -677,6 +677,14 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     postconditions: [columnExists('Certificate', 'amount')],
   },
   {
+    file: 'user-abuse-flag.sql',
+    postconditions: [
+      columnExists('User', 'abuseFlaggedAt'),
+      columnExists('User', 'abuseReason'),
+      columnExists('User', 'abuseFlaggedById'),
+    ],
+  },
+  {
     file: 'checkout-preferences.sql',
     postconditions: [
       columnExists('User', 'preferFrozenBackup'),

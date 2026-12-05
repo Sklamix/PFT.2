@@ -279,6 +279,25 @@ export function AdminDesk({ user }: { user: AdminSession }) {
     }
   }
 
+  const toggleAbuseFlag = async (row: TraderRow) => {
+    const action = row.abuseFlagged ? 'clear' : 'flag'
+    const reason = window.prompt(
+      action === 'flag'
+        ? `Mark ${row.traderEmail} as fraud? Resets, payouts and new purchases stop until an admin clears it. Reason (min 10 characters):`
+        : `Clear the fraud status on ${row.traderEmail}? Reason (min 10 characters):`,
+    )
+    if (!reason?.trim()) return
+    try {
+      await api(`/api/admin/users/${row.userId}/abuse-flag`, {
+        method: 'POST',
+        body: JSON.stringify({ action, reason: reason.trim() }),
+      })
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update the fraud status')
+    }
+  }
+
   const voidTrade = async (trade: TradeRow) => {
     const reason = window.prompt(`Void ${trade.symbol} trade? Reason:`)
     if (!reason?.trim()) return
@@ -513,6 +532,7 @@ export function AdminDesk({ user }: { user: AdminSession }) {
             setOverrideOpen(true)
           }}
           onRiskFlag={(row) => void toggleRiskFlag(row)}
+          onAbuseFlag={(row) => void toggleAbuseFlag(row)}
           onGrantAccount={(row) => {
             setSelected(row)
             setGrantReason(`Granted to ${row.traderEmail}`)

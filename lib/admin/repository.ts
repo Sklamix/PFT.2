@@ -140,6 +140,8 @@ function mapTrader(account: AccountWithRelations, sessionAlerts = 0): TraderRow 
     breachReason: account.breachReason,
     riskFlagged: Boolean(account.user.riskFlaggedAt),
     riskFlagReason: account.user.riskFlagReason,
+    abuseFlagged: Boolean(account.user.abuseFlaggedAt),
+    abuseReason: account.user.abuseReason,
     declaredVpsCountry: account.user.declaredVpsCountry,
     sessionAlerts,
   }

@@ -13,6 +13,7 @@ export type PayoutEligibilityCode =
   | 'NEWS_REVIEW_HOLD'
   | 'PAYOUT_REVIEW_HOLD'
   | 'RISK_REVIEW_HOLD'
+  | 'ABUSE_HOLD'
   | 'NOT_ENOUGH_PROFITABLE_DAYS'
   | 'NO_PROFIT'
   | 'CONSISTENCY_FAILED'
@@ -75,7 +76,7 @@ export async function checkPayoutEligibility(
       id: true,
       initialBalance: true,
       currentBalance: true,
-      user: { select: { kycStatus: true, riskFlaggedAt: true } },
+      user: { select: { kycStatus: true, riskFlaggedAt: true, abuseFlaggedAt: true } },
     },
   })
 
@@ -84,6 +85,13 @@ export async function checkPayoutEligibility(
   }
   if (account.user.kycStatus !== 'APPROVED') {
     return { ok: false, code: 'KYC_REQUIRED', message: 'KYC must be approved before requesting a payout.' }
+  }
+  if (account.user.abuseFlaggedAt) {
+    return {
+      ok: false,
+      code: 'ABUSE_HOLD',
+      message: 'Payouts are not available on this account while an abuse review is open.',
+    }
   }
   if (account.user.riskFlaggedAt) {
     return {

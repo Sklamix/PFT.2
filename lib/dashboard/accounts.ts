@@ -93,6 +93,13 @@ function statusLabel(status: string): string {
 }
 
 export async function getTraderAccounts(userId: string): Promise<AccountsData> {
+  // A manual fraud finding disables resets for every account the trader holds.
+  const trader = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { abuseFlaggedAt: true },
+  })
+  const abuseFlagged = Boolean(trader?.abuseFlaggedAt)
+
   const accounts = await prisma.tradingAccount.findMany({
     where: { userId },
     select: {
@@ -260,7 +267,7 @@ export async function getTraderAccounts(userId: string): Promise<AccountsData> {
         (position) => position.valuationStatus != null && position.valuationStatus !== 'RESOLVED_CURRENT',
       ),
       reset: (() => {
-        const discount = resetDiscount(account)
+        const discount = resetDiscount({ ...account, abuseFlagged })
         return { eligible: discount.eligible, discountPct: discount.discountPct, discountValidUntil: discount.discountValidUntil }
       })(),
     }

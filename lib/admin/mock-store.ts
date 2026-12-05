@@ -549,6 +549,8 @@ function toTraderRow(acc: MockAccount): TraderRow {
     breachReason: acc.breachReason,
     riskFlagged: false,
     riskFlagReason: null,
+    abuseFlagged: false,
+    abuseReason: null,
     declaredVpsCountry: null,
     sessionAlerts: 0,
   }

@@ -23,6 +23,7 @@ export function RiskTable({
   onOverride,
   onRefresh,
   onRiskFlag,
+  onAbuseFlag,
   onGrantAccount,
   onDelete,
 }: {
@@ -33,6 +34,7 @@ export function RiskTable({
   onOverride: (row: TraderRow) => void
   onRefresh: (row: TraderRow) => void
   onRiskFlag: (row: TraderRow) => void
+  onAbuseFlag: (row: TraderRow) => void
   onGrantAccount: (row: TraderRow) => void
   onDelete: (row: TraderRow) => void
 }) {
@@ -122,6 +124,14 @@ export function RiskTable({
               </TableCell>
               <TableCell>
                 <RiskStatusBadge badge={row.riskBadge} />
+                {row.abuseFlagged ? (
+                  <span
+                    className="mt-1 flex w-fit rounded-full border border-destructive/50 bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive"
+                    title={row.abuseReason ?? 'Manual fraud finding'}
+                  >
+                    Fraud
+                  </span>
+                ) : null}
               </TableCell>
               <TableCell className="text-right">
                 <DropdownMenu>
@@ -137,6 +147,9 @@ export function RiskTable({
                     <DropdownMenuItem onClick={() => onOverride(row)}>Override status</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => onRiskFlag(row)}>
                       {row.riskFlagged ? 'Clear risk review' : 'Open risk review'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onClick={() => onAbuseFlag(row)}>
+                      {row.abuseFlagged ? 'Clear fraud status…' : 'Mark as fraud…'}
                     </DropdownMenuItem>
                     <DropdownMenuItem variant="destructive" onClick={() => onBreach(row)}>
                       Kill-switch / breach

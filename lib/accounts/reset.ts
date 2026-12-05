@@ -3,6 +3,7 @@ import type { AccountSize, ChallengeType as PlanChallengeType, DrawdownMode } fr
 import { resolveBasePrice } from '@/lib/pricing/base-price'
 import { actionReviewRequestData } from '@/lib/admin/action-review'
 import { prisma } from '@/lib/prisma'
+import { ABUSE_RESET_MESSAGE } from '@/lib/accounts/abuse-status'
 import { countUnresolvedFxReconciliations, unresolvedFxGate } from '@/lib/finance/fx-gate'
 import { provisionChallengeAccounts } from '@/lib/provisioning/challenge-account'
 
@@ -56,6 +57,8 @@ export type ResetDiscountInput = {
   breachReason: string | null
   frozenAt: Date | null
   updatedAt: Date
+  /** Manual fraud finding on the trader, when the caller has it loaded. */
+  abuseFlagged?: boolean
 }
 
 export type ResetDiscount = {
@@ -67,6 +70,9 @@ export type ResetDiscount = {
 
 /** Shared, DB-free reset discount rule (48h breach window). */
 export function resetDiscount(account: ResetDiscountInput, now: Date = new Date()): ResetDiscount {
+  if (account.abuseFlagged) {
+    return { eligible: false, reason: ABUSE_RESET_MESSAGE, discountPct: 0, discountValidUntil: null }
+  }
   const breached = ['BREACHED', 'BREACHED_DAILY', 'BREACHED_MAX'].includes(account.status)
   const tradable = ['ACTIVE', 'FUNDED'].includes(account.status)
   if (!breached && !tradable) {
@@ -103,10 +109,15 @@ export async function getResetEligibility(accountId: string, db: Db = prisma): P
       breachReason: true,
       frozenAt: true,
       updatedAt: true,
-      user: { select: { riskFlaggedAt: true, archivedAt: true } },
+      user: { select: { riskFlaggedAt: true, archivedAt: true, abuseFlaggedAt: true } },
     },
   })
   if (!account) throw new ResetError('Account not found.', 'not_found')
+  // Manual fraud finding: checked before everything else, because no other
+  // condition should ever make a reset look available to an abuser.
+  if (account.user.abuseFlaggedAt) {
+    throw new ResetError(ABUSE_RESET_MESSAGE, 'abuse')
+  }
   if (account.user.archivedAt != null) {
     throw new ResetError('Reset is not available for an archived trader.', 'risk')
   }
@@ -178,7 +189,7 @@ export async function getResetEligibility(accountId: string, db: Db = prisma): P
       : 4
 
   // The 20% window is a breach goodwill gesture; the formula is shared with the read model.
-  const discount = resetDiscount(account)
+  const discount = resetDiscount({ ...account, abuseFlagged: Boolean(account.user.abuseFlaggedAt) })
   const discountPct = discount.discountPct
   const discountValidUntil = discount.discountValidUntil ?? undefined
   // Price the plan the trader actually bought, not the legacy tier registry.

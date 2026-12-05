@@ -207,6 +207,11 @@ model User {
   lastActiveAccountId String?
   riskFlaggedAt DateTime?
   riskFlagReason String?
+  /// Manual fraud/abuse status. Set only by an admin, never cleared automatically,
+  /// and checked before resets, payouts and checkout.
+  abuseFlaggedAt DateTime?
+  abuseReason    String?
+  abuseFlaggedById String?
   /** Last rules version this trader was notified about. */
   rulesNotifiedVersion String?
   /** Country declared for trading from a VPS; logins from elsewhere raise a session alert. */

@@ -103,6 +103,9 @@ export type TraderRow = {
   /** User-level risk review flag (rulebook 9.4); pauses purchases and payouts. */
   riskFlagged: boolean
   riskFlagReason: string | null
+  /** Manual fraud finding — blocks resets, payouts and new purchases. */
+  abuseFlagged: boolean
+  abuseReason: string | null
   /** Country declared for VPS trading, if any. */
   declaredVpsCountry: string | null
   /** Session risk alerts raised in the last 7 days. */

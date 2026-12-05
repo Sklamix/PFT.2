@@ -203,8 +203,14 @@ export async function POST(req: Request) {
     if (limitUserId) {
       const buyer = await prisma.user.findUnique({
         where: { id: limitUserId },
-        select: { riskFlaggedAt: true },
+        select: { riskFlaggedAt: true, abuseFlaggedAt: true },
       })
+      if (buyer?.abuseFlaggedAt) {
+        return NextResponse.json(
+          { error: 'New purchases are not available on this account. Contact support if you believe this is a mistake.' },
+          { status: 403 },
+        )
+      }
       if (buyer?.riskFlaggedAt) {
         return NextResponse.json(
           { error: 'New purchases are paused while a risk review on your trading activity is open.' },

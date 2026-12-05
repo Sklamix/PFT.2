@@ -94,6 +94,7 @@ const ALLOWED_SQL_FILES = [
   'terminal-password-cipher.sql',
   'certificate-payout-link.sql',
   'certificate-amount.sql',
+  'user-abuse-flag.sql',
   'checkout-preferences.sql',
   'checkout-currency-preference.sql',
   'admin-totp.sql',
