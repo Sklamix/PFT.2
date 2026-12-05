@@ -1,13 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDown, ArrowUp, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, ExternalLink, LayoutGrid, List, RefreshCw, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { STAGE_ORDER, type PipelineCard, type PipelineReport, type PipelineStageId } from '@/lib/admin/pipeline'
 
 const WINDOWS = [7, 30, 90]
+const COLUMNS: PipelineStageId[] = [...STAGE_ORDER, 'lost']
 
 type SortKey = 'stage' | 'created' | 'amount' | 'stalled'
 type Sort = { key: SortKey; direction: 'asc' | 'desc' }
@@ -23,6 +24,12 @@ function stageClass(stage: PipelineStageId): string {
   if (stage === 'credentials') return 'border-highlight/40 text-highlight'
   if (stage === 'paid' || stage === 'provisioned') return 'border-primary/40 text-primary'
   return 'border-amber-500/40 text-amber-500'
+}
+
+function columnClass(stage: PipelineStageId): string {
+  if (stage === 'lost') return 'bg-destructive/5'
+  if (stage === 'credentials') return 'bg-highlight/5'
+  return 'bg-secondary/25'
 }
 
 function SortHead({
@@ -59,6 +66,98 @@ function SortHead({
   )
 }
 
+/** Compact order card used inside a pipeline column. */
+function BoardCard({ card }: { card: PipelineCard }) {
+  const stalled = card.stalledHours >= 24 && card.stage !== 'credentials'
+  return (
+    <article className="rounded-lg border border-border bg-card p-3 shadow-sm transition hover:border-primary/40">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono text-sm font-semibold tabular-nums text-foreground">
+          ${card.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+          {card.product.planSize ? (
+            <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+              ${card.product.planSize.toLocaleString('en-US')} · {card.product.evaluation ?? '—'}
+            </span>
+          ) : null}
+        </p>
+        <span className={cn('rounded-full border px-1.5 py-0.5 font-mono text-[9px] uppercase', stageClass(card.stage))}>
+          {card.status}
+        </span>
+      </div>
+
+      <p className="mt-2 flex items-center gap-1 truncate text-xs font-medium text-foreground">
+        <span className="truncate">{card.customer.name}</span>
+        {card.customer.abuseFlagged ? <ShieldAlert className="size-3 shrink-0 text-destructive" aria-label="Fraud status" /> : null}
+      </p>
+      <p className="truncate font-mono text-[10px] text-muted-foreground">{card.customer.email}</p>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">
+        <span>{card.delivery.invoiceEmail ? `inv ${card.delivery.invoiceEmail.toLowerCase()}` : 'inv —'}</span>
+        <span>{card.delivery.credentialsEmail ? `cred ${card.delivery.credentialsEmail.toLowerCase()}` : 'cred —'}</span>
+        {card.product.country ? <span>{card.product.country}</span> : null}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-[10px] text-muted-foreground">
+          {new Date(card.createdAt).toLocaleDateString('en-GB')}
+        </span>
+        <div className="flex items-center gap-2">
+          {stalled ? (
+            <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-500">
+              <AlertTriangle className="size-3" aria-hidden="true" />
+              {Math.floor(card.stalledHours / 24)}d
+            </span>
+          ) : null}
+          {card.delivery.paymentUrl && card.status === 'PENDING' ? (
+            <a
+              href={card.delivery.paymentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 text-[10px] text-primary hover:underline"
+              title="Open invoice"
+            >
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function Board({ cards, byStage }: { cards: PipelineCard[]; byStage: PipelineReport['byStage'] }) {
+  return (
+    <div className="mt-4 flex gap-3 overflow-x-auto pb-3">
+      {COLUMNS.map((step) => {
+        const label = byStage.find((entry) => entry.stage === step)?.label ?? step
+        const inColumn = cards.filter((card) => card.stage === step)
+        return (
+          <section
+            key={step}
+            className={cn('flex w-[280px] shrink-0 flex-col rounded-xl border border-border p-2', columnClass(step))}
+          >
+            <header className="mb-2 flex items-center justify-between gap-2 px-1">
+              <h3 className={cn('text-[11px] font-semibold uppercase tracking-wide', stageClass(step))}>{label}</h3>
+              <span className="rounded-full bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
+                {inColumn.length}
+              </span>
+            </header>
+            <div className="flex flex-col gap-2">
+              {inColumn.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[11px] text-muted-foreground">
+                  Empty
+                </p>
+              ) : (
+                inColumn.map((card) => <BoardCard key={card.id} card={card} />)
+              )}
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 function DeliveryCell({ card }: { card: PipelineCard }) {
   const delivery = card.delivery
   return (
@@ -79,6 +178,128 @@ function DeliveryCell({ card }: { card: PipelineCard }) {
   )
 }
 
+function TableView({
+  cards,
+  sort,
+  onSort,
+}: {
+  cards: PipelineCard[]
+  sort: Sort
+  onSort: (key: SortKey) => void
+}) {
+  return (
+    <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
+      <Table>
+        <TableHeader className="bg-secondary/50">
+          <TableRow>
+            <SortHead label="Step" column="stage" sort={sort} onSort={onSort} className="w-36" />
+            <TableHead>Order</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead>Product</TableHead>
+            <SortHead label="Amount" column="amount" sort={sort} onSort={onSort} className="text-right" />
+            <TableHead>Delivery</TableHead>
+            <SortHead label="Stalled" column="stalled" sort={sort} onSort={onSort} />
+            <SortHead label="Created" column="created" sort={sort} onSort={onSort} />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {cards.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
+                No orders in this window.
+              </TableCell>
+            </TableRow>
+          ) : (
+            cards.map((card) => (
+              <TableRow key={card.id} className="text-xs">
+                <TableCell>
+                  <div className="flex flex-col items-start gap-1">
+                    <span
+                      className={cn(
+                        'rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide',
+                        stageClass(card.stage),
+                      )}
+                    >
+                      {card.stageLabel}
+                    </span>
+                    {card.stage !== 'lost' && card.stage !== 'created' ? (
+                      <span className="font-mono text-[9px] text-muted-foreground">
+                        step {stageRank(card.stage) + 1}/{STAGE_ORDER.length}
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <p className="font-mono text-[11px] text-foreground">{card.providerOrderId}</p>
+                  <p className="font-mono text-[10px] text-muted-foreground">{card.status}</p>
+                </TableCell>
+                <TableCell>
+                  <p className="flex items-center gap-1 font-medium text-foreground">
+                    <span className="max-w-[180px] truncate">{card.customer.name}</span>
+                    {card.customer.abuseFlagged ? (
+                      <ShieldAlert className="size-3.5 text-destructive" aria-label="Fraud status" />
+                    ) : null}
+                  </p>
+                  <p className="max-w-[220px] truncate text-[11px] text-muted-foreground">{card.customer.email}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {card.customer.ordersCount} order{card.customer.ordersCount === 1 ? '' : 's'}
+                    {card.customer.riskFlagged ? ' · risk' : ''}
+                  </p>
+                </TableCell>
+                <TableCell>
+                  <p className="text-foreground">
+                    {card.product.planSize ? `$${card.product.planSize.toLocaleString('en-US')}` : '—'}
+                    {card.product.evaluation ? ` · ${card.product.evaluation}` : ''}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {card.product.drawdown ?? '—'}
+                    {card.product.frozenBackup ? ' · backup' : ''}
+                    {card.product.country ? ` · ${card.product.country}` : ''}
+                  </p>
+                  {card.product.promo ? (
+                    <p className="font-mono text-[10px] text-muted-foreground">{card.product.promo}</p>
+                  ) : null}
+                </TableCell>
+                <TableCell className="text-right font-mono tabular-nums text-foreground">
+                  ${card.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                </TableCell>
+                <TableCell>
+                  <DeliveryCell card={card} />
+                </TableCell>
+                <TableCell>
+                  {card.stalledHours >= 24 && card.stage !== 'credentials' ? (
+                    <span className="inline-flex items-center gap-1 text-amber-500">
+                      <AlertTriangle className="size-3" aria-hidden="true" />
+                      {Math.floor(card.stalledHours / 24)}d
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <p className="text-[11px] text-muted-foreground">
+                    {new Date(card.createdAt).toLocaleDateString('en-GB')}
+                  </p>
+                  {card.delivery.paymentUrl && card.status === 'PENDING' ? (
+                    <a
+                      href={card.delivery.paymentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline"
+                    >
+                      Invoice <ExternalLink className="size-3" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
 export function PipelinePanel({
   report,
   days,
@@ -90,6 +311,7 @@ export function PipelinePanel({
   onDaysChange: (days: number) => void
   onRefresh: () => void
 }) {
+  const [view, setView] = useState<'board' | 'table'>('board')
   const [stage, setStage] = useState<PipelineStageId | 'all'>('all')
   const [sort, setSort] = useState<Sort>({ key: 'stage', direction: 'asc' })
 
@@ -106,7 +328,6 @@ export function PipelinePanel({
           return (a.stalledHours - b.stalledHours) * direction
         case 'stage': {
           const rank = (stageRank(a.stage) - stageRank(b.stage)) * direction
-          // Within one step, the longest-stalled order goes first.
           return rank !== 0 ? rank : b.stalledHours - a.stalledHours
         }
       }
@@ -131,10 +352,34 @@ export function PipelinePanel({
         <div>
           <h2 className="text-sm font-semibold text-foreground">Sales pipeline</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            One row per order, sorted by the step the customer stopped at.
+            Orders grouped by the step the customer stopped at — longest-stalled first.
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-border p-0.5">
+            <button
+              type="button"
+              onClick={() => setView('board')}
+              aria-pressed={view === 'board'}
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs',
+                view === 'board' ? 'bg-primary/15 text-primary' : 'text-muted-foreground',
+              )}
+            >
+              <LayoutGrid className="size-3.5" aria-hidden="true" /> Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('table')}
+              aria-pressed={view === 'table'}
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs',
+                view === 'table' ? 'bg-primary/15 text-primary' : 'text-muted-foreground',
+              )}
+            >
+              <List className="size-3.5" aria-hidden="true" /> Table
+            </button>
+          </div>
           {WINDOWS.map((window) => (
             <button
               key={window}
@@ -154,144 +399,41 @@ export function PipelinePanel({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setStage('all')}
-          className={cn(
-            'rounded-full border px-3 py-1 text-xs',
-            stage === 'all' ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-muted-foreground',
-          )}
-        >
-          All {report.cards.length}
-        </button>
-        {[...STAGE_ORDER, 'lost' as const].map((step) => {
-          const item = report.byStage.find((entry) => entry.stage === step)
-          return (
+      {view === 'board' ? (
+        <Board cards={cards} byStage={report.byStage} />
+      ) : (
+        <>
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
-              key={step}
               type="button"
-              onClick={() => setStage(step)}
+              onClick={() => setStage('all')}
               className={cn(
                 'rounded-full border px-3 py-1 text-xs',
-                stage === step ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-muted-foreground',
+                stage === 'all' ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-muted-foreground',
               )}
             >
-              {item?.label ?? step} {item?.count ?? 0}
+              All {report.cards.length}
             </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
-        <Table>
-          <TableHeader className="bg-secondary/50">
-            <TableRow>
-              <SortHead label="Step" column="stage" sort={sort} onSort={toggleSort} className="w-36" />
-              <TableHead>Order</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Product</TableHead>
-              <SortHead label="Amount" column="amount" sort={sort} onSort={toggleSort} className="text-right" />
-              <TableHead>Delivery</TableHead>
-              <SortHead label="Stalled" column="stalled" sort={sort} onSort={toggleSort} />
-              <SortHead label="Created" column="created" sort={sort} onSort={toggleSort} />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {cards.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
-                  No orders in this window.
-                </TableCell>
-              </TableRow>
-            ) : (
-              cards.map((card) => (
-                <TableRow key={card.id} className="text-xs">
-                  <TableCell>
-                    <div className="flex flex-col items-start gap-1">
-                      <span
-                        className={cn(
-                          'rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide',
-                          stageClass(card.stage),
-                        )}
-                      >
-                        {card.stageLabel}
-                      </span>
-                      {card.stage !== 'lost' && card.stage !== 'created' ? (
-                        <span className="font-mono text-[9px] text-muted-foreground">
-                          step {stageRank(card.stage) + 1}/{STAGE_ORDER.length}
-                        </span>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <p className="font-mono text-[11px] text-foreground">{card.providerOrderId}</p>
-                    <p className="font-mono text-[10px] text-muted-foreground">{card.status}</p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="flex items-center gap-1 font-medium text-foreground">
-                      <span className="max-w-[180px] truncate">{card.customer.name}</span>
-                      {card.customer.abuseFlagged ? (
-                        <ShieldAlert className="size-3.5 text-destructive" aria-label="Fraud status" />
-                      ) : null}
-                    </p>
-                    <p className="max-w-[220px] truncate text-[11px] text-muted-foreground">{card.customer.email}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {card.customer.ordersCount} order{card.customer.ordersCount === 1 ? '' : 's'}
-                      {card.customer.riskFlagged ? ' · risk' : ''}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-foreground">
-                      {card.product.planSize ? `$${card.product.planSize.toLocaleString('en-US')}` : '—'}
-                      {card.product.evaluation ? ` · ${card.product.evaluation}` : ''}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {card.product.drawdown ?? '—'}
-                      {card.product.frozenBackup ? ' · backup' : ''}
-                      {card.product.country ? ` · ${card.product.country}` : ''}
-                    </p>
-                    {card.product.promo ? (
-                      <p className="font-mono text-[10px] text-muted-foreground">{card.product.promo}</p>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-foreground">
-                    ${card.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}
-                  </TableCell>
-                  <TableCell>
-                    <DeliveryCell card={card} />
-                  </TableCell>
-                  <TableCell>
-                    {card.stalledHours >= 24 && card.stage !== 'credentials' ? (
-                      <span className="inline-flex items-center gap-1 text-amber-500">
-                        <AlertTriangle className="size-3" aria-hidden="true" />
-                        {Math.floor(card.stalledHours / 24)}d
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-[11px] text-muted-foreground">
-                      {new Date(card.createdAt).toLocaleDateString('en-GB')}
-                    </p>
-                    {card.delivery.paymentUrl && card.status === 'PENDING' ? (
-                      <a
-                        href={card.delivery.paymentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline"
-                      >
-                        Invoice <ExternalLink className="size-3" aria-hidden="true" />
-                      </a>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            {COLUMNS.map((step) => {
+              const item = report.byStage.find((entry) => entry.stage === step)
+              return (
+                <button
+                  key={step}
+                  type="button"
+                  onClick={() => setStage(step)}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-xs',
+                    stage === step ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-muted-foreground',
+                  )}
+                >
+                  {item?.label ?? step} {item?.count ?? 0}
+                </button>
+              )
+            })}
+          </div>
+          <TableView cards={cards} sort={sort} onSort={toggleSort} />
+        </>
+      )}
     </section>
   )
 }

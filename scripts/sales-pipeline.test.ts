@@ -63,8 +63,14 @@ test('the desk has a dedicated Sales tab backed by its own API', () => {
   assert.match(api, /requireAdmin\(\)/)
   assert.match(api, /clampDays/)
   const panel = read('components/admin/pipeline-panel.tsx')
-  assert.match(panel, /TableHeader/)
+  // Board is the default view: one column per step, compact order cards inside.
+  assert.match(panel, /useState<'board' \| 'table'>\('board'\)/)
+  assert.match(panel, /const COLUMNS: PipelineStageId\[\] = \[\.\.\.STAGE_ORDER, 'lost'\]/)
+  assert.match(panel, /inColumn\.map\(\(card\) => <BoardCard key=\{card\.id\} card=\{card\} \/>\)/)
+  assert.match(panel, /function BoardCard/)
   assert.match(panel, /card\.customer\.email/)
+  // The table is kept as a secondary view, still stage-sorted.
+  assert.match(panel, /function TableView/)
   assert.match(panel, /label="Step" column="stage"/)
   assert.match(panel, /useState<Sort>\(\{ key: 'stage', direction: 'asc' \}\)/)
   assert.match(panel, /STAGE_ORDER\.indexOf\(stage\)/)
