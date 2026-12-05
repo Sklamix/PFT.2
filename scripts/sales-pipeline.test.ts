@@ -69,6 +69,12 @@ test('the desk has a dedicated Sales tab backed by its own API', () => {
   assert.match(panel, /inColumn\.map\(\(card\) => <BoardCard key=\{card\.id\} card=\{card\} \/>\)/)
   assert.match(panel, /function BoardCard/)
   assert.match(panel, /card\.customer\.email/)
+  // Wheel: vertical over a column, horizontal over the board itself.
+  assert.match(panel, /board\.addEventListener\('wheel', onWheel, \{ passive: false \}\)/)
+  assert.match(panel, /closest<HTMLElement>\('\[data-pipeline-column\]'\)/)
+  assert.match(panel, /board\.scrollLeft \+= event\.deltaY/)
+  assert.match(panel, /data-pipeline-column/)
+  assert.match(panel, /flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain/, 'each column scrolls on its own')
   // The table is kept as a secondary view, still stage-sorted.
   assert.match(panel, /function TableView/)
   assert.match(panel, /label="Step" column="stage"/)

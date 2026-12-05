@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, ExternalLink, LayoutGrid, List, RefreshCw, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -126,23 +126,58 @@ function BoardCard({ card }: { card: PipelineCard }) {
 }
 
 function Board({ cards, byStage }: { cards: PipelineCard[]; byStage: PipelineReport['byStage'] }) {
+  const boardRef = useRef<HTMLDivElement>(null)
+
+  // Wheel over a column scrolls that column vertically; everywhere else on the
+  // board (headers, gaps, empty columns) it scrolls the whole board sideways.
+  // A native non-passive listener is needed because preventDefault() cannot be
+  // called from a passive React wheel handler.
+  useEffect(() => {
+    const board = boardRef.current
+    if (!board) return
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+      const target = event.target as HTMLElement | null
+      const column = target?.closest<HTMLElement>('[data-pipeline-column]') ?? null
+      if (column) {
+        const canScroll = column.scrollHeight > column.clientHeight + 1
+        const atTop = column.scrollTop <= 0
+        const atBottom = column.scrollTop + column.clientHeight >= column.scrollHeight - 1
+        if (canScroll && ((event.deltaY < 0 && !atTop) || (event.deltaY > 0 && !atBottom))) return
+      }
+      event.preventDefault()
+      board.scrollLeft += event.deltaY
+    }
+    board.addEventListener('wheel', onWheel, { passive: false })
+    return () => board.removeEventListener('wheel', onWheel)
+  }, [])
+
   return (
-    <div className="mt-4 flex gap-3 overflow-x-auto pb-3">
+    <div
+      ref={boardRef}
+      className="mt-4 flex h-[min(72vh,780px)] min-h-[420px] gap-3 overflow-x-auto overflow-y-hidden pb-3"
+    >
       {COLUMNS.map((step) => {
         const label = byStage.find((entry) => entry.stage === step)?.label ?? step
         const inColumn = cards.filter((card) => card.stage === step)
         return (
           <section
             key={step}
-            className={cn('flex w-[280px] shrink-0 flex-col rounded-xl border border-border p-2', columnClass(step))}
+            className={cn(
+              'flex h-full w-[280px] shrink-0 flex-col rounded-xl border border-border p-2',
+              columnClass(step),
+            )}
           >
-            <header className="mb-2 flex items-center justify-between gap-2 px-1">
+            <header className="mb-2 flex shrink-0 items-center justify-between gap-2 px-1">
               <h3 className={cn('text-[11px] font-semibold uppercase tracking-wide', stageClass(step))}>{label}</h3>
               <span className="rounded-full bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
                 {inColumn.length}
               </span>
             </header>
-            <div className="flex flex-col gap-2">
+            <div
+              data-pipeline-column
+              className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain pr-1"
+            >
               {inColumn.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[11px] text-muted-foreground">
                   Empty
