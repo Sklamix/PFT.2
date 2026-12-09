@@ -7,7 +7,6 @@ import { useSelectedAccount } from '@/lib/stores/useSelectedAccount'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SpaceBackground } from './space-background'
 import { CertificatesView } from './certificates-view'
-import { PayoutProgressPanel } from './payout-progress'
 import { cn } from '@/lib/utils'
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept as canvas background reference
@@ -255,7 +254,6 @@ export function PayoutsView() {
   // Globally selected account, shared with the Overview cockpit.
   const globalAccountId = useSelectedAccount((state) => state.accountId)
   const globalSelect = useSelectedAccount((state) => state.select)
-  const [requestFor, setRequestFor] = useState<string | undefined>()
 
   useEffect(() => {
     void load()
@@ -334,13 +332,6 @@ export function PayoutsView() {
           <p className="mt-8 text-sm text-[#94A3B8]">Loading…</p>
         ) : tab === 'payouts' ? (
           <>
-            <PayoutProgressPanel
-              entries={data?.progress ?? []}
-              onRequest={(accountId) => {
-                setRequestFor(accountId)
-                setRequestOpen(true)
-              }}
-            />
             {/* Summary bar */}
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
               <Card>
@@ -416,7 +407,7 @@ export function PayoutsView() {
 
       {requestOpen ? (
         <RequestPayoutModal
-          preselectedId={requestFor ?? selectedAccount?.id}
+          preselectedId={selectedAccount?.id}
           onClose={() => setRequestOpen(false)}
           onSubmitted={() => void load()}
         />

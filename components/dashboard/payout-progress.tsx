@@ -63,7 +63,7 @@ function StepRow({ item }: { item: ProgressStep }) {
   )
 }
 
-function ProgressCard({
+export function AccountPayoutProgressCard({
   entry,
   onRequest,
 }: {
@@ -161,7 +161,7 @@ export function PayoutProgressPanel({
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {entries.map((entry) => (
-          <ProgressCard key={entry.accountId} entry={entry} onRequest={onRequest} />
+          <AccountPayoutProgressCard key={entry.accountId} entry={entry} onRequest={onRequest} />
         ))}
       </div>
     </section>

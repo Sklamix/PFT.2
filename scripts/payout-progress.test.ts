@@ -39,7 +39,14 @@ test('every purchased account gets its own progress entry', () => {
   assert.match(readModel, /const progress: PayoutProgress\[\] = accounts\.map/)
   assert.match(readModel, /return \{\s*payouts: payoutRows[\s\S]*?progress,\s*\}/)
 
-  assert.match(panel, /entries\.map\(\(entry\) => \(\s*<ProgressCard/)
+  assert.match(panel, /entries\.map\(\(entry\) => \(\s*<AccountPayoutProgressCard/)
+
+  // The card lives in Trading Accounts, expanded per account — not as one global panel.
+  const accountsView = source('components/dashboard/accounts-view.tsx')
+  assert.match(accountsView, /AccountPayoutProgressCard/)
+  assert.match(accountsView, /payoutProgress\.find\(\(entry\) => entry\.accountId === account\.id\)/)
+  assert.match(accountsView, /expanded && progress/)
+  assert.match(source('lib/dashboard/accounts.ts'), /const \{ progress \} = await getPayoutsData\(userId\)/)
 
   // The client bundle must not pull in Prisma through a value import of the server module.
   assert.match(panel, /import type \{ PayoutProgress, ProgressStep, StepState \} from '@\/lib\/payouts\/progress'/)

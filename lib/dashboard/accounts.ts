@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { resetDiscount } from '@/lib/accounts/reset'
+import { getPayoutsData } from '@/lib/dashboard/payouts'
+import type { PayoutProgress } from '@/lib/payouts/progress'
 
 /**
  * Aggregated read model for the minimalist "Trading Accounts" management page.
@@ -64,6 +66,8 @@ export type AccountTrade = {
 export type AccountsData = {
   accounts: AccountRow[]
   trades: Record<string, AccountTrade[]>
+  /** Path to the first payout, one entry per account, keyed by account id on the client. */
+  progress: PayoutProgress[]
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100
@@ -273,5 +277,8 @@ export async function getTraderAccounts(userId: string): Promise<AccountsData> {
     }
   })
 
-  return { accounts: rows, trades: Object.fromEntries(tradesByAccount) }
+  // Same projection the Payouts page uses — the account card shows progress toward the
+  // first payout for that specific account, not a portfolio-wide number.
+  const { progress } = await getPayoutsData(userId)
+  return { accounts: rows, trades: Object.fromEntries(tradesByAccount), progress }
 }

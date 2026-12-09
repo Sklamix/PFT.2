@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   BarChart3, CalendarClock, Check, ChevronDown, Crosshair, KeyRound,
@@ -12,6 +12,8 @@ import { ResetAccountDialog } from '@/components/terminal/ResetAccountDialog'
 import { CopyValue } from '@/components/ui/copy-value'
 import { SpaceBackground } from './space-background'
 import { densityFor, type AccountCardDensity } from '@/lib/dashboard/account-card-view'
+import { AccountPayoutProgressCard } from './payout-progress'
+import type { PayoutProgress } from '@/lib/payouts/progress'
 import { cn } from '@/lib/utils'
 
 const LABEL = '#94A3B8'
@@ -460,19 +462,23 @@ function RenameControl({
 function AccountCard({
   account,
   trades,
+  progress,
   density,
   expanded,
   onToggleExpand,
   onShowCredentials,
   onReset,
+  onGoToPayouts,
 }: {
   account: AccountRow
   trades: AccountTrade[]
+  progress: PayoutProgress | null
   density: AccountCardDensity
   expanded: boolean
   onToggleExpand: () => void
   onShowCredentials: () => void
   onReset: () => void
+  onGoToPayouts: () => void
 }) {
   const style = DENSITY[density]
   const labels = style.fullActionLabels
@@ -523,12 +529,24 @@ function AccountCard({
             {account.phaseLabel}
           </Badge>
         </div>
-        {account.profitProgress != null ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] text-foreground">
-            <Target className="size-3.5 text-primary" aria-hidden="true" />
-            {Math.round(account.profitProgress * 100)}% to target
-          </span>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {account.profitProgress != null ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] text-foreground">
+              <Target className="size-3.5 text-primary" aria-hidden="true" />
+              {Math.round(account.profitProgress * 100)}% to target
+            </span>
+          ) : null}
+          {progress ? (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-2 py-1 text-[11px] text-slate-300 transition-colors hover:border-slate-500"
+              title={progress.title}
+            >
+              {progress.completed}/{progress.total} to payout
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {/* Row 2 — money. Non-hero cards get at most four columns; the sparkline
@@ -668,6 +686,16 @@ function AccountCard({
         ) : null}
       </div>
 
+      {/* Payout progress for this account only */}
+      {expanded && progress ? (
+        <div className="mt-4 border-t border-border/60 pt-4">
+          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#94A3B8]">
+            Payout progress · {account.primaryLabel}
+          </p>
+          <AccountPayoutProgressCard entry={progress} onRequest={onGoToPayouts} />
+        </div>
+      ) : null}
+
       {/* Expanded trade history */}
       {expanded ? (
         <div className="mt-4 border-t border-border/60 pt-4">
@@ -721,6 +749,7 @@ export function AccountsView() {
   const toggleExpanded = useAccounts((state) => state.toggleExpanded)
   const [credentialsId, setCredentialsId] = useState<string | null>(null)
   const [resetId, setResetId] = useState<string | null>(null)
+  const router = useRouter()
   const searchParams = useSearchParams()
   const resetParam = searchParams.get('reset')
 
@@ -737,6 +766,7 @@ export function AccountsView() {
 
   const accounts = data?.accounts ?? []
   const trades = data?.trades ?? {}
+  const payoutProgress = data?.progress ?? []
   // Archived accounts are history, not part of the trader's current working set.
   const current = accounts.filter((account) => account.category !== 'archived')
   const visible = filter === 'all' ? current : accounts.filter((account) => account.category === filter)
@@ -815,11 +845,13 @@ export function AccountsView() {
                 key={account.id}
                 account={account}
                 trades={trades[account.id] ?? []}
+                progress={payoutProgress.find((entry) => entry.accountId === account.id) ?? null}
                 density={density}
                 expanded={expandedId === account.id}
                 onToggleExpand={() => toggleExpanded(account.id)}
                 onShowCredentials={() => setCredentialsId(account.id)}
                 onReset={() => setResetId(account.id)}
+                onGoToPayouts={() => router.push('/dashboard/payouts')}
               />
             ))
           )}
