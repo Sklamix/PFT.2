@@ -1,4 +1,7 @@
 import { prisma } from '@/lib/prisma'
+import { FUNDING_ACTIONS } from '@/lib/payouts/eligibility'
+import { getActivePayoutHold } from '@/lib/payouts/holds'
+import { buildPayoutProgress, type PayoutProgress } from '@/lib/payouts/progress'
 
 /**
  * Aggregated read model for the minimalist "Payouts & Certificates" page.
@@ -58,6 +61,8 @@ export type PayoutsData = {
   fundedAccounts: FundedAccountSummary[]
   allAccounts: AccountOption[]
   certificates: CertificateCard[]
+  /** One entry per account the trader owns, in the same order as allAccounts. */
+  progress: PayoutProgress[]
 }
 
 const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
@@ -96,6 +101,9 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       initialBalance: true,
       currentBalance: true,
       profitSplitPct: true,
+      challengeType: true,
+      profitTarget: true,
+      tradingDaysCount: true,
       updatedAt: true,
     },
   })
@@ -106,14 +114,20 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     take: 50,
   })
 
-  const firstTrades = await prisma.tradeHistory.groupBy({
-    by: ['tradingAccountId'],
-    where: { tradingAccountId: { in: accounts.map((account) => account.id) } },
-    _min: { openedAt: true },
+  const accountIds = accounts.map((account) => account.id)
+  // Funding resets the account row in place. The first trade on that row can belong to
+  // the evaluation, so the payout window starts at the funding audit marker instead.
+  const fundingMarkers = await prisma.auditLog.findMany({
+    where: { accountId: { in: accountIds }, action: { in: [...FUNDING_ACTIONS] } },
+    orderBy: { createdAt: 'desc' },
+    select: { accountId: true, createdAt: true },
   })
-  const firstTradeByAccount = new Map(
-    firstTrades.map((row) => [row.tradingAccountId, row._min.openedAt]),
-  )
+  const fundingTimeByAccount = new Map<string, Date>()
+  for (const marker of fundingMarkers) {
+    if (marker.accountId && !fundingTimeByAccount.has(marker.accountId)) {
+      fundingTimeByAccount.set(marker.accountId, marker.createdAt)
+    }
+  }
 
   const payoutRows: PayoutRow[] = payouts.map((payout) => {
     const account = accounts.find((item) => item.id === payout.accountId)
@@ -169,7 +183,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       })[0]
     const cycleReference = lastDisbursed
       ? (lastDisbursed.reviewedAt?.getTime() ?? lastDisbursed.requestedAt.getTime())
-      : (firstTradeByAccount.get(account.id)?.getTime() ?? null)
+      : (fundingTimeByAccount.get(account.id)?.getTime() ?? null)
 
     fundedAccounts.push({
       id: account.id,
@@ -182,6 +196,96 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       cycleReferenceAt: cycleReference,
     })
   }
+
+  // Path-to-first-payout projection, one card per purchased account. Everything here is
+  // read-only; the server-side gate in eligibility.ts remains the only authorisation.
+  const trader = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { kycStatus: true, riskFlaggedAt: true, abuseFlaggedAt: true },
+  })
+  const fundedIds = accounts.filter((item) => item.status === 'FUNDED').map((item) => item.id)
+  const earliestFunding = fundedIds
+    .map((id) => fundingTimeByAccount.get(id))
+    .filter((value): value is Date => Boolean(value))
+    .sort((a, b) => a.getTime() - b.getTime())[0] ?? null
+
+  const [fundedTrades, openPositionGroups, pendingOrderGroups] = await Promise.all([
+    fundedIds.length === 0
+      ? Promise.resolve([])
+      : prisma.tradeHistory.findMany({
+          where: {
+            tradingAccountId: { in: fundedIds },
+            ...(earliestFunding ? { openedAt: { gte: earliestFunding } } : {}),
+          },
+          select: { tradingAccountId: true, pnl: true, netPnl: true, openedAt: true, closedAt: true },
+        }),
+    prisma.position.groupBy({
+      by: ['tradingAccountId'],
+      where: { tradingAccountId: { in: accountIds }, status: 'OPEN' },
+      _count: { _all: true },
+    }),
+    prisma.pendingTradeOrder.groupBy({
+      by: ['tradingAccountId'],
+      where: { tradingAccountId: { in: accountIds }, status: 'PENDING' },
+      _count: { _all: true },
+    }),
+  ])
+  const openByAccount = new Map(openPositionGroups.map((row) => [row.tradingAccountId, row._count._all]))
+  const pendingByAccount = new Map(pendingOrderGroups.map((row) => [row.tradingAccountId, row._count._all]))
+
+  const holdsByAccount = new Map<string, { reason: string | null; news: boolean }>()
+  for (const accountId of fundedIds) {
+    const [hold, news] = await Promise.all([
+      getActivePayoutHold(prisma, accountId),
+      prisma.auditLog.findFirst({
+        where: {
+          accountId,
+          action: 'NEWS_WINDOW_EXPOSURE',
+          createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        },
+        select: { id: true },
+      }),
+    ])
+    holdsByAccount.set(accountId, { reason: hold.active ? hold.reason : null, news: Boolean(news) })
+  }
+
+  const now = new Date()
+  const progress: PayoutProgress[] = accounts.map((account) => {
+    const own = payouts.filter((payout) => payout.accountId === account.id)
+    const funded = fundedAccounts.find((item) => item.id === account.id) ?? null
+    const holds = holdsByAccount.get(account.id) ?? { reason: null, news: false }
+    return buildPayoutProgress({
+      account: {
+        id: account.id,
+        displayId: account.displayId,
+        customName: account.customName,
+        status: account.status,
+        phase: account.phase,
+        challengeType: account.challengeType,
+        initialBalance: account.initialBalance,
+        currentBalance: account.currentBalance,
+        profitTarget: account.profitTarget,
+        tradingDaysCount: account.tradingDaysCount,
+      },
+      now,
+      kycApproved: trader?.kycStatus === 'APPROVED',
+      riskOrAbuseFlag: Boolean(trader?.riskFlaggedAt || trader?.abuseFlaggedAt),
+      cycleStart: funded?.cycleReferenceAt ? new Date(funded.cycleReferenceAt) : null,
+      hasPriorPayout: own.some(
+        (payout) => payout.status === 'DISBURSED' || payout.status === 'MANUALLY_PAID',
+      ),
+      trades: funded ? fundedTrades.filter((trade) => trade.tradingAccountId === account.id) : [],
+      openPositions: openByAccount.get(account.id) ?? 0,
+      pendingOrders: pendingByAccount.get(account.id) ?? 0,
+      pendingPayouts: own.filter(
+        (payout) => payout.status === 'PENDING' || payout.status === 'APPROVED',
+      ).length,
+      holdReason: holds.reason,
+      newsHold: holds.news,
+      available: funded?.available ?? 0,
+      minimum: round2(Math.max(25, Number(account.currentBalance) * 0.01)),
+    })
+  })
 
   const allAccounts: AccountOption[] = accounts.map((account) => {
     const equity = Number(account.equity) || Number(account.currentEquity) || Number(account.currentBalance)
@@ -225,5 +329,12 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       }
     })
 
-  return { payouts: payoutRows, totals: { withdrawn, pending }, fundedAccounts, allAccounts, certificates }
+  return {
+    payouts: payoutRows,
+    totals: { withdrawn, pending },
+    fundedAccounts,
+    allAccounts,
+    certificates,
+    progress,
+  }
 }

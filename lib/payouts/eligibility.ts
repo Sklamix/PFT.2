@@ -25,9 +25,9 @@ export type PayoutEligibility =
 
 const MIN_PAYOUT_USD = 25
 /** 0.1% of the starting balance. Published as PROFITABLE_DAY_LABEL in the rulebook. */
-const PROFITABLE_DAY_RATE = 0.001
-const PROFITABLE_DAY_LABEL = '0.1%'
-const MIN_PROFITABLE_DAYS = 3
+export const PROFITABLE_DAY_RATE = 0.001
+export const PROFITABLE_DAY_LABEL = '0.1%'
+export const MIN_PROFITABLE_DAYS = 3
 const CONSISTENCY_LIMIT = 0.2
 const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const NEWS_HOLD_MS = 7 * 24 * 60 * 60 * 1000
@@ -37,14 +37,14 @@ const NEWS_HOLD_MS = 7 * 24 * 60 * 60 * 1000
  * account row in place, so its evaluation trades stay attached to the same account — the
  * payout cycle has to start at the funding, not at the first trade ever recorded on the row.
  */
-const FUNDING_ACTIONS = [
+export const FUNDING_ACTIONS = [
   'ACCOUNT_AUTO_FUNDED',
   'FUNDED_APPROVAL_APPROVED',
   'ACCOUNT_OVERRIDE_APPROVED',
   'ACCOUNT_ADMIN_GRANTED',
 ] as const
 
-async function fundedAt(
+export async function fundedAt(
   tx: Prisma.TransactionClient,
   accountId: string,
   fallback: Date,
@@ -64,11 +64,11 @@ const berlinDay = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
-function dayKey(date: Date) {
+export function dayKey(date: Date) {
   return berlinDay.format(date)
 }
 
-function groupPnl(entries: { pnl: Prisma.Decimal; date: Date }[]) {
+export function groupPnl(entries: { pnl: Prisma.Decimal; date: Date }[]) {
   const grouped = new Map<string, Prisma.Decimal>()
   for (const entry of entries) {
     const key = dayKey(entry.date)

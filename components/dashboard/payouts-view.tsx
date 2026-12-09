@@ -7,6 +7,7 @@ import { useSelectedAccount } from '@/lib/stores/useSelectedAccount'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SpaceBackground } from './space-background'
 import { CertificatesView } from './certificates-view'
+import { PayoutProgressPanel } from './payout-progress'
 import { cn } from '@/lib/utils'
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept as canvas background reference
@@ -254,6 +255,7 @@ export function PayoutsView() {
   // Globally selected account, shared with the Overview cockpit.
   const globalAccountId = useSelectedAccount((state) => state.accountId)
   const globalSelect = useSelectedAccount((state) => state.select)
+  const [requestFor, setRequestFor] = useState<string | undefined>()
 
   useEffect(() => {
     void load()
@@ -274,6 +276,7 @@ export function PayoutsView() {
     .reduce((sum, payout) => sum + payout.amount, 0)
   const fundedSummary = data?.fundedAccounts.find((account) => account.id === selectedAccount?.id) ?? null
   const nextEligible = fundedSummary?.eligibleAt ?? null
+  const selectedProgress = data?.progress.find((entry) => entry.accountId === selectedAccount?.id) ?? null
 
   return (
     <div className="min-h-dvh">
@@ -331,6 +334,13 @@ export function PayoutsView() {
           <p className="mt-8 text-sm text-[#94A3B8]">Loading…</p>
         ) : tab === 'payouts' ? (
           <>
+            <PayoutProgressPanel
+              entries={data?.progress ?? []}
+              onRequest={(accountId) => {
+                setRequestFor(accountId)
+                setRequestOpen(true)
+              }}
+            />
             {/* Summary bar */}
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
               <Card>
@@ -349,7 +359,9 @@ export function PayoutsView() {
                   {countdown(nextEligible)}
                 </p>
                 <p className="mt-1 text-[10px] text-slate-600">
-                  {fundedSummary ? 'Next withdrawal window for this account' : 'Payouts are available on Funded accounts only'}
+                  {selectedProgress
+                    ? `${selectedProgress.title} · ${selectedProgress.firstPayout ? 'first payout' : 'repeat payout'}`
+                    : 'Payouts are available on Funded accounts only'}
                 </p>
               </Card>
             </div>
@@ -404,7 +416,7 @@ export function PayoutsView() {
 
       {requestOpen ? (
         <RequestPayoutModal
-          preselectedId={selectedAccount?.id}
+          preselectedId={requestFor ?? selectedAccount?.id}
           onClose={() => setRequestOpen(false)}
           onSubmitted={() => void load()}
         />
