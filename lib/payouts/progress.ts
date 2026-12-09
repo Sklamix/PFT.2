@@ -162,7 +162,6 @@ function evaluationProgress(input: ProgressInput, base: PayoutProgress): PayoutP
   )
 
   const { completed, total, next } = summarize(steps)
-  const phaseLabel = twoStep ? (account.phase === 'PHASE_2' ? 'Phase 2' : 'Phase 1') : 'Challenge'
   return {
     ...base,
     stage: 'evaluation',
@@ -172,7 +171,6 @@ function evaluationProgress(input: ProgressInput, base: PayoutProgress): PayoutP
     total,
     ratio: completed / total,
     steps,
-    ...(phaseLabel ? { statusLabel: `${base.statusLabel} · ${phaseLabel}` } : {}),
   }
 }
 
@@ -196,7 +194,10 @@ function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgr
   const eligibleAt = cycleStart ? cycleStart.getTime() + PAYOUT_INTERVAL_MS : null
   const windowDone = eligibleAt != null && now.getTime() >= eligibleAt
   const daysDone = profitableDays >= MIN_PROFITABLE_DAYS
-  const consistencyDone = !exceedsConsistencyLimit(bestDay, totalProfit)
+  // No profit yet is not a passed condition, even though the limit function returns false
+  // for an empty cycle — saying "done" there would make the checklist look friendlier than
+  // the gate, which rejects the request with NO_PROFIT.
+  const consistencyDone = totalProfit.greaterThan(0) && !exceedsConsistencyLimit(bestDay, totalProfit)
   const openDone = input.openPositions === 0 && input.pendingOrders === 0
   const pendingDone = input.pendingPayouts === 0
   const reviewDone = !holdReason && !newsHold && !riskOrAbuseFlag
