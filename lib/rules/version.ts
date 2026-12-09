@@ -1,10 +1,10 @@
 /**
- * Rules versioning (rulebook v1.7). Commercial terms are fixed at purchase and
+ * Rules versioning (rulebook v1.8). Commercial terms are fixed at purchase and
  * risk/security changes apply immediately with a notice. No gap in enforcement,
  * no precedent and no earlier version creates a right to exploit a rule.
  */
 
-export const RULES_VERSION = '1.7'
+export const RULES_VERSION = '1.8'
 export const RULES_EFFECTIVE_DATE = '2026-12-09'
 
 export const NO_ACQUIRED_RIGHT =
@@ -24,11 +24,18 @@ export type RuleChange = {
 /** Newest first. Keep one entry per released rules version. */
 export const RULES_CHANGELOG: RuleChange[] = [
   {
+    version: '1.8',
+    date: '2026-12-09',
+    kind: 'commercial',
+    summary:
+      'The best-day consistency limit rises from 20% to 50%, in line with common market practice. Profitable days and consistency now share one calendar: the day a trade was opened, with partial closes aggregated to the original trade. Section 11 explains the rule with worked examples.',
+  },
+  {
     version: '1.7',
     date: '2026-12-09',
     kind: 'commercial',
     summary:
-      'A profitable day now needs 0.1% of the starting balance instead of 0.5%. Profitable days and the 20% consistency test are both measured by the day a trade closes, so one calendar governs the whole payout cycle.',
+      'A profitable day now needs 0.1% of the starting balance instead of 0.5%. The day-count calendar was revised in v1.8 and is superseded by that entry.',
   },
   {
     version: '1.6',

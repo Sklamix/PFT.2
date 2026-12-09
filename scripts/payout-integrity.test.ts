@@ -204,7 +204,7 @@ test('payout history is scoped by open date, so evaluation trades cannot leak in
 /**
  * Rulebook v1.7 lowered the profitable-day threshold from 0.5% to 0.1% and put both
  * payout metrics on one calendar. The profitable-day count used to bucket trades by
- * `closedAt` while the 20% consistency test bucketed the same trades by `openedAt`, so a
+ * `closedAt` while the consistency test bucketed the same trades by `openedAt`, so a
  * position opened at 23:50 and closed at 00:10 landed on different days for the two
  * metrics: the trader saw two different "best days" for one cycle, and a CONSISTENCY_FAILED
  * rejection could not be explained.
@@ -216,15 +216,27 @@ test('a profitable day is 0.1% of the starting balance', () => {
   assert.match(eligibility, /const MIN_PROFITABLE_DAYS = 3\b/)
 })
 
-test('profitable days and consistency bucket trades on the same calendar', () => {
+test('profitable days and consistency bucket trades on the entry-day calendar', () => {
   const eligibility = source('lib/payouts/eligibility.ts')
+  assert.equal((eligibility.match(/date: trade\.openedAt/g) ?? []).length, 1)
   assert.ok(
-    !/date: trade\.openedAt/.test(eligibility),
-    'openedAt bucketing splits the calendar from the profitable-day count',
+    !/date: trade\.closedAt/.test(eligibility),
+    'close-date bucketing lets one winner be split into several small best days',
   )
-  // One mapping by close date, consumed by both the day count and the consistency ratio.
-  assert.equal((eligibility.match(/date: trade\.closedAt/g) ?? []).length, 1)
-  assert.equal((eligibility.match(/groupPnl\(closedTrades\)/g) ?? []).length, 2)
+  // One mapping from entry day, consumed by both the day count and the consistency ratio.
+  assert.match(eligibility, /const cycleDays = groupPnl\(cycleTrades\)/)
+  assert.equal((eligibility.match(/\.\.\.cycleDays\.values\(\)/g) ?? []).length, 2)
+})
+
+/**
+ * Rulebook v1.8: 50% best-day limit. With entry-day bucketing, one position and all of its
+ * partial exits always land on the same day, so a $600 winner needs at least $600 more
+ * profit elsewhere before its share falls to 50% or below.
+ */
+test('the best-day consistency limit is 50%, inclusive at the boundary', () => {
+  const eligibility = source('lib/payouts/eligibility.ts')
+  assert.match(eligibility, /const CONSISTENCY_LIMIT = 0\.5\b/)
+  assert.match(eligibility, /best trading day exceeds 50% of total profit/)
 })
 
 test('every published copy of the profitable-day rate says 0.1%', () => {

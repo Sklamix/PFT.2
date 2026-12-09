@@ -50,7 +50,7 @@
 
 - `lib/payouts/eligibility.ts` — серверний payout gate.
 - `app/api/payouts/route.ts` — перевірка перед резервуванням payout.
-- Перевіряються: KYC, 7 днів, відсутність позицій/pending-ордерів, один pending payout, 3 profitable days, consistency 20%, min $25/1%.
+- Перевіряються: KYC, 7 днів, відсутність позицій/pending-ордерів, один pending payout, 3 profitable days, consistency 50%, min $25/1%.
 - Додано пізніше: payout holds (`PayoutHold`) і `RISK_REVIEW_HOLD` для compliance/news review.
 
 **P0-2:**
@@ -299,7 +299,7 @@
 - fee non-refundable;
 - reset: 20% within 2 days, new Phase 1, frozen blocked, 30-day cap;
 - news: eval unrestricted, funded ±5 min, 5–60 min exposure, 60+ warning;
-- consistency 20%;
+- consistency 50%;
 - daily reset 00:00 CE(S)T;
 - прибрано MT4/MT5/cTrader/DXtrade — публічно PFT Web Terminal;
 - max allocation $200K замість $400K;
@@ -453,7 +453,7 @@
 6. Немає іншого `Payout` зі статусом `PENDING`/`APPROVED`.
 7. Немає активного news/compliance flag.
 8. Є ≥3 profitable days у поточному циклі; кожен ≥0.1% від початкового балансу (v1.7).
-9. Consistency ≤20%.
+9. Consistency ≤50%.
 10. Сума ≥ `max($25, 1% of currentBalance)`.
 11. Сума ≤ available profit share.
 12. Закрити прямий API-обхід: перевірки не можна обійти через UI.
@@ -768,7 +768,7 @@
 
 **Статус: виконано.**
 
-- 80/20; no refund; 7-day payout; news windows; reset 2 days; consistency 20%.
+- 80/20; no refund; 7-day payout; news windows; reset 2 days; consistency 50%.
 - Прибрати старі 90% / on-demand / refund / “no news restrictions”.
 
 ### P1-11. Inactivity job

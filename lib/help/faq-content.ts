@@ -254,9 +254,9 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'evaluation-rules',
     question: 'What is the consistency rule?',
     answer:
-      'It applies to payouts only. Your best trading day may not account for more than 20% of the total closed profit in the payout cycle. It is a soft rule: it never closes an account, it only delays the payout until the cycle profit grows enough to bring that share down. Consistency is measured by trade open date, and partial closes are aggregated back to the original trade.',
+      'It applies to payouts only. Your best trading day may not account for more than 50% of the total closed profit in the payout cycle. It is a soft rule: it never closes an account, it only delays the payout until the cycle profit grows enough to bring that share down. Consistency is measured by trade open date, and partial closes are aggregated back to the original trade.',
     section: 11,
-    keywords: 'consistency 20% best day payout delay',
+    keywords: 'consistency 50% best day payout delay',
   },
   {
     id: 'profitable-day',
@@ -305,7 +305,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
       'KYC approved and still active.',
       'No open positions and no pending orders.',
       'At least 3 profitable days in the cycle, each at 0.1% of the starting balance.',
-      'Consistency at or below 20%.',
+      'Consistency at or below 50%.',
       'No active hard breach and no unresolved soft breach.',
       'No other payout already pending on the account.',
       'No open compliance or news review.',
@@ -355,7 +355,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'payouts',
     question: 'Why was my payout delayed?',
     answer:
-      'The usual reasons are a consistency share above 20%, fewer than 3 profitable days, positions open at the request, an incomplete KYC file, or a compliance flag on the account. These are soft conditions: the account stays open and the payout is released once the condition is fixed.',
+      'The usual reasons are a consistency share above 50%, fewer than 3 profitable days, positions open at the request, an incomplete KYC file, or a compliance flag on the account. These are soft conditions: the account stays open and the payout is released once the condition is fixed.',
     section: 20,
     keywords: 'payout held delayed pending review reason',
   },
@@ -655,7 +655,7 @@ export const HELP_MODELS: readonly HelpModel[] = [
       },
       {
         title: 'Rewards',
-        body: '80% split on the funded account. Consistency caps your best day at 20% of the payout cycle.',
+        body: '80% split on the funded account. Consistency caps your best day at 50% of the payout cycle.',
         href: '#q-consistency',
       },
     ],

@@ -11,7 +11,7 @@
 
 | Блок | Перевірка | Стан |
 |---|---|---|
-| Payout eligibility | KYC, 7 днів, flat book, 3 profitable days, consistency 20%, min amount, one pending, holds | так |
+| Payout eligibility | KYC, 7 днів, flat book, 3 profitable days, consistency 50%, min amount, one pending, holds | так |
 | Payout drawdown | `riskEquity = equity + withdrawnProfit`, fixed-dollar trailing, static floor | так |
 | Passing | server-side target + min days + flat + KYC; target lock cancels existing pending orders; auto pass + auto-funding після KYC | так |
 | Static / trailing | `drawdownMode` з checkout до engine і термінала | так |
@@ -152,7 +152,7 @@ appeals, paid reset, frozen backups, risk flags, session risk, rules notices, п
 1. Funded-акаунт молодший за 7 днів → payout відхилено.
 2. Відкрита позиція або pending-ордер → payout відхилено.
 3. Менше 3 profitable days → відхилено.
-4. Один день > 20% прибутку → відхилено (consistency).
+4. Один день > 50% прибутку → відхилено (consistency).
 5. Активний hold → відхилено.
 6. Усі умови виконані → payout створюється, balance не змінює peak/floor.
 

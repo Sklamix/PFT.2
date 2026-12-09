@@ -341,7 +341,7 @@ export function HelpRewards() {
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/70 bg-card/25 px-5 py-4">
         {[
           '3 profitable days per cycle',
-          'Consistency ≤ 20%',
+          'Consistency ≤ 50%',
           'Minimum $25 or 1% of balance',
           'No maximum',
         ].map((item) => (

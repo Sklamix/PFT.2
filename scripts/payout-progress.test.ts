@@ -24,10 +24,16 @@ test('the progress builder imports the enforcement helpers instead of restating 
   assert.ok(!/const CONSISTENCY_LIMIT\s*=/.test(progress), 'consistency limit must not be duplicated')
 })
 
-test('both payout metrics in the projection use the close-date calendar', () => {
+test('both payout metrics in the projection use the entry-day calendar', () => {
   const progress = source('lib/payouts/progress.ts')
-  assert.match(progress, /date: trade\.closedAt/)
-  assert.ok(!/date: trade\.openedAt/.test(progress), 'openedAt bucketing would split the calendar again')
+  assert.match(progress, /date: trade\.openedAt/)
+  assert.ok(!/date: trade\.closedAt/.test(progress), 'close-date bucketing would split the calendar again')
+})
+
+test('the progress card publishes the 50% consistency limit', () => {
+  const progress = source('lib/payouts/progress.ts')
+  assert.match(progress, /Best day ≤50% of profit/)
+  assert.match(progress, /50 \/ Math\.max\(consistencyPct, 1\)/)
 })
 
 test('every purchased account gets its own progress entry', () => {

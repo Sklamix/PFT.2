@@ -28,7 +28,7 @@ const MIN_PAYOUT_USD = 25
 export const PROFITABLE_DAY_RATE = 0.001
 export const PROFITABLE_DAY_LABEL = '0.1%'
 export const MIN_PROFITABLE_DAYS = 3
-const CONSISTENCY_LIMIT = 0.2
+export const CONSISTENCY_LIMIT = 0.5
 const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const NEWS_HOLD_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -83,7 +83,7 @@ export function isProfitableDay(pnl: Prisma.Decimal, initialBalance: Prisma.Deci
   return pnl.greaterThanOrEqualTo(initialBalance.times(toDecimal(PROFITABLE_DAY_RATE)))
 }
 
-/** Best-day consistency limit (20%) compared in Decimal, exactly at the boundary. */
+/** Best-day consistency limit (50%) compared in Decimal, exactly at the boundary. */
 export function exceedsConsistencyLimit(bestDay: Prisma.Decimal, totalProfit: Prisma.Decimal): boolean {
   if (totalProfit.lessThanOrEqualTo(0)) return false
   return bestDay.dividedBy(totalProfit).greaterThan(toDecimal(CONSISTENCY_LIMIT))
@@ -204,7 +204,7 @@ export async function checkPayoutEligibility(
   const history = await tx.tradeHistory.findMany({
     // The cycle boundary is the open date: a trade belongs to the cycle it was opened in.
     // Scoping by close date let evaluation trades (closed after funding) leak into the first
-    // payout cycle. This is only the boundary test — the day buckets below use close date.
+    // payout cycle. Day buckets below use the entry date, not the close date.
     where: { tradingAccountId: account.id, openedAt: { gte: cycleStart } },
     select: { pnl: true, netPnl: true, openedAt: true, closedAt: true },
   })
@@ -212,14 +212,14 @@ export async function checkPayoutEligibility(
   const initialBalance = account.initialBalance
   const pnlOf = (trade: { pnl: number; netPnl: Prisma.Decimal | null }) =>
     trade.netPnl != null ? trade.netPnl : toDecimal(trade.pnl)
-  // One calendar for the whole cycle. A trading day is the day the money was realised,
-  // so a position opened at 23:50 and closed at 00:10 belongs to the day it closed — for
-  // the profitable-day count and for the consistency ratio alike. Bucketing one metric by
-  // open date and the other by close date produced two different "best days" for the same
-  // cycle and made a CONSISTENCY_FAILED rejection impossible to explain to the trader.
-  const closedTrades = history.map((trade) => ({ pnl: pnlOf(trade), date: trade.closedAt }))
-  const closedDays = groupPnl(closedTrades)
-  const profitableDays = [...closedDays.values()].filter((pnl) => isProfitableDay(pnl, initialBalance)).length
+  // One calendar for the whole cycle: the day the trade was ENTERED. Every partial exit of
+  // the same position carries its original openedAt, so splitting one large winner across
+  // several days cannot spread it into several small "best days". Bucketing one metric by
+  // open date and the other by close date used to give two different "best days" for the
+  // same cycle and made a CONSISTENCY_FAILED rejection impossible to explain.
+  const cycleTrades = history.map((trade) => ({ pnl: pnlOf(trade), date: trade.openedAt }))
+  const cycleDays = groupPnl(cycleTrades)
+  const profitableDays = [...cycleDays.values()].filter((pnl) => isProfitableDay(pnl, initialBalance)).length
   if (profitableDays < MIN_PROFITABLE_DAYS) {
     return {
       ok: false,
@@ -228,11 +228,11 @@ export async function checkPayoutEligibility(
     }
   }
 
-  const totalProfit = closedTrades.reduce((sum, trade) => sum.plus(trade.pnl), toDecimal(0))
+  const totalProfit = cycleTrades.reduce((sum, trade) => sum.plus(trade.pnl), toDecimal(0))
   if (totalProfit.lessThanOrEqualTo(0)) {
     return { ok: false, code: 'NO_PROFIT', message: 'The payout cycle has no positive profit.' }
   }
-  const bestDay = [...groupPnl(closedTrades).values()].reduce(
+  const bestDay = [...cycleDays.values()].reduce(
     (best, value) => (value.greaterThan(best) ? value : best),
     toDecimal(0),
   )
@@ -240,7 +240,7 @@ export async function checkPayoutEligibility(
     return {
       ok: false,
       code: 'CONSISTENCY_FAILED',
-      message: 'The best trading day exceeds 20% of total profit in this payout cycle.',
+      message: 'The best trading day exceeds 50% of total profit in this payout cycle.',
     }
   }
 

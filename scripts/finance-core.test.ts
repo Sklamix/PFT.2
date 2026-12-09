@@ -966,9 +966,9 @@ test('phase and payout gates compare exact Decimal boundaries', () => {
   assert.equal(isProfitableDay(threshold, start), true)
   assert.equal(isProfitableDay(threshold.minus(D('0.01')), start), false)
 
-  assert.equal(exceedsConsistencyLimit(D(20), D(100)), false)
-  assert.equal(exceedsConsistencyLimit(D('20.01'), D(100)), true)
-  assert.equal(exceedsConsistencyLimit(D(20), D(0)), false)
+  assert.equal(exceedsConsistencyLimit(D(50), D(100)), false)
+  assert.equal(exceedsConsistencyLimit(D('50.01'), D(100)), true)
+  assert.equal(exceedsConsistencyLimit(D(50), D(0)), false)
 })
 
 test('target lock is Decimal at the exact boundary and at scale', () => {

@@ -143,9 +143,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [11],
     cites: [{ section: 11, contains: 'не може становити більше' }, { section: 11, contains: 'soft rule' }],
     answer: {
-      uk: 'Consistency rule обмежує частку найкращого торгового дня: він не може дати більше ніж 20% загального закритого прибутку payout-циклу. Це soft rule — рахунок не закривається, payout просто відкладається.',
-      ru: 'Consistency rule ограничивает долю лучшего торгового дня: он не может дать больше 20% общего закрытого профита payout-цикла. Это soft rule — счёт не закрывается, payout просто откладывается.',
-      en: 'The consistency rule caps your best trading day at 20% of the payout cycle closed profit. It is a soft rule: the account is not closed, the payout is only delayed.',
+      uk: 'Consistency rule обмежує частку найкращого торгового дня: він не може дати більше ніж 50% загального закритого прибутку payout-циклу. Це soft rule — рахунок не закривається, payout просто відкладається.',
+      ru: 'Consistency rule ограничивает долю лучшего торгового дня: он не может дать больше 50% общего закрытого профита payout-цикла. Это soft rule — счёт не закрывается, payout просто откладывается.',
+      en: 'The consistency rule caps your best trading day at 50% of the payout cycle closed profit. It is a soft rule: the account is not closed, the payout is only delayed.',
     },
   },
   {
@@ -173,9 +173,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [1, 19],
     cites: [{ section: 1, contains: 'Порушення, яке не закриває рахунок' }],
     answer: {
-      uk: 'Soft breach не закриває рахунок, але блокує або зменшує payout чи вимагає виправлення. Приклад — consistency понад 20% або недостатня кількість profitable days.',
-      ru: 'Soft breach не закрывает счёт, но блокирует или уменьшает payout либо требует исправления. Пример — consistency выше 20% или недостаточное количество profitable days.',
-      en: 'A soft breach does not close the account, but it blocks or reduces the payout or requires a fix — for example consistency above 20% or too few profitable days.',
+      uk: 'Soft breach не закриває рахунок, але блокує або зменшує payout чи вимагає виправлення. Приклад — consistency понад 50% або недостатня кількість profitable days.',
+      ru: 'Soft breach не закрывает счёт, но блокирует или уменьшает payout либо требует исправления. Пример — consistency выше 50% или недостаточное количество profitable days.',
+      en: 'A soft breach does not close the account, but it blocks or reduces the payout or requires a fix — for example consistency above 50% or too few profitable days.',
     },
   },
   {
@@ -530,9 +530,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [11],
     cites: [{ section: 11, contains: 'найкращий день' }, { section: 11, contains: 'Часткові закриття агрегуються' }],
     answer: {
-      uk: 'Береться найкращий торговий день і ділиться на загальний закритий прибуток циклу. Часткові закриття агрегуються до оригінальної угоди, тому «розмазати» один великий прибуток по днях не вийде. Щоб частка впала до 20%, треба наростити прибуток циклу.',
-      ru: 'Берётся лучший торговый день и делится на общий закрытый профит цикла. Частичные закрытия агрегируются к оригинальной сделке, поэтому «размазать» одну большую прибыль по дням не выйдет. Чтобы доля упала до 20%, нужно нарастить прибыль цикла.',
-      en: 'Your best trading day is divided by the cycle closed profit. Partial closes are aggregated back to the original trade, so one big profit cannot be spread across days. To bring the share down to 20%, grow the cycle profit.',
+      uk: 'Береться день із найбільшим прибутком і ділиться на загальний прибуток циклу. День рахується за датою відкриття угоди: часткові закриття агрегуються до оригінальної угоди, тому «розмазати» один великий прибуток по днях не вийде. Ліміт — 50% включно. Щоб частка впала, треба наростити прибуток циклу в інші дні.',
+      ru: 'Берётся день с наибольшей прибылью и делится на общий профит цикла. День считается по дате открытия сделки: частичные закрытия агрегируются к оригинальной сделке, поэтому «размазать» одну большую прибыль по дням не выйдет. Лимит — 50% включительно. Чтобы доля упала, нужно нарастить прибыль цикла в другие дни.',
+      en: 'Your best entry day is divided by the cycle closed profit. A trade belongs to the day it was opened: partial closes are aggregated back to the original trade, so one big profit cannot be spread across days. The limit is 50% inclusive. To lower the share, earn more profit on other days.',
     },
   },
 
@@ -638,9 +638,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [17],
     cites: [{ section: 17, contains: 'Усі умови мають бути виконані одночасно' }, { section: 17, contains: 'Мінімум **3 profitable days**' }],
     answer: {
-      uk: 'Умови мають виконуватись одночасно: KYC схвалено, немає відкритих позицій і pending-ордерів, є мінімум 3 profitable days, consistency не вище 20%, немає hard breach чи незакритого soft breach, немає іншого pending payout і немає активного compliance review.',
-      ru: 'Условия должны выполняться одновременно: KYC одобрен, нет открытых позиций и pending-ордеров, есть минимум 3 profitable days, consistency не выше 20%, нет hard breach или незакрытого soft breach, нет другого pending payout и нет активного compliance review.',
-      en: 'The conditions apply together: KYC approved, no open positions or pending orders, at least 3 profitable days, consistency at or below 20%, no hard breach or open soft breach, no other pending payout and no active compliance review.',
+      uk: 'Умови мають виконуватись одночасно: KYC схвалено, немає відкритих позицій і pending-ордерів, є мінімум 3 profitable days, consistency не вище 50%, немає hard breach чи незакритого soft breach, немає іншого pending payout і немає активного compliance review.',
+      ru: 'Условия должны выполняться одновременно: KYC одобрен, нет открытых позиций и pending-ордеров, есть минимум 3 profitable days, consistency не выше 50%, нет hard breach или незакрытого soft breach, нет другого pending payout и нет активного compliance review.',
+      en: 'The conditions apply together: KYC approved, no open positions or pending orders, at least 3 profitable days, consistency at or below 50%, no hard breach or open soft breach, no other pending payout and no active compliance review.',
     },
   },
   {

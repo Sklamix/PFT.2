@@ -880,7 +880,7 @@ test('Q5: active hold blocks request; expired news hold does not; expiry creates
       const { checkPayoutEligibility } = await import('../lib/payouts/eligibility')
       return checkPayoutEligibility(tx, { accountId: h.account.id, userId: h.user.id, amount: AMOUNT })
     })
-    // Eligibility needs 3+ profitable days of ≥0.1% and best day ≤20% of total profit.
+    // Eligibility needs 3+ profitable days of ≥0.1% and best day ≤50% of total profit.
     for (let day = 0; day < 5; day += 1) {
       const at = new Date(now - (10 - day) * 24 * 3600_000)
       await setup.tradeHistory.create({

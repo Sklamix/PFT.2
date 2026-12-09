@@ -178,12 +178,14 @@ function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgr
   const { now, cycleStart, trades, kycApproved, riskOrAbuseFlag, holdReason, newsHold } = input
   const initialBalance = toDecimal(input.account.initialBalance)
   const pnlOf = (trade: ProgressTrade) => trade.netPnl ?? toDecimal(trade.pnl)
-  // Same calendar as the server gate: a day is the day the trades closed.
-  const closedTrades = trades.map((trade) => ({ pnl: pnlOf(trade), date: trade.closedAt }))
-  const closedDays = groupPnl(closedTrades)
-  const profitableDays = [...closedDays.values()].filter((pnl) => isProfitableDay(pnl, initialBalance)).length
-  const totalProfit = closedTrades.reduce((sum, trade) => sum.plus(trade.pnl), toDecimal(0))
-  const bestDay = [...closedDays.values()].reduce(
+  // Same calendar as the server gate: the day the trade was entered. Partial exits of one
+  // position carry the same openedAt and therefore stay on one day — they cannot be spread
+  // into several small "best days" to get under the limit.
+  const cycleTrades = trades.map((trade) => ({ pnl: pnlOf(trade), date: trade.openedAt }))
+  const cycleDays = groupPnl(cycleTrades)
+  const profitableDays = [...cycleDays.values()].filter((pnl) => isProfitableDay(pnl, initialBalance)).length
+  const totalProfit = cycleTrades.reduce((sum, trade) => sum.plus(trade.pnl), toDecimal(0))
+  const bestDay = [...cycleDays.values()].reduce(
     (best, value) => (value.greaterThan(best) ? value : best),
     toDecimal(0),
   )
@@ -216,9 +218,9 @@ function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgr
       value: `${Math.min(profitableDays, MIN_PROFITABLE_DAYS)}/${MIN_PROFITABLE_DAYS} days`,
       ratio: profitableDays / MIN_PROFITABLE_DAYS,
     }),
-    step('consistency', 'Best day ≤20% of profit', consistencyDone, 'No single day may contribute more than 20% of the cycle profit.', {
+    step('consistency', 'Best day ≤50% of profit', consistencyDone, 'No single entry day may contribute more than 50% of the cycle profit. Partial exits stay on their entry day.', {
       value: totalProfit.greaterThan(0) ? `${consistencyPct}%` : 'No profit yet',
-      ratio: consistencyDone ? 1 : Math.min(1, 20 / Math.max(consistencyPct, 1)),
+      ratio: consistencyDone ? 1 : Math.min(1, 50 / Math.max(consistencyPct, 1)),
     }),
     step('positions', 'No open positions or pending orders', openDone, 'Close everything before requesting.', {
       value: `${input.openPositions + input.pendingOrders} open`,

@@ -89,8 +89,8 @@ const ROWS: { group: string; rows: { label: string; one: Cell; two: Cell; note?:
       },
       {
         label: 'Conditions',
-        one: '3 profitable days, consistency ≤20%, KYC approved, no open positions',
-        two: '3 profitable days, consistency ≤20%, KYC approved, no open positions',
+        one: '3 profitable days, consistency ≤50%, KYC approved, no open positions',
+        two: '3 profitable days, consistency ≤50%, KYC approved, no open positions',
       },
     ],
   },

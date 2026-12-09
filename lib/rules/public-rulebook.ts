@@ -1,7 +1,7 @@
 /**
  * The public rulebook.
  *
- * Source of truth: `docs/PFT-rulebook-v1.md` (v1.6, effective 27 October 2026). This module is
+ * Source of truth: `docs/PFT-rulebook-v1.md` (v1.8, effective 9 December 2026). This module is
  * the English rendering the site publishes, because Terms §4 promises the Evaluation Rules are
  * "shown in full before purchase and also available on this website" — and until this page
  * existed, they were in neither place.
@@ -51,7 +51,7 @@ export const RULEBOOK: RuleSection[] = [
           ['Balance', 'Closed profit and loss on the account.'],
           ['Equity', 'Balance plus the floating profit or loss of open positions, including commissions and swaps.'],
           ['Trading day', '00:00:00–23:59:59 platform time (CET/CEST).'],
-          ['Profitable day', 'A day closing with net profit of at least 0.1% of the account’s starting balance.'],
+          ['Profitable day', 'A day on which trades were opened whose net realised profit is at least 0.1% of the account’s starting balance. Partial closes count on the day the original trade was opened.'],
           ['Daily loss', 'Loss measured from the higher of balance or equity at 00:00 CET/CEST.'],
           ['Max drawdown', 'The maximum total loss allowed from the starting balance or from the high-water mark.'],
           ['High-water mark', 'The highest equity reached; trailing drawdown is measured from it.'],
@@ -264,17 +264,29 @@ export const RULEBOOK: RuleSection[] = [
     number: 11,
     title: 'Consistency rule',
     blocks: [
-      { kind: 'p', text: 'This applies only to payouts on a funded account. During an evaluation, consistency never blocks a pass. Your best trading day may not account for more than 20% of the total closed profit in the payout cycle.' },
-      { kind: 'p', text: 'It is a soft rule: it does not close the account, it delays the payout. The cycle resets after a payout. Consistency is measured by the date a trade was opened, not the date of a partial close, and partial closes are aggregated back to the original trade — one large profit cannot be spread across days. All accounts in the same risk group are assessed together.' },
+      { kind: 'p', text: 'This is a check on how evenly your profit is spread. It is not a cap on how much you may earn in one day. It asks one question: did almost all of the cycle profit come from a single lucky day?' },
+      { kind: 'p', text: 'The calculation is one ratio: best day ÷ total cycle profit × 100%. Above 50% delays the payout. Exactly 50% passes — the limit is inclusive.' },
       {
-        kind: 'table',
-        head: ['Example', 'Value'],
-        rows: [
-          ['Total profit in the cycle', '$1,000'],
-          ['Best day', '$300 = 30% — payout not available'],
-          ['To reach 20%, the cycle must grow to', '$1,500'],
+        kind: 'list',
+        items: [
+          'A day is the day a trade was OPENED, in platform time (CET/CEST). A trade opened at 23:50 and closed at 00:10 belongs to the first day.',
+          'Partial closes are aggregated back to the original trade, so one profit cannot be spread across several days by closing it in pieces.',
+          'The denominator is the net profit of the whole cycle, losing days included and commissions already deducted. Losses shrink it, which raises your percentage.',
+          'Only trades opened after funding (or after the previous payout) are counted. Evaluation trades never enter this calculation.',
         ],
       },
+      {
+        kind: 'table',
+        head: ['Situation', 'Best day', 'Cycle profit', 'Share', 'Result'],
+        rows: [
+          ['Profit spread evenly', '$250', '$1,000', '25%', 'Payout allowed'],
+          ['One strong day', '$600', '$1,000', '60%', 'Delayed'],
+          ['$200 more earned on other days', '$600', '$1,200', '50%', 'Payout allowed'],
+          ['A loss shrank the denominator', '$400', '$600', '66.7%', 'Delayed'],
+        ],
+      },
+      { kind: 'p', text: 'If the rule fails, splitting the large trade into partial closes will not help — those exits still belong to its entry day. Earn more profit on other days: the best day stays the same while the denominator grows.' },
+      { kind: 'note', text: 'Applied to funded payouts only, never during evaluation. This is a soft rule: the account is not closed, only the payout is delayed. The cycle and the percentage reset after a payout.' },
     ],
   },
   {
@@ -374,7 +386,7 @@ export const RULEBOOK: RuleSection[] = [
         'KYC approved.',
         'No open positions and no pending orders at the time of the request.',
         'At least three profitable days in the cycle, each at least 0.1% of the starting balance.',
-        'Consistency at or below 20%.',
+        'Consistency at or below 50%.',
         'No active hard breach and no unresolved soft breach.',
         'No other pending payout on the account.',
         'No active compliance or news review, and no news flag.',
@@ -431,7 +443,7 @@ export const RULEBOOK: RuleSection[] = [
           ['Refusal of KYC or AML', 'Account closed, payout blocked, fee not refunded.'],
         ],
       },
-      { kind: 'p', text: 'A soft breach does not close the account but delays or adjusts a payout: consistency above 20%, too few profitable days, positions open at the time of the request, incomplete KYC, technical or documentation questions, a first news violation (warning naming the account, profit removed only from that trade) or a first overnight violation (warning, profit removed from positions held through the cutoff). The payout is delayed until the issue is resolved, and a repeat goes to manual review.' },
+      { kind: 'p', text: 'A soft breach does not close the account but delays or adjusts a payout: consistency above 50%, too few profitable days, positions open at the time of the request, incomplete KYC, technical or documentation questions, a first news violation (warning naming the account, profit removed only from that trade) or a first overnight violation (warning, profit removed from positions held through the cutoff). The payout is delayed until the issue is resolved, and a repeat goes to manual review.' },
     ],
   },
   {
