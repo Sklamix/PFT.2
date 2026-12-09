@@ -348,6 +348,12 @@ export function ChallengeCalculator({
                 Join the waitlist →
               </a>
             </p>
+            <p className="mt-2 text-xs text-slate-500">
+              Choosing between the two models?{' '}
+              <a href="/compare" className="text-primary underline-offset-4 transition hover:underline">
+                Compare every limit side by side →
+              </a>
+            </p>
           </div>
 
           <div className="grid lg:grid-cols-[1fr_400px]">

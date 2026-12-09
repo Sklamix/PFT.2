@@ -8,6 +8,7 @@ const COLUMNS = [
     links: [
       { label: '1-Step Challenge', href: '/#challenges' },
       { label: '2-Step Evaluation', href: '/#challenges' },
+      { label: 'Compare models', href: '/compare' },
       { label: 'Scaling Plan', href: '/#challenges' },
     ],
   },
