@@ -178,3 +178,25 @@ test('checkout fails closed when the order row cannot be persisted', () => {
   // providerOrderId is unique; a millisecond-only id could collide.
   assert.match(checkout, /PFT-\$\{Date\.now\(\)\}-\$\{randomUUID\(\)\.slice\(0, 8\)\}/)
 })
+
+/**
+ * Found by driving a real evaluation to funded and then requesting a payout (e2e run of
+ * 9 Dec 2026). Funding resets the account row in place, so the evaluation trades stay
+ * attached to it. Two filters made them count toward the payout cycle: `firstTrade` was the
+ * earliest trade on the row (so the 7-day window started before funding), and history was
+ * scoped by `closedAt` (so trades closed after funding were included even though they were
+ * opened during the evaluation). Both inflated the profitable-day count and distorted the
+ * consistency ratio.
+ */
+test('the payout cycle starts at funding, not at the first evaluation trade', () => {
+  const eligibility = source('lib/payouts/eligibility.ts')
+  assert.match(eligibility, /openedAt: \{ gte: fundingTime \}/)
+  assert.match(eligibility, /action: \{ in: \[\.\.\.FUNDING_ACTIONS\] \}/)
+  assert.match(eligibility, /'ACCOUNT_AUTO_FUNDED'/)
+})
+
+test('payout history is scoped by open date, so evaluation trades cannot leak in', () => {
+  const eligibility = source('lib/payouts/eligibility.ts')
+  assert.match(eligibility, /where: \{ tradingAccountId: account\.id, openedAt: \{ gte: cycleStart \} \}/)
+  assert.ok(!/closedAt: \{ gte: cycleStart \}/.test(eligibility), 'close-date scoping is the bug')
+})

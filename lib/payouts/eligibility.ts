@@ -29,6 +29,31 @@ const CONSISTENCY_LIMIT = 0.2
 const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const NEWS_HOLD_MS = 7 * 24 * 60 * 60 * 1000
 
+/**
+ * Actions that mark the moment an evaluation became a funded account. Funding resets the
+ * account row in place, so its evaluation trades stay attached to the same account — the
+ * payout cycle has to start at the funding, not at the first trade ever recorded on the row.
+ */
+const FUNDING_ACTIONS = [
+  'ACCOUNT_AUTO_FUNDED',
+  'FUNDED_APPROVAL_APPROVED',
+  'ACCOUNT_OVERRIDE_APPROVED',
+  'ACCOUNT_ADMIN_GRANTED',
+] as const
+
+async function fundedAt(
+  tx: Prisma.TransactionClient,
+  accountId: string,
+  fallback: Date,
+): Promise<Date> {
+  const marker = await tx.auditLog.findFirst({
+    where: { accountId, action: { in: [...FUNDING_ACTIONS] } },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  })
+  return marker?.createdAt ?? fallback
+}
+
 const berlinDay = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin',
   year: 'numeric',
@@ -76,6 +101,7 @@ export async function checkPayoutEligibility(
       id: true,
       initialBalance: true,
       currentBalance: true,
+      createdAt: true,
       user: { select: { kycStatus: true, riskFlaggedAt: true, abuseFlaggedAt: true } },
     },
   })
@@ -127,6 +153,7 @@ export async function checkPayoutEligibility(
     }
   }
 
+  const fundingTime = await fundedAt(tx, account.id, account.createdAt)
   const [openPositions, pendingOrders, pendingPayouts, firstTrade, lastDisbursed] = await Promise.all([
     tx.position.count({ where: { tradingAccountId: account.id, status: 'OPEN' } }),
     tx.pendingTradeOrder.count({ where: { tradingAccountId: account.id, status: 'PENDING' } }),
@@ -134,7 +161,10 @@ export async function checkPayoutEligibility(
       where: { accountId: account.id, status: { in: ['PENDING', 'APPROVED'] } },
     }),
     tx.tradeHistory.findFirst({
-      where: { tradingAccountId: account.id },
+      // Only trades opened after the account was funded count. Evaluation trades share the
+      // same account row (funding resets it in place) and must not satisfy the payout window,
+      // the profitable-day count or the consistency ratio.
+      where: { tradingAccountId: account.id, openedAt: { gte: fundingTime } },
       orderBy: { openedAt: 'asc' },
       select: { openedAt: true },
     }),
@@ -169,7 +199,10 @@ export async function checkPayoutEligibility(
   }
 
   const history = await tx.tradeHistory.findMany({
-    where: { tradingAccountId: account.id, closedAt: { gte: cycleStart } },
+    // Filtered by open date, not close date: a trade belongs to the cycle it was opened in,
+    // which is also how consistency is measured. Filtering by close date let evaluation trades
+    // (closed after funding) leak into the first payout cycle.
+    where: { tradingAccountId: account.id, openedAt: { gte: cycleStart } },
     select: { pnl: true, netPnl: true, openedAt: true, closedAt: true },
   })
 

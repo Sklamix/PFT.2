@@ -288,7 +288,11 @@ function mapOrder(
 }
 
 function filterClause(filter: TraderFilter): Prisma.TradingAccountWhereInput {
-  if (filter === 'breached') return { status: { in: ['BREACHED_DAILY', 'BREACHED_MAX'] } }
+  // The engine writes the generic BREACHED status and records the kind on AccountBreachEvent;
+  // only the manual admin kill-switch writes BREACHED_DAILY / BREACHED_MAX. Filtering on those
+  // two alone hid every drawdown breach the engine produced from the desk.
+  if (filter === 'breached')
+    return { status: { in: ['BREACHED', 'BREACHED_DAILY', 'BREACHED_MAX'] } }
   if (filter === 'funded') return { status: 'FUNDED' }
   if (filter === 'evaluation') return { status: 'ACTIVE', phase: { in: ['PHASE_1', 'PHASE_2'] } }
   return {}
