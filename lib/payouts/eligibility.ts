@@ -24,7 +24,10 @@ export type PayoutEligibility =
   | { ok: false; code: PayoutEligibilityCode; message: string }
 
 const MIN_PAYOUT_USD = 25
-const PROFITABLE_DAY_RATE = 0.005
+/** 0.1% of the starting balance. Published as PROFITABLE_DAY_LABEL in the rulebook. */
+const PROFITABLE_DAY_RATE = 0.001
+const PROFITABLE_DAY_LABEL = '0.1%'
+const MIN_PROFITABLE_DAYS = 3
 const CONSISTENCY_LIMIT = 0.2
 const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const NEWS_HOLD_MS = 7 * 24 * 60 * 60 * 1000
@@ -75,7 +78,7 @@ function groupPnl(entries: { pnl: Prisma.Decimal; date: Date }[]) {
   return grouped
 }
 
-/** A profitable day is 0.5% of the cycle starting balance, compared in Decimal. */
+/** A profitable day is 0.1% of the cycle starting balance, compared in Decimal. */
 export function isProfitableDay(pnl: Prisma.Decimal, initialBalance: Prisma.Decimal): boolean {
   return pnl.greaterThanOrEqualTo(initialBalance.times(toDecimal(PROFITABLE_DAY_RATE)))
 }
@@ -199,9 +202,9 @@ export async function checkPayoutEligibility(
   }
 
   const history = await tx.tradeHistory.findMany({
-    // Filtered by open date, not close date: a trade belongs to the cycle it was opened in,
-    // which is also how consistency is measured. Filtering by close date let evaluation trades
-    // (closed after funding) leak into the first payout cycle.
+    // The cycle boundary is the open date: a trade belongs to the cycle it was opened in.
+    // Scoping by close date let evaluation trades (closed after funding) leak into the first
+    // payout cycle. This is only the boundary test — the day buckets below use close date.
     where: { tradingAccountId: account.id, openedAt: { gte: cycleStart } },
     select: { pnl: true, netPnl: true, openedAt: true, closedAt: true },
   })
@@ -209,24 +212,27 @@ export async function checkPayoutEligibility(
   const initialBalance = account.initialBalance
   const pnlOf = (trade: { pnl: number; netPnl: Prisma.Decimal | null }) =>
     trade.netPnl != null ? trade.netPnl : toDecimal(trade.pnl)
-  const closedDays = groupPnl(history.map((trade) => ({ pnl: pnlOf(trade), date: trade.closedAt })))
+  // One calendar for the whole cycle. A trading day is the day the money was realised,
+  // so a position opened at 23:50 and closed at 00:10 belongs to the day it closed — for
+  // the profitable-day count and for the consistency ratio alike. Bucketing one metric by
+  // open date and the other by close date produced two different "best days" for the same
+  // cycle and made a CONSISTENCY_FAILED rejection impossible to explain to the trader.
+  const closedTrades = history.map((trade) => ({ pnl: pnlOf(trade), date: trade.closedAt }))
+  const closedDays = groupPnl(closedTrades)
   const profitableDays = [...closedDays.values()].filter((pnl) => isProfitableDay(pnl, initialBalance)).length
-  if (profitableDays < 3) {
+  if (profitableDays < MIN_PROFITABLE_DAYS) {
     return {
       ok: false,
       code: 'NOT_ENOUGH_PROFITABLE_DAYS',
-      message: 'At least 3 profitable days of 0.5% or more are required in the current payout cycle.',
+      message: `At least ${MIN_PROFITABLE_DAYS} profitable days of ${PROFITABLE_DAY_LABEL} or more are required in the current payout cycle.`,
     }
   }
 
-  const consistencyTrades = history
-    .filter((trade) => trade.openedAt >= cycleStart)
-    .map((trade) => ({ pnl: pnlOf(trade), date: trade.openedAt }))
-  const totalProfit = consistencyTrades.reduce((sum, trade) => sum.plus(trade.pnl), toDecimal(0))
+  const totalProfit = closedTrades.reduce((sum, trade) => sum.plus(trade.pnl), toDecimal(0))
   if (totalProfit.lessThanOrEqualTo(0)) {
     return { ok: false, code: 'NO_PROFIT', message: 'The payout cycle has no positive profit.' }
   }
-  const bestDay = [...groupPnl(consistencyTrades).values()].reduce(
+  const bestDay = [...groupPnl(closedTrades).values()].reduce(
     (best, value) => (value.greaterThan(best) ? value : best),
     toDecimal(0),
   )

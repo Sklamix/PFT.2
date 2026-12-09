@@ -200,3 +200,47 @@ test('payout history is scoped by open date, so evaluation trades cannot leak in
   assert.match(eligibility, /where: \{ tradingAccountId: account\.id, openedAt: \{ gte: cycleStart \} \}/)
   assert.ok(!/closedAt: \{ gte: cycleStart \}/.test(eligibility), 'close-date scoping is the bug')
 })
+
+/**
+ * Rulebook v1.7 lowered the profitable-day threshold from 0.5% to 0.1% and put both
+ * payout metrics on one calendar. The profitable-day count used to bucket trades by
+ * `closedAt` while the 20% consistency test bucketed the same trades by `openedAt`, so a
+ * position opened at 23:50 and closed at 00:10 landed on different days for the two
+ * metrics: the trader saw two different "best days" for one cycle, and a CONSISTENCY_FAILED
+ * rejection could not be explained.
+ */
+test('a profitable day is 0.1% of the starting balance', () => {
+  const eligibility = source('lib/payouts/eligibility.ts')
+  assert.match(eligibility, /const PROFITABLE_DAY_RATE = 0\.001\b/)
+  assert.match(eligibility, /const PROFITABLE_DAY_LABEL = '0\.1%'/)
+  assert.match(eligibility, /const MIN_PROFITABLE_DAYS = 3\b/)
+})
+
+test('profitable days and consistency bucket trades on the same calendar', () => {
+  const eligibility = source('lib/payouts/eligibility.ts')
+  assert.ok(
+    !/date: trade\.openedAt/.test(eligibility),
+    'openedAt bucketing splits the calendar from the profitable-day count',
+  )
+  // One mapping by close date, consumed by both the day count and the consistency ratio.
+  assert.equal((eligibility.match(/date: trade\.closedAt/g) ?? []).length, 1)
+  assert.equal((eligibility.match(/groupPnl\(closedTrades\)/g) ?? []).length, 2)
+})
+
+test('every published copy of the profitable-day rate says 0.1%', () => {
+  const tsSurfaces = {
+    'public /rules page': source('lib/rules/public-rulebook.ts'),
+    'help FAQ': source('lib/help/faq-content.ts'),
+    'assistant FAQ': source('lib/ai/faq-data.ts'),
+  }
+  for (const [name, text] of Object.entries(tsSurfaces)) {
+    assert.ok(/0\.1%/.test(text), `${name} must publish the 0.1% rate`)
+    assert.ok(!/0\.5%/.test(text), `${name} still mentions the old 0.5% rate`)
+  }
+
+  // The rulebook documents the old value in its own changelog, so assert the two operative
+  // clauses rather than the absence of the string.
+  const rulebook = source('docs/PFT-rulebook-v1.md')
+  assert.match(rulebook, /закритий чистий прибуток ≥ 0\.1% від початкового розміру рахунку/)
+  assert.match(rulebook, /Мінімум \*\*3 profitable days\*\* у циклі, кожен ≥0\.1% від стартового балансу/)
+})

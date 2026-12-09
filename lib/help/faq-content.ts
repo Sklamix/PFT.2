@@ -263,9 +263,9 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'evaluation-rules',
     question: 'What counts as a profitable day?',
     answer:
-      'A day on which your closed net profit is at least 0.5% of the account’s starting size. Payouts need 3 of them per cycle.',
+      'A day on which your closed net profit is at least 0.1% of the account’s starting size. The day is the one the trades close on, server time, and winners and losers on that day are summed. Payouts need 3 of them per cycle.',
     section: 17,
-    keywords: 'profitable day 0.5 percent',
+    keywords: 'profitable day 0.1 percent closed profit',
   },
   {
     id: 'breach',
@@ -304,7 +304,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     points: [
       'KYC approved and still active.',
       'No open positions and no pending orders.',
-      'At least 3 profitable days in the cycle, each at 0.5% of the starting balance.',
+      'At least 3 profitable days in the cycle, each at 0.1% of the starting balance.',
       'Consistency at or below 20%.',
       'No active hard breach and no unresolved soft breach.',
       'No other payout already pending on the account.',

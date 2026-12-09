@@ -428,7 +428,7 @@
 Не впроваджувати:
 
 - **F13** — minimum trading days залишається “день, у якому відкрито хоча б одну позицію”.
-- **F19** — 3 profitable days залишаються з порогом ≥0.5%, без мінімального обсягу.
+- **F19** — 3 profitable days, без мінімального обсягу. Поріг дня в v1.7 знижено з ≥0.5% до **≥0.1%**.
 - **F20** — не додавати KYC device/payment match, video verification та identity-device comparison.
 - **F29** — не додавати wallet ownership verification / allowlist для crypto.
 
@@ -452,7 +452,7 @@
 5. Немає `PendingTradeOrder` зі статусом `PENDING`.
 6. Немає іншого `Payout` зі статусом `PENDING`/`APPROVED`.
 7. Немає активного news/compliance flag.
-8. Є ≥3 profitable days у поточному циклі; кожен ≥0.5% від початкового балансу.
+8. Є ≥3 profitable days у поточному циклі; кожен ≥0.1% від початкового балансу (v1.7).
 9. Consistency ≤20%.
 10. Сума ≥ `max($25, 1% of currentBalance)`.
 11. Сума ≤ available profit share.

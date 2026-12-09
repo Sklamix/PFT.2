@@ -51,7 +51,7 @@ export const RULEBOOK: RuleSection[] = [
           ['Balance', 'Closed profit and loss on the account.'],
           ['Equity', 'Balance plus the floating profit or loss of open positions, including commissions and swaps.'],
           ['Trading day', '00:00:00–23:59:59 platform time (CET/CEST).'],
-          ['Profitable day', 'A day closing with net profit of at least 0.5% of the account’s starting balance.'],
+          ['Profitable day', 'A day closing with net profit of at least 0.1% of the account’s starting balance.'],
           ['Daily loss', 'Loss measured from the higher of balance or equity at 00:00 CET/CEST.'],
           ['Max drawdown', 'The maximum total loss allowed from the starting balance or from the high-water mark.'],
           ['High-water mark', 'The highest equity reached; trailing drawdown is measured from it.'],
@@ -373,7 +373,7 @@ export const RULEBOOK: RuleSection[] = [
       { kind: 'list', items: [
         'KYC approved.',
         'No open positions and no pending orders at the time of the request.',
-        'At least three profitable days in the cycle, each at least 0.5% of the starting balance.',
+        'At least three profitable days in the cycle, each at least 0.1% of the starting balance.',
         'Consistency at or below 20%.',
         'No active hard breach and no unresolved soft breach.',
         'No other pending payout on the account.',

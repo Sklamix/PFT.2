@@ -962,7 +962,7 @@ test('phase and payout gates compare exact Decimal boundaries', () => {
   const oneCentBelow = evaluateTarget({ currentBalance: D('104999.99'), startingBalance: start, profitTarget: 0.05 })
   assert.equal(oneCentBelow.reached, false)
 
-  const threshold = start.times(D('0.005'))
+  const threshold = start.times(D('0.001'))
   assert.equal(isProfitableDay(threshold, start), true)
   assert.equal(isProfitableDay(threshold.minus(D('0.01')), start), false)
 

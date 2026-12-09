@@ -651,9 +651,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [17],
     cites: [{ section: 17, contains: 'Мінімум **3 profitable days**' }],
     answer: {
-      uk: 'Для payout потрібно мінімум 3 profitable days у циклі, і кожен із них має дати щонайменше 0.5% від стартового балансу.',
-      ru: 'Для payout нужно минимум 3 profitable days в цикле, и каждый из них должен дать не менее 0.5% от стартового баланса.',
-      en: 'A payout needs at least 3 profitable days in the cycle, each worth at least 0.5% of the starting balance.',
+      uk: 'Для payout потрібно мінімум 3 profitable days у циклі, і кожен із них має дати щонайменше 0.1% від стартового балансу. День визначається за датою закриття угод, прибутки й збитки цього дня сумуються.',
+      ru: 'Для payout нужно минимум 3 profitable days в цикле, и каждый из них должен дать не менее 0.1% от стартового баланса. День определяется по дате закрытия сделок, прибыли и убытки этого дня суммируются.',
+      en: 'A payout needs at least 3 profitable days in the cycle, each worth at least 0.1% of the starting balance. The day is set by the close date of the trades, and that day’s winners and losers are summed.',
     },
   },
   {
