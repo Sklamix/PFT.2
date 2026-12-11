@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { FUNDING_ACTIONS } from '@/lib/payouts/eligibility'
-import { nextPayoutAt } from '@/lib/payouts/cycle'
+import { cycleWindowContaining, payoutEligibleAt } from '@/lib/payouts/cycle'
 import { getActivePayoutHold } from '@/lib/payouts/holds'
 import { buildPayoutProgress, type PayoutProgress } from '@/lib/payouts/progress'
 
@@ -156,7 +156,8 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
   )
 
   // Per funded account: available payout balance (mirrors the POST /api/payouts
-  // formula) and the eligibility timer (7 full days after cycle reference).
+  // formula) and the eligibility timer (7-calendar-day blocks).
+  const now = new Date()
   const fundedAccounts: FundedAccountSummary[] = []
   for (const account of accounts.filter((item) => item.status === 'FUNDED')) {
     const own = payouts.filter((payout) => payout.accountId === account.id)
@@ -181,8 +182,11 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
         const bTime = b.reviewedAt ? b.reviewedAt.getTime() : b.requestedAt.getTime()
         return bTime - aTime
       })[0]
-    const cycleReference = lastDisbursed
-      ? (lastDisbursed.reviewedAt?.getTime() ?? lastDisbursed.requestedAt.getTime())
+    const lastPayoutAt = lastDisbursed
+      ? (lastDisbursed.reviewedAt ?? lastDisbursed.requestedAt)
+      : null
+    const cycleReference = lastPayoutAt
+      ? lastPayoutAt.getTime()
       : (fundingTimeByAccount.get(account.id)?.getTime() ?? null)
 
     fundedAccounts.push({
@@ -192,7 +196,13 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       primaryLabel: account.customName?.trim() || account.displayId,
       profitSplitPct: account.profitSplitPct,
       available,
-      eligibleAt: nextPayoutAt(cycleReference ? new Date(cycleReference) : null)?.getTime() ?? null,
+      eligibleAt: cycleReference
+        ? payoutEligibleAt({
+            reference: new Date(cycleReference),
+            now,
+            lastPayoutAt,
+          }).getTime()
+        : null,
       cycleReferenceAt: cycleReference,
     })
   }
@@ -249,11 +259,32 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     holdsByAccount.set(accountId, { reason: hold.active ? hold.reason : null, news: Boolean(news) })
   }
 
-  const now = new Date()
   const progress: PayoutProgress[] = accounts.map((account) => {
     const own = payouts.filter((payout) => payout.accountId === account.id)
     const funded = fundedAccounts.find((item) => item.id === account.id) ?? null
     const holds = holdsByAccount.get(account.id) ?? { reason: null, news: false }
+    const anchor = funded?.cycleReferenceAt ? new Date(funded.cycleReferenceAt) : null
+    const window = anchor ? cycleWindowContaining(anchor, now) : null
+    const lastPayout = own
+      .filter((payout) => payout.status === 'DISBURSED' || payout.status === 'MANUALLY_PAID')
+      .sort((a, b) => {
+        const aTime = a.reviewedAt ? a.reviewedAt.getTime() : a.requestedAt.getTime()
+        const bTime = b.reviewedAt ? b.reviewedAt.getTime() : b.requestedAt.getTime()
+        return bTime - aTime
+      })[0]
+    const lastPayoutAt = lastPayout ? (lastPayout.reviewedAt ?? lastPayout.requestedAt) : null
+    const eligibleAt = anchor
+      ? payoutEligibleAt({ reference: anchor, now, lastPayoutAt }).getTime()
+      : null
+    // Fixed 7-day window: only trades opened inside the current block feed either counter.
+    const windowTrades = window
+      ? fundedTrades.filter(
+          (trade) =>
+            trade.tradingAccountId === account.id &&
+            trade.openedAt.getTime() >= window.start.getTime() &&
+            trade.openedAt.getTime() < window.end.getTime(),
+        )
+      : []
     return buildPayoutProgress({
       account: {
         id: account.id,
@@ -270,11 +301,11 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       now,
       kycApproved: trader?.kycStatus === 'APPROVED',
       riskOrAbuseFlag: Boolean(trader?.riskFlaggedAt || trader?.abuseFlaggedAt),
-      cycleStart: funded?.cycleReferenceAt ? new Date(funded.cycleReferenceAt) : null,
+      payoutEligibleAt: eligibleAt,
       hasPriorPayout: own.some(
         (payout) => payout.status === 'DISBURSED' || payout.status === 'MANUALLY_PAID',
       ),
-      trades: funded ? fundedTrades.filter((trade) => trade.tradingAccountId === account.id) : [],
+      trades: windowTrades,
       openPositions: openByAccount.get(account.id) ?? 0,
       pendingOrders: pendingByAccount.get(account.id) ?? 0,
       pendingPayouts: own.filter(

@@ -1,10 +1,10 @@
 /**
- * Rules versioning (rulebook v1.9). Commercial terms are fixed at purchase and
+ * Rules versioning (rulebook v1.10). Commercial terms are fixed at purchase and
  * risk/security changes apply immediately with a notice. No gap in enforcement,
  * no precedent and no earlier version creates a right to exploit a rule.
  */
 
-export const RULES_VERSION = '1.9'
+export const RULES_VERSION = '1.10'
 export const RULES_EFFECTIVE_DATE = '2026-12-11'
 
 export const NO_ACQUIRED_RIGHT =
@@ -23,6 +23,13 @@ export type RuleChange = {
 
 /** Newest first. Keep one entry per released rules version. */
 export const RULES_CHANGELOG: RuleChange[] = [
+  {
+    version: '1.10',
+    date: '2026-12-11',
+    kind: 'commercial',
+    summary:
+      'Profitable days and the 50% best-day share now live in fixed seven-calendar-day windows and reset at 00:00 CET/CEST on the seventh day, independently of whether a payout was made. Each window counts only its own trades.',
+  },
   {
     version: '1.9',
     date: '2026-12-11',

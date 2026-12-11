@@ -1,7 +1,7 @@
 /**
  * The public rulebook.
  *
- * Source of truth: `docs/PFT-rulebook-v1.md` (v1.9, effective 11 December 2026). This module is
+ * Source of truth: `docs/PFT-rulebook-v1.md` (v1.10, effective 11 December 2026). This module is
  * the English rendering the site publishes, because Terms §4 promises the Evaluation Rules are
  * "shown in full before purchase and also available on this website" — and until this page
  * existed, they were in neither place.
@@ -286,7 +286,7 @@ export const RULEBOOK: RuleSection[] = [
         ],
       },
       { kind: 'p', text: 'If the rule fails, splitting the large trade into partial closes will not help — those exits still belong to its entry day. Earn more profit on other days: the best day stays the same while the denominator grows.' },
-      { kind: 'note', text: 'Applied to funded payouts only, never during evaluation. This is a soft rule: the account is not closed, only the payout is delayed. The cycle and the percentage reset after a payout.' },
+      { kind: 'note', text: 'Applied to funded payouts only, never during evaluation. This is a soft rule: the account is not closed, only the payout is delayed. Both counters — profitable days and this percentage — reset at 00:00 CET/CEST on the 7th calendar day, even if no payout was made. Each window counts only its own trades; one payout is allowed per window.' },
     ],
   },
   {
@@ -380,7 +380,7 @@ export const RULEBOOK: RuleSection[] = [
     title: 'Funded account and payouts',
     blocks: [
       { kind: 'p', text: 'The base split is 80% to you and 20% to PFT. A promotion or partner offer can change it, and the split is fixed at the moment you buy. If no separate offer is shown on the site, 80/20 applies.' },
-      { kind: 'p', text: 'The first payout window opens at 00:00 CET/CEST on the 7th calendar day after the day of your first executed trade on the funded account. Later windows open at 00:00 CET/CEST on the 7th calendar day after the day the previous payout was completed. Days are counted on the platform calendar, so a daylight-saving change does not move the date. There is no on-demand payout and no way to speed one up. Only one payout may be pending on an account at a time. If you skip the first available day you can request later; the next window still starts from the completed payout.' },
+      { kind: 'p', text: 'The first payout window opens at 00:00 CET/CEST on the 7th calendar day after the day of your first executed trade on the funded account. Later windows open at 00:00 CET/CEST on the 7th calendar day after the day the previous payout was completed. Days are counted on the platform calendar, so a daylight-saving change does not move the date. There is no on-demand payout and no way to speed one up. Only one payout may be pending on an account at a time. If you skip the first available day you can request later; the next window still starts from the completed payout. The profitable-day and consistency counters reset at each window boundary and count only trades opened inside that window.' },
       { kind: 'p', text: 'Every condition must be met at the same time:' },
       { kind: 'list', items: [
         'KYC approved.',

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { toDecimal } from '@/lib/finance/money'
-import { isPayoutWindowOpen } from './cycle'
+import { cycleWindowContaining, payoutEligibleAt } from './cycle'
 import { getActivePayoutHold } from './holds'
 
 export type PayoutEligibilityCode =
@@ -191,21 +191,26 @@ export async function checkPayoutEligibility(
     return { ok: false, code: 'NO_TRADES', message: 'At least one funded trade is required before a payout.' }
   }
 
-  const cycleStart = lastDisbursed?.reviewedAt ?? lastDisbursed?.requestedAt ?? firstTrade.openedAt
-  const referenceTime = lastDisbursed?.reviewedAt ?? lastDisbursed?.requestedAt ?? firstTrade.openedAt
-  if (!isPayoutWindowOpen(referenceTime, now)) {
+  const lastPayoutAt = lastDisbursed ? (lastDisbursed.reviewedAt ?? lastDisbursed.requestedAt) : null
+  const referenceTime = lastPayoutAt ?? firstTrade.openedAt
+  const eligibleAt = payoutEligibleAt({ reference: referenceTime, now, lastPayoutAt })
+  if (now.getTime() < eligibleAt.getTime()) {
     return {
       ok: false,
       code: 'PAYOUT_TOO_EARLY',
-      message: 'The next payout opens at 00:00 CET/CEST on the 7th calendar day after the first trade or the previous payout.',
+      message: 'The payout window opens at 00:00 CET/CEST on the next 7-day boundary for this account.',
     }
   }
 
+  // Fixed seven-calendar-day blocks. Both counters — profitable days and the best-day
+  // share — are scoped to the block containing `now` and reset at its 00:00 boundary.
+  const window = cycleWindowContaining(referenceTime, now)
+  // A block starts at 00:00, which can precede the funding instant on that same day.
+  // Without this floor, evaluation trades opened earlier that day would leak in.
+  const cycleStart = window.start.getTime() > fundingTime.getTime() ? window.start : fundingTime
   const history = await tx.tradeHistory.findMany({
-    // The cycle boundary is the open date: a trade belongs to the cycle it was opened in.
-    // Scoping by close date let evaluation trades (closed after funding) leak into the first
-    // payout cycle. Day buckets below use the entry date, not the close date.
-    where: { tradingAccountId: account.id, openedAt: { gte: cycleStart } },
+    // The boundary is the open date; evaluation trades and earlier blocks are excluded.
+    where: { tradingAccountId: account.id, openedAt: { gte: cycleStart, lt: window.end } },
     select: { pnl: true, netPnl: true, openedAt: true, closedAt: true },
   })
 

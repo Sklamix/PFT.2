@@ -6,7 +6,6 @@ import {
   MIN_PROFITABLE_DAYS,
   PROFITABLE_DAY_LABEL,
 } from './eligibility'
-import { nextPayoutAt } from './cycle'
 
 /**
  * Trader-facing progress toward the first payout. This is a projection of the server-side
@@ -66,7 +65,8 @@ export type ProgressInput = {
   now: Date
   kycApproved: boolean
   riskOrAbuseFlag: boolean
-  cycleStart: Date | null
+  /** 00:00 CET/CEST when the current payout window opened, from the shared cycle helper. */
+  payoutEligibleAt: number | null
   hasPriorPayout: boolean
   trades: ProgressTrade[]
   openPositions: number
@@ -175,7 +175,7 @@ function evaluationProgress(input: ProgressInput, base: PayoutProgress): PayoutP
 }
 
 function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgress {
-  const { now, cycleStart, trades, kycApproved, riskOrAbuseFlag, holdReason, newsHold } = input
+  const { now, trades, kycApproved, riskOrAbuseFlag, holdReason, newsHold } = input
   const initialBalance = toDecimal(input.account.initialBalance)
   const pnlOf = (trade: ProgressTrade) => trade.netPnl ?? toDecimal(trade.pnl)
   // Same calendar as the server gate: the day the trade was entered. Partial exits of one
@@ -193,7 +193,7 @@ function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgr
     ? Number(bestDay.dividedBy(totalProfit).times(100).toFixed(1))
     : 0
 
-  const eligibleAt = nextPayoutAt(cycleStart)?.getTime() ?? null
+  const eligibleAt = input.payoutEligibleAt
   const windowDone = eligibleAt != null && now.getTime() >= eligibleAt
   const daysDone = profitableDays >= MIN_PROFITABLE_DAYS
   // No profit yet is not a passed condition, even though the limit function returns false
@@ -210,15 +210,15 @@ function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgr
     step('kyc', 'KYC approved', kycApproved, 'Identity verification stays active for every payout.', {
       value: kycApproved ? 'Approved' : 'Required',
     }),
-    step('window', '7-day payout window', windowDone, eligibleAt ? 'Measured from the first funded trade or the last payout.' : 'Starts at your first funded trade.', {
+    step('window', '7-day payout window', windowDone, 'A fixed 7-calendar-day block, resetting at 00:00 CET/CEST.', {
       value: eligibleAt == null ? 'Waiting for a trade' : windowDone ? 'Open' : `${daysBetween(new Date(eligibleAt), now)} days left`,
       ratio: eligibleAt == null ? 0 : windowDone ? 1 : Math.min(1, 1 - daysBetween(new Date(eligibleAt), now) / 7),
     }),
-    step('profitable-days', `${MIN_PROFITABLE_DAYS} profitable days at ${PROFITABLE_DAY_LABEL}`, daysDone, 'Net closed profit on each day must reach 0.1% of the starting balance.', {
+    step('profitable-days', `${MIN_PROFITABLE_DAYS} profitable days at ${PROFITABLE_DAY_LABEL}`, daysDone, 'Counted in this 7-day window only; both counters reset at 00:00 on the 7th day.', {
       value: `${Math.min(profitableDays, MIN_PROFITABLE_DAYS)}/${MIN_PROFITABLE_DAYS} days`,
       ratio: profitableDays / MIN_PROFITABLE_DAYS,
     }),
-    step('consistency', 'Best day ≤50% of profit', consistencyDone, 'No single entry day may contribute more than 50% of the cycle profit. Partial exits stay on their entry day.', {
+    step('consistency', 'Best day ≤50% of profit', consistencyDone, 'Measured inside this 7-day window only. No entry day may exceed 50%; partial exits stay on their entry day.', {
       value: totalProfit.greaterThan(0) ? `${consistencyPct}%` : 'No profit yet',
       ratio: consistencyDone ? 1 : Math.min(1, 50 / Math.max(consistencyPct, 1)),
     }),
@@ -278,7 +278,7 @@ export function buildPayoutProgress(input: ProgressInput): PayoutProgress {
     completed: 0,
     total: 0,
     ratio: 0,
-    eligibleAt: nextPayoutAt(input.cycleStart)?.getTime() ?? null,
+    eligibleAt: input.payoutEligibleAt,
     firstPayout: !input.hasPriorPayout,
     available: input.available,
     steps: [],

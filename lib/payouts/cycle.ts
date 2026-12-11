@@ -79,3 +79,54 @@ export function nextPayoutAt(reference: Date | null | undefined): Date | null {
 export function isPayoutWindowOpen(reference: Date, now: Date): boolean {
   return now.getTime() >= addCalendarDays(reference, PAYOUT_CYCLE_DAYS).getTime()
 }
+
+export type CycleWindow = {
+  /** 00:00 CET/CEST on the first calendar day of the block. */
+  start: Date
+  /** 00:00 CET/CEST on the day after the block ends — the next reset. */
+  end: Date
+  /** 0 for the first seven days after the anchor, 1 for the next block, and so on. */
+  index: number
+}
+
+/**
+ * Fixed, consecutive seven-calendar-day blocks anchored at the reference date. The
+ * counters (profitable days and best-day share) are scoped to the block containing
+ * `now`, so they reset at 00:00 every seventh day whether or not a payout happened.
+ * The anchor itself is the first funded trade or the last completed payout.
+ */
+export function cycleWindowContaining(reference: Date, now: Date): CycleWindow {
+  const anchor = localParts(reference)
+  const current = localParts(now)
+  const anchorDay = Date.UTC(anchor.year, anchor.month - 1, anchor.day)
+  const currentDay = Date.UTC(current.year, current.month - 1, current.day)
+  const daysPerWindow = PAYOUT_CYCLE_DAYS * 86_400_000
+  const index = Math.floor((currentDay - anchorDay) / daysPerWindow)
+  const startDay = new Date(anchorDay + index * daysPerWindow)
+  const endDay = new Date(startDay.getTime() + daysPerWindow)
+  return {
+    start: localMidnight(startDay.getUTCFullYear(), startDay.getUTCMonth() + 1, startDay.getUTCDate()),
+    end: localMidnight(endDay.getUTCFullYear(), endDay.getUTCMonth() + 1, endDay.getUTCDate()),
+    index,
+  }
+}
+
+/**
+ * When the current payout window opens. The first block must complete before the first
+ * payout; later blocks are requestable from their first instant, unless a payout has
+ * already been made inside this block, in which case the next block must complete.
+ */
+export function payoutEligibleAt(input: {
+  reference: Date
+  now: Date
+  lastPayoutAt: Date | null
+}): Date {
+  const window = cycleWindowContaining(input.reference, input.now)
+  const paidThisBlock =
+    input.lastPayoutAt != null &&
+    input.lastPayoutAt.getTime() >= window.start.getTime() &&
+    input.lastPayoutAt.getTime() < window.end.getTime()
+  if (paidThisBlock) return window.end
+  if (window.index <= 0) return addCalendarDays(input.reference, PAYOUT_CYCLE_DAYS)
+  return window.start
+}
