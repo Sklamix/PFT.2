@@ -1,7 +1,7 @@
 /**
  * The public rulebook.
  *
- * Source of truth: `docs/PFT-rulebook-v1.md` (v1.8, effective 9 December 2026). This module is
+ * Source of truth: `docs/PFT-rulebook-v1.md` (v1.9, effective 11 December 2026). This module is
  * the English rendering the site publishes, because Terms §4 promises the Evaluation Rules are
  * "shown in full before purchase and also available on this website" — and until this page
  * existed, they were in neither place.
@@ -380,7 +380,7 @@ export const RULEBOOK: RuleSection[] = [
     title: 'Funded account and payouts',
     blocks: [
       { kind: 'p', text: 'The base split is 80% to you and 20% to PFT. A promotion or partner offer can change it, and the split is fixed at the moment you buy. If no separate offer is shown on the site, 80/20 applies.' },
-      { kind: 'p', text: 'The first payout can be requested no earlier than seven calendar days after your first executed trade on the funded account, and after that once every seven calendar days, never more often. There is no on-demand payout and no way to speed one up. Only one payout can be pending on an account at a time. If you skip the first available day you can request later; the next one is then seven days after the previous request.' },
+      { kind: 'p', text: 'The first payout window opens at 00:00 CET/CEST on the 7th calendar day after the day of your first executed trade on the funded account. Later windows open at 00:00 CET/CEST on the 7th calendar day after the day the previous payout was completed. Days are counted on the platform calendar, so a daylight-saving change does not move the date. There is no on-demand payout and no way to speed one up. Only one payout may be pending on an account at a time. If you skip the first available day you can request later; the next window still starts from the completed payout.' },
       { kind: 'p', text: 'Every condition must be met at the same time:' },
       { kind: 'list', items: [
         'KYC approved.',

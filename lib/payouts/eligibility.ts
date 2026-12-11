@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { toDecimal } from '@/lib/finance/money'
+import { isPayoutWindowOpen } from './cycle'
 import { getActivePayoutHold } from './holds'
 
 export type PayoutEligibilityCode =
@@ -29,7 +30,6 @@ export const PROFITABLE_DAY_RATE = 0.001
 export const PROFITABLE_DAY_LABEL = '0.1%'
 export const MIN_PROFITABLE_DAYS = 3
 export const CONSISTENCY_LIMIT = 0.5
-const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const NEWS_HOLD_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
@@ -193,11 +193,11 @@ export async function checkPayoutEligibility(
 
   const cycleStart = lastDisbursed?.reviewedAt ?? lastDisbursed?.requestedAt ?? firstTrade.openedAt
   const referenceTime = lastDisbursed?.reviewedAt ?? lastDisbursed?.requestedAt ?? firstTrade.openedAt
-  if (now.getTime() - referenceTime.getTime() < PAYOUT_INTERVAL_MS) {
+  if (!isPayoutWindowOpen(referenceTime, now)) {
     return {
       ok: false,
       code: 'PAYOUT_TOO_EARLY',
-      message: 'The next payout is available 7 full days after the first trade or the previous payout.',
+      message: 'The next payout opens at 00:00 CET/CEST on the 7th calendar day after the first trade or the previous payout.',
     }
   }
 

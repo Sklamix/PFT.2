@@ -6,6 +6,7 @@ import {
   MIN_PROFITABLE_DAYS,
   PROFITABLE_DAY_LABEL,
 } from './eligibility'
+import { nextPayoutAt } from './cycle'
 
 /**
  * Trader-facing progress toward the first payout. This is a projection of the server-side
@@ -77,7 +78,6 @@ export type ProgressInput = {
   minimum: number
 }
 
-const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const toDecimal = (value: Prisma.Decimal | number) =>
   value instanceof Prisma.Decimal ? value : new Prisma.Decimal(value)
 
@@ -193,7 +193,7 @@ function fundedProgress(input: ProgressInput, base: PayoutProgress): PayoutProgr
     ? Number(bestDay.dividedBy(totalProfit).times(100).toFixed(1))
     : 0
 
-  const eligibleAt = cycleStart ? cycleStart.getTime() + PAYOUT_INTERVAL_MS : null
+  const eligibleAt = nextPayoutAt(cycleStart)?.getTime() ?? null
   const windowDone = eligibleAt != null && now.getTime() >= eligibleAt
   const daysDone = profitableDays >= MIN_PROFITABLE_DAYS
   // No profit yet is not a passed condition, even though the limit function returns false
@@ -278,7 +278,7 @@ export function buildPayoutProgress(input: ProgressInput): PayoutProgress {
     completed: 0,
     total: 0,
     ratio: 0,
-    eligibleAt: input.cycleStart ? input.cycleStart.getTime() + PAYOUT_INTERVAL_MS : null,
+    eligibleAt: nextPayoutAt(input.cycleStart)?.getTime() ?? null,
     firstPayout: !input.hasPriorPayout,
     available: input.available,
     steps: [],

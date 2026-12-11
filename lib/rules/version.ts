@@ -1,11 +1,11 @@
 /**
- * Rules versioning (rulebook v1.8). Commercial terms are fixed at purchase and
+ * Rules versioning (rulebook v1.9). Commercial terms are fixed at purchase and
  * risk/security changes apply immediately with a notice. No gap in enforcement,
  * no precedent and no earlier version creates a right to exploit a rule.
  */
 
-export const RULES_VERSION = '1.8'
-export const RULES_EFFECTIVE_DATE = '2026-12-09'
+export const RULES_VERSION = '1.9'
+export const RULES_EFFECTIVE_DATE = '2026-12-11'
 
 export const NO_ACQUIRED_RIGHT =
   'Trading does not grant any acquired right to exploit a rule, a technical gap or a delayed enforcement. ' +
@@ -23,6 +23,13 @@ export type RuleChange = {
 
 /** Newest first. Keep one entry per released rules version. */
 export const RULES_CHANGELOG: RuleChange[] = [
+  {
+    version: '1.9',
+    date: '2026-12-11',
+    kind: 'commercial',
+    summary:
+      'Payout windows now open at 00:00 CET/CEST on the 7th calendar day after the first funded trade or the previous payout. Counting calendar dates instead of 7 x 24 hours removes the one-hour drift at daylight-saving transitions.',
+  },
   {
     version: '1.8',
     date: '2026-12-09',

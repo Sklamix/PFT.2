@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { FUNDING_ACTIONS } from '@/lib/payouts/eligibility'
+import { nextPayoutAt } from '@/lib/payouts/cycle'
 import { getActivePayoutHold } from '@/lib/payouts/holds'
 import { buildPayoutProgress, type PayoutProgress } from '@/lib/payouts/progress'
 
@@ -65,7 +66,6 @@ export type PayoutsData = {
   progress: PayoutProgress[]
 }
 
-const PAYOUT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 const round2 = (value: number) => Math.round(value * 100) / 100
 
 function networkLabel(network: string): string {
@@ -192,7 +192,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       primaryLabel: account.customName?.trim() || account.displayId,
       profitSplitPct: account.profitSplitPct,
       available,
-      eligibleAt: cycleReference ? cycleReference + PAYOUT_INTERVAL_MS : null,
+      eligibleAt: nextPayoutAt(cycleReference ? new Date(cycleReference) : null)?.getTime() ?? null,
       cycleReferenceAt: cycleReference,
     })
   }
