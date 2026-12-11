@@ -61,13 +61,13 @@ const PRODUCT_GROUPS: ReadonlyArray<ProductGroup> = [
       {
         label: CHALLENGES['one-step'].label,
         subtitle: '10% target · 4% daily loss · one phase',
-        href: '#challenges',
+        href: '/challenges/one-step',
         icon: Zap,
       },
       {
         label: CHALLENGES['two-step'].label,
         subtitle: '8% / 5% targets · 5% daily loss · 4 min days',
-        href: '#challenges',
+        href: '/challenges/two-step',
         icon: Layers,
       },
     ],
@@ -78,7 +78,7 @@ const PRODUCT_GROUPS: ReadonlyArray<ProductGroup> = [
       {
         label: 'Frozen Backup',
         subtitle: `+${Math.round(FROZEN_BACKUP_RATE * 100)}% reserve · activates if the primary breaches`,
-        href: '#challenges',
+        href: '/challenges/frozen-backup',
         icon: Snowflake,
       },
     ],

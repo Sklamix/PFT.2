@@ -32,7 +32,14 @@ test('PRODUCT_GROUPS is the only product label list', () => {
 })
 
 test('every product destination exists and no placeholder link is emitted', () => {
-  const allowed = new Set(['#challenges', '#faq', '/terminal', '/rules'])
+  const allowed = new Set([
+    '/challenges/one-step',
+    '/challenges/two-step',
+    '/challenges/frozen-backup',
+    '#faq',
+    '/terminal',
+    '/rules',
+  ])
   const hrefs = [...groupTable().matchAll(/href: '([^']+)'/g)].map((match) => match[1])
   assert.ok(hrefs.length >= 6, 'all product entries carry an href')
   for (const href of hrefs) assert.ok(allowed.has(href), `unknown destination ${href}`)

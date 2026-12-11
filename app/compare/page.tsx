@@ -161,6 +161,22 @@ export default async function ComparePage() {
             </p>
           </header>
 
+          <nav aria-label="Product pages" className="mt-8 flex flex-wrap gap-2">
+            {[
+              { href: '/challenges/one-step', label: '1-Step page' },
+              { href: '/challenges/two-step', label: '2-Step page' },
+              { href: '/challenges/frozen-backup', label: 'Frozen Backup' },
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-primary/50 hover:text-white"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
           {/* Price first: it is the question that decides the rest. */}
           <section className="mt-12" aria-labelledby="prices">
             <h2 id="prices" className="text-lg font-semibold text-white">
