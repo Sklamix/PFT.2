@@ -1,18 +1,23 @@
 import { prisma } from '@/lib/prisma'
-import { recordOvernightHolding } from '@/lib/rules/enforcement'
 import type { BookPayload, Quotes } from './types'
 import { closePositionsBySymbols } from './engine'
-import { isCloseOnlyForSymbol, shouldAutoCloseSymbol } from './session-cutoff'
+import { isWeekendCloseDue, shouldAutoCloseSymbol } from './session-cutoff'
 
 export type CutoffResult = {
   accountId: string
   book: BookPayload
-  /** Set when the cut-off close counted as an overnight/weekend holding violation. */
-  violation: 'OVERNIGHT_FIRST' | 'OVERNIGHT_SECOND' | null
 }
 
-/** Closes positions that reached the daily/weekend/index session cutoff. */
-export async function enforceSessionCutoff(quotes: Quotes, now = new Date()): Promise<CutoffResult[]> {
+/**
+ * Closes positions at the Friday weekend cutoff.
+ *
+ * This is a neutral operational step. Weekday overnight holding is allowed and is
+ * never closed here; the weekend close does not void profit, warn the trader or
+ * touch the account status. Only a missing defensible price is recorded for review.
+ */
+export async function enforceWeekendCutoff(quotes: Quotes, now = new Date()): Promise<CutoffResult[]> {
+  if (!isWeekendCloseDue(now)) return []
+
   const accounts = await prisma.tradingAccount.findMany({
     where: {
       status: { in: ['ACTIVE', 'FUNDED'] },
@@ -41,7 +46,7 @@ export async function enforceSessionCutoff(quotes: Quotes, now = new Date()): Pr
       account.id,
       due,
       quotes,
-      `session-cutoff:${account.id}:${now.toISOString().slice(0, 16)}`,
+      `weekend-cutoff:${account.id}:${now.toISOString().slice(0, 10)}`,
       provenance,
       { now, enforceMarketHours: false },
     )
@@ -51,50 +56,31 @@ export async function enforceSessionCutoff(quotes: Quotes, now = new Date()): Pr
         data: {
           accountId: account.id,
           action: 'SESSION_CUTOFF_PRICE_UNAVAILABLE',
-          reason: 'Session cutoff could not close every due position at a defensible price',
+          reason: 'Weekend close could not close every due position at a defensible price',
           metadata: { failed: result.failed, due: [...due] },
         },
       })
     }
-
-    // Positions closed by the cut-off itself are the overnight/weekend violation;
-    // protective stops that happened to trigger at the same tick are not.
-    const heldThroughCutoff = result.book.events.closed.filter((trade) => trade.closeReason === 'MANUAL')
-    let violation: CutoffResult['violation'] = null
-    if (heldThroughCutoff.length > 0) {
-      const applied = await recordOvernightHolding({
-        accountId: account.id,
-        reason: `Positions held through the session cutoff: ${[...due].join(', ')}`,
-        closedTrades: heldThroughCutoff.map((trade) => ({ id: trade.id, pnl: trade.pnl })),
-        // Exact per-symbol session boundary is not persisted here (FX and each index
-        // exchange differ). Do not substitute the cron run time; mark for manual review.
-        occurredAt: null,
-      })
-      violation = applied?.kind ?? null
-    }
-
-    results.push({ accountId: account.id, book: result.book, violation })
+    results.push({ accountId: account.id, book: result.book })
   }
   return results
 }
 
-/** Cancels pending orders for symbols entering the close-only window. */
-export async function cancelPendingOrdersAtCutoff(now = new Date()) {
-  const orders = await prisma.pendingTradeOrder.findMany({
+/**
+ * Cancels pending orders once, at the weekend close, so nothing sits armed over a
+ * closed market. During the week pending orders stay untouched.
+ */
+export async function cancelPendingOrdersAtWeekendClose(now = new Date()) {
+  if (!isWeekendCloseDue(now)) return 0
+  const result = await prisma.pendingTradeOrder.updateMany({
     where: {
       status: 'PENDING',
       tradingAccount: { status: { in: ['ACTIVE', 'FUNDED'] } },
     },
-    select: { id: true, symbol: true },
-  })
-  const due = orders.filter((order) => isCloseOnlyForSymbol(order.symbol, now))
-  if (due.length === 0) return 0
-  const result = await prisma.pendingTradeOrder.updateMany({
-    where: { id: { in: due.map((order) => order.id) }, status: 'PENDING' },
     data: {
       status: 'CANCELLED',
       cancelledAt: new Date(),
-      reason: 'Cancelled at the daily/weekend close-only cutoff',
+      reason: 'Cancelled at the weekend market close',
     },
   })
   return result.count

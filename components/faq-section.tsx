@@ -18,7 +18,7 @@ const FAQS = [
   {
     question: 'Can I hold positions overnight and over the weekend?',
     answer:
-      'Positions close at the session cut-off, so every account starts the next session flat. Forex and metals close at 22:00 London time and across the weekend; indices follow their exchange hours. A position left open past the cut-off counts as an overnight/weekend holding: the first one removes the profit from that position and places a 7-day payout hold, a second one closes the account.',
+      'Yes during the week. There is no daily cut-off and no close-only window, so a position can stay open overnight or for several days. The only automatic close is at the weekend: open positions are closed at the Friday market close, 22:00 London time. That close removes no profit, sends no warning and does not affect the account.',
   },
   {
     question: 'What can I trade?',

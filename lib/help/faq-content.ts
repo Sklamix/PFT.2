@@ -236,18 +236,18 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'evaluation-rules',
     question: 'Can I hold a position overnight or over the weekend?',
     answer:
-      'No. Every position must be closed before the trading day ends — before the evening rollover on weekdays and before the market close on Friday. New orders are blocked in the close-only window, and positions still open at the cutoff are closed by the platform.',
+      'Yes, during the week. There is no daily cutoff and no close-only window, so a position may stay open overnight or for several days. The only automatic close is at the weekend: open positions are closed at the Friday market close (22:00 Europe/London). That close removes no profit, sends no warning and does not affect the account status.',
     section: 10,
-    keywords: 'overnight weekend swing holding close',
+    keywords: 'overnight weekend swing holding close allowed',
   },
   {
     id: 'overnight-penalty',
     topic: 'evaluation-rules',
-    question: 'What happens if a position is held through the cutoff?',
+    question: 'Is there a penalty for holding overnight?',
     answer:
-      'First violation: an email warning and the profit from the positions held through the cutoff is removed. Second violation: the account is breached. If an instrument has no published schedule, its positions must be closed by Friday 21:00 UTC.',
+      'No. Holding overnight during the week is allowed and carries no warning, no profit annulment and no breach. The weekend close is a neutral operational step: the platform simply closes the position so nothing is carried over a closed market.',
     section: 10,
-    keywords: 'overnight penalty auto close cutoff',
+    keywords: 'overnight penalty auto close cutoff allowed',
   },
   {
     id: 'consistency',
@@ -272,7 +272,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'evaluation-rules',
     question: 'What happens if I breach a limit?',
     answer:
-      'The account closes, open positions are liquidated, any unpaid profit on that account is annulled and the evaluation fee is not returned. A reset at 20% off is offered for 2 calendar days after a daily-loss or drawdown breach, limited to one per product every 30 days. Fraud, account sharing, prohibited strategies, a second news violation or a second overnight violation are not eligible for a reset.',
+      'The account closes, open positions are liquidated, any unpaid profit on that account is annulled and the evaluation fee is not returned. A reset at 20% off is offered for 2 calendar days after a daily-loss or drawdown breach, limited to one per product every 30 days. Fraud, account sharing, prohibited strategies or a second news violation are not eligible for a reset.',
     section: 19,
     keywords: 'breach fail blown account close violation',
   },
@@ -505,7 +505,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     topic: 'platform',
     question: 'Why was my order rejected?',
     answer:
-      'Common causes: no fresh quote, the market is closed, a position or volume limit is exceeded, a risk guard is active, or the account is in close-only mode — during the daily cutoff or a funded news window. Only closing is possible in those windows.',
+      'Common causes: no fresh quote, an index market is closed, a position or volume limit is exceeded, a risk guard is active, the profit target has already been reached, or a funded news window is open. Only closing is possible in the target-lock and news windows.',
     section: 13,
     keywords: 'order rejected failed error cannot open',
   },
@@ -617,7 +617,7 @@ export const HELP_MODELS: readonly HelpModel[] = [
       },
       {
         title: 'News and holding',
-        body: 'News is free during evaluation. Funded accounts get a ±5 minute blackout. Nothing is held overnight.',
+        body: 'News is free during evaluation. Funded accounts get a ±5 minute blackout. Positions may be held overnight.',
         href: '#q-news-trading',
       },
       {
@@ -650,7 +650,7 @@ export const HELP_MODELS: readonly HelpModel[] = [
       },
       {
         title: 'News and holding',
-        body: 'Same policy on both models: evaluation unrestricted, funded ±5 minutes, no overnight holding.',
+        body: 'Same policy on both models: evaluation unrestricted, funded ±5 minutes, overnight holding allowed.',
         href: '#q-overnight-holding',
       },
       {

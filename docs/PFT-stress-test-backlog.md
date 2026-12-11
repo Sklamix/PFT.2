@@ -569,19 +569,18 @@
 
 ---
 
-### P0-6. Overnight/weekend auto-close
+### P0-6. Weekend auto-close (оновлено 11.12.2026)
 
 **Правила:** 10.  
-**Файли:** `lib/trading/engine.ts`, `app/api/cron/trading/route.ts`, новий scheduler, календар інструментів.
+**Файли:** `lib/trading/session-cutoff.ts`, `lib/trading/overnight.ts`, `app/api/cron/trading/route.ts`.
 
 **Завдання:**
 
-- Close-only window перед денним/п’ятничним cutoff.
-- Автоматичне закриття позицій.
-- Перше порушення: warning + анулювання прибутку з позицій через cutoff.
-- Друге: breach.
-- Окремі графіки для crypto/index; fallback Friday 21:00 UTC.
-- Свята/ранні закриття.
+- Будні: тримання через ніч дозволене; daily cutoff і close-only вікно відсутні.
+- Вихідні: автоматичне закриття на закритті ринку в п’ятницю, 22:00 Europe/London.
+- Жодного warning, анулювання прибутку чи breach за ніч/вихідні.
+- Pending-ордери скасовуються на тому ж закритті.
+- Свята/ранні закриття — за календарем платформи.
 
 **Acceptance criteria:**
 

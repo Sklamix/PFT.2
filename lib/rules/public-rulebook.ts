@@ -1,7 +1,7 @@
 /**
  * The public rulebook.
  *
- * Source of truth: `docs/PFT-rulebook-v1.md` (v1.10, effective 11 December 2026). This module is
+ * Source of truth: `docs/PFT-rulebook-v1.md` (v1.11, effective 11 December 2026). This module is
  * the English rendering the site publishes, because Terms §4 promises the Evaluation Rules are
  * "shown in full before purchase and also available on this website" — and until this page
  * existed, they were in neither place.
@@ -239,24 +239,15 @@ export const RULEBOOK: RuleSection[] = [
     number: 10,
     title: 'Overnight and weekend holding',
     blocks: [
-      { kind: 'p', text: 'Every position must be closed before the trading day closes. Holding through the night or the weekend is not allowed.' },
+      { kind: 'p', text: 'PFT is a day-trade product, but holding a position overnight during the week is allowed. There is no daily cutoff, no close-only window and no penalty for carrying a trade into the next morning.' },
       { kind: 'list', items: [
-        'On Friday, all positions must be closed before the market closes.',
-        'On weekdays, before the evening rollover or platform close.',
-        'In the close-only window new orders are blocked; closing or reducing is allowed.',
-        'Positions still open after the cutoff are closed automatically by the system.',
-        'Crypto and indices follow the schedule published in the terminal. Where no schedule is published, positions must be closed by Friday 21:00 UTC.',
+        'Weekdays: a position may stay open overnight or for several days, up to the whole week.',
+        'Weekend: open positions are closed automatically at the Friday market close, 22:00 Europe/London.',
+        'The weekend close is operational. It does not remove profit, send a warning, change the account status or count as a breach.',
+        'Pending orders are cancelled once at the same close so nothing stays armed over a closed market.',
+        'Index markets still block new orders outside their exchange hours. That affects opening, not holding an existing position.',
         'Holidays and early closes follow the platform calendar.',
       ] },
-      {
-        kind: 'table',
-        head: ['Consequence', 'What happens'],
-        rows: [
-          ['First violation', 'Email warning, and profit from positions held through the cutoff is removed.'],
-          ['Second violation', 'Account breach.'],
-        ],
-      },
-      { kind: 'p', text: 'The automatic close runs between 20:45 and 21:00 UTC in summer time, and between 21:45 and 22:00 UTC in winter time.' },
     ],
   },
   {
@@ -430,7 +421,7 @@ export const RULEBOOK: RuleSection[] = [
     number: 19,
     title: 'Hard breach and soft breach',
     blocks: [
-      { kind: 'p', text: 'A hard breach closes the account. It covers: a daily loss breach; a max drawdown breach; exceeding the allocation or account limit; account sharing or selling access; fraud, chargeback or forged KYC; prohibited strategies or arbitrage; a second confirmed news violation on the same funded account; a repeated overnight or weekend violation after a warning; 90 days of inactivity; refusal to complete KYC or AML.' },
+      { kind: 'p', text: 'A hard breach closes the account. It covers: a daily loss breach; a max drawdown breach; exceeding the allocation or account limit; account sharing or selling access; fraud, chargeback or forged KYC; prohibited strategies or arbitrage; a second confirmed news violation on the same funded account; 90 days of inactivity; refusal to complete KYC or AML.' },
       {
         kind: 'table',
         head: ['Hard breach', 'Consequence'],
@@ -443,7 +434,7 @@ export const RULEBOOK: RuleSection[] = [
           ['Refusal of KYC or AML', 'Account closed, payout blocked, fee not refunded.'],
         ],
       },
-      { kind: 'p', text: 'A soft breach does not close the account but delays or adjusts a payout: consistency above 50%, too few profitable days, positions open at the time of the request, incomplete KYC, technical or documentation questions, a first news violation (warning naming the account, profit removed only from that trade) or a first overnight violation (warning, profit removed from positions held through the cutoff). The payout is delayed until the issue is resolved, and a repeat goes to manual review.' },
+      { kind: 'p', text: 'A soft breach does not close the account but delays or adjusts a payout: consistency above 50%, too few profitable days, positions open at the time of the request, incomplete KYC, technical or documentation questions, or a first news violation (warning naming the account, profit removed only from that trade). The payout is delayed until the issue is resolved, and a repeat goes to manual review.' },
     ],
   },
   {

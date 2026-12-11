@@ -197,7 +197,13 @@ test('the payout cycle starts at funding, not at the first evaluation trade', ()
 
 test('payout history is scoped by open date, so evaluation trades cannot leak in', () => {
   const eligibility = source('lib/payouts/eligibility.ts')
-  assert.match(eligibility, /where: \{ tradingAccountId: account\.id, openedAt: \{ gte: cycleStart \} \}/)
+  // The window is half-open and clipped to the funding floor, so a 00:00 block-0 start
+  // cannot pick up evaluation trades opened earlier that same calendar day.
+  assert.match(
+    eligibility,
+    /where: \{ tradingAccountId: account\.id, openedAt: \{ gte: cycleStart, lt: window\.end \} \}/,
+  )
+  assert.match(eligibility, /const cycleStart = window\.start\.getTime\(\) > fundingTime\.getTime\(\)/)
   assert.ok(!/closedAt: \{ gte: cycleStart \}/.test(eligibility), 'close-date scoping is the bug')
 })
 
@@ -253,6 +259,6 @@ test('every published copy of the profitable-day rate says 0.1%', () => {
   // The rulebook documents the old value in its own changelog, so assert the two operative
   // clauses rather than the absence of the string.
   const rulebook = source('docs/PFT-rulebook-v1.md')
-  assert.match(rulebook, /закритий чистий прибуток ≥ 0\.1% від початкового розміру рахунку/)
+  assert.match(rulebook, /сума чистого закритого прибутку яких ≥ 0\.1% від початкового розміру рахунку/)
   assert.match(rulebook, /Мінімум \*\*3 profitable days\*\* у циклі, кожен ≥0\.1% від стартового балансу/)
 })

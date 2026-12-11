@@ -1,10 +1,10 @@
 /**
- * Rules versioning (rulebook v1.10). Commercial terms are fixed at purchase and
+ * Rules versioning (rulebook v1.11). Commercial terms are fixed at purchase and
  * risk/security changes apply immediately with a notice. No gap in enforcement,
  * no precedent and no earlier version creates a right to exploit a rule.
  */
 
-export const RULES_VERSION = '1.10'
+export const RULES_VERSION = '1.11'
 export const RULES_EFFECTIVE_DATE = '2026-12-11'
 
 export const NO_ACQUIRED_RIGHT =
@@ -23,6 +23,13 @@ export type RuleChange = {
 
 /** Newest first. Keep one entry per released rules version. */
 export const RULES_CHANGELOG: RuleChange[] = [
+  {
+    version: '1.11',
+    date: '2026-12-11',
+    kind: 'commercial',
+    summary:
+      'Overnight holding during the week is allowed: the daily cutoff, the close-only window and the overnight breach are removed. Open positions are closed automatically at the Friday market close (22:00 Europe/London) with no warning, no profit annulment and no effect on the account.',
+  },
   {
     version: '1.10',
     date: '2026-12-11',

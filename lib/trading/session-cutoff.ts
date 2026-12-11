@@ -1,6 +1,18 @@
-import { isIndexCloseOnly, isIndexMarketOpen, isIndexSymbol } from '@/lib/market/index-sessions'
+/**
+ * Weekend handling only.
+ *
+ * PFT positions itself as a day-trade product, but holding a position overnight
+ * during the week is explicitly allowed: there is no daily cutoff, no close-only
+ * window and no penalty for carrying a position into the next morning. A trade may
+ * be kept open for the whole week.
+ *
+ * The single automatic close happens at the Friday market close so nothing is
+ * carried over the weekend. That close is operational, not a violation: it never
+ * voids profit, warns the trader or breaches the account.
+ */
 
-const CLOSE_ONLY_MINUTES = 15
+/** FX/metals close at 22:00 Europe/London on Friday. */
+const LONDON_CLOSE_HOUR = 22
 
 function londonOffsetMinutes(date: Date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -14,48 +26,34 @@ function londonOffsetMinutes(date: Date) {
   return sign * (Number(match[2]) * 60 + Number(match[3]))
 }
 
-/** FX/metals default close: 22:00 London, expressed in UTC. */
-function defaultCutoffUtc(now: Date) {
+/** Friday 22:00 London, expressed as an instant (BST and GMT handled). */
+export function weekendCutoff(now: Date): Date {
+  const offsetHours = londonOffsetMinutes(now) / 60
+  return new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      LONDON_CLOSE_HOUR - offsetHours,
+      0,
+      0,
+      0,
+    ),
+  )
+}
+
+/**
+ * True from the Friday close through Saturday. Saturday is included so a position
+ * that somehow survived the Friday run is still cleared before the market reopens.
+ */
+export function isWeekendCloseDue(now = new Date()): boolean {
   const day = now.getUTCDay()
-  if (day === 0 || day === 6) {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0))
-  }
-  if (day === 5) {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 21, 0, 0, 0))
-  }
-  const hour = londonOffsetMinutes(now) === 60 ? 21 : 22
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hour, 0, 0, 0))
+  if (day === 6) return true
+  if (day === 5) return now.getTime() >= weekendCutoff(now).getTime()
+  return false
 }
 
-function isWeekend(now: Date) {
-  const day = now.getUTCDay()
-  return day === 0 || day === 6
-}
-
-export function isDefaultCloseOnly(now = new Date()) {
-  if (isWeekend(now)) return true
-  const cutoff = defaultCutoffUtc(now)
-  const remaining = cutoff.getTime() - now.getTime()
-  if (remaining >= 0) return remaining <= CLOSE_ONLY_MINUTES * 60_000
-  // After the daily cutoff the market is closed for new positions until the next UTC day.
-  return true
-}
-
-export function isDefaultPastCutoff(now = new Date()) {
-  if (isWeekend(now)) return true
-  return now.getTime() >= defaultCutoffUtc(now).getTime()
-}
-
-export function isCloseOnlyForSymbol(symbol: string, now = new Date()) {
-  if (isIndexSymbol(symbol)) {
-    return !isIndexMarketOpen(symbol, now) || isIndexCloseOnly(symbol, now)
-  }
-  return isDefaultCloseOnly(now)
-}
-
-export function shouldAutoCloseSymbol(symbol: string, now = new Date()) {
-  if (isIndexSymbol(symbol)) {
-    return !isIndexMarketOpen(symbol, now)
-  }
-  return isDefaultPastCutoff(now)
+/** Every symbol is closed for the weekend; intraday index sessions are not a rule. */
+export function shouldAutoCloseSymbol(_symbol: string, now = new Date()): boolean {
+  return isWeekendCloseDue(now)
 }

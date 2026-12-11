@@ -70,9 +70,9 @@ const ROWS: { group: string; rows: { label: string; one: Cell; two: Cell; note?:
       },
       {
         label: 'Overnight and weekend',
-        one: 'Close before the daily cutoff',
-        two: 'Close before the daily cutoff',
-        note: 'First violation: warning and the profit from those positions is removed. Second: breach.',
+        one: 'Allowed during the week; weekend auto-close',
+        two: 'Allowed during the week; weekend auto-close',
+        note: 'The Friday close is operational: no warning, no profit annulment, no breach.',
       },
     ],
   },

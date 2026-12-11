@@ -342,25 +342,6 @@ test('NEWS_WINDOW_EXPOSURE uses the event timestamp', async () => {
   assertNoFinancialWrites(h)
 })
 
-test('OVERNIGHT breach without an exact session-boundary timestamp is manual review', async () => {
-  const h = harness()
-  await applyBreach(h.tx as never, {
-    accountId: 'a1',
-    kind: 'OVERNIGHT_SECOND',
-    actorId: null,
-    reason: 'overnight',
-    breachEvent: {
-      occurredAt: null,
-      source: BREACH_EVENT_SOURCE.OVERNIGHT,
-      requiresManualReview: true,
-    },
-  })
-  assert.equal(h.events[0].occurredAt, null)
-  assert.equal(h.events[0].requiresManualReview, true)
-  assert.equal(h.events[0].timeSource, null)
-  assertNoFinancialWrites(h)
-})
-
 test('a pending engine event is reused by enforcement instead of duplicated', async () => {
   const h = harness()
   const occurredAt = new Date('2026-01-01T09:55:00.000Z')
@@ -521,9 +502,17 @@ test('producer wiring uses event/quote/cutoff/activity times, not new Date()', (
   assert.match(engine, /resolveEngineBreachTiming/)
   assert.match(engine, /breachKindForEngineRule\(w\.breach\.rule\)/)
 
+  // Rulebook v1.11: the weekend close is neutral — no breach event, no void, no warning.
   const overnight = readFileSync(join(process.cwd(), 'lib', 'trading', 'overnight.ts'), 'utf8')
-  assert.match(overnight, /occurredAt: null/)
-  assert.match(overnight, /manual review/)
+  assert.match(overnight, /isWeekendCloseDue/)
+  assert.match(overnight, /shouldAutoCloseSymbol/)
+  assert.match(overnight, /SESSION_CUTOFF/)
+  assert.doesNotMatch(overnight, /applyBreach/)
+  assert.doesNotMatch(overnight, /occurredAt:/)
+  assert.doesNotMatch(overnight, /OVERNIGHT/)
+
+  const matrix = readFileSync(join(process.cwd(), 'lib', 'rules', 'breach-matrix.ts'), 'utf8')
+  assert.doesNotMatch(matrix, /OVERNIGHT_FIRST|OVERNIGHT_SECOND/)
 
   const inactivity = readFileSync(join(process.cwd(), 'lib', 'accounts', 'inactivity.ts'), 'utf8')
   assert.match(inactivity, /lastActivity\.getTime\(\) \+ CLOSE_DAYS \* DAY_MS/)

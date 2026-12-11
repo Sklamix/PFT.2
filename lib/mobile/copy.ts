@@ -189,7 +189,7 @@ export const MOBILE_COPY = {
     newsRule:
       'On funded accounts, opening or increasing a position is prohibited 5 minutes before and 5 minutes after high-impact news. A position opened at least 60 minutes before the event may stay open through it — that is an email warning, not a breach.',
     weekend: 'Overnight / weekend',
-    weekendRule: 'No overnight or weekend holding. Close all positions before daily market close.',
+    weekendRule: 'Overnight holding is allowed. Open positions close automatically at the Friday market close, with no penalty.',
     calendar: 'Economic calendar',
     notifications: 'Notifications',
     support: 'Support',

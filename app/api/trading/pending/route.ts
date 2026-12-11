@@ -3,7 +3,6 @@ import { prisma } from '@/lib/prisma'
 import { cancelPendingOrder, modifyPendingOrder, placePendingOrder } from '@/lib/trading/engine'
 import { handleError, readJson, respond } from '@/lib/trading/http'
 import { isTargetLocked } from '@/lib/trading/passing'
-import { isCloseOnlyForSymbol } from '@/lib/trading/session-cutoff'
 import { parsePendingModifyInput, parsePendingOrderInput, ValidationError, assertClientQuoteClose } from '@/lib/trading/validation'
 import { authorizeAccount } from '@/lib/trader/guard'
 import { getFreshMarketQuotes } from '@/lib/trading/market-quotes'
@@ -20,12 +19,6 @@ export async function POST(request: Request) {
     if (await isTargetLocked(input.accountId)) {
       return NextResponse.json(
         { error: 'Profit target reached. New positions are disabled; only closing is allowed.' },
-        { status: 409 },
-      )
-    }
-    if (isCloseOnlyForSymbol(input.symbol)) {
-      return NextResponse.json(
-        { error: 'Market is in the close-only window. New pending orders are disabled; only closing is allowed.' },
         { status: 409 },
       )
     }

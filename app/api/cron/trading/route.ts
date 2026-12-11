@@ -16,7 +16,7 @@ import { pruneAccessEvents } from '@/lib/security/session-risk'
 import { syncAccount } from '@/lib/trading/engine'
 import { getFreshMarketQuotes } from '@/lib/trading/market-quotes'
 import { detectCrossAccountHedges } from '@/lib/trading/net-exposure'
-import { cancelPendingOrdersAtCutoff, enforceSessionCutoff } from '@/lib/trading/overnight'
+import { cancelPendingOrdersAtWeekendClose, enforceWeekendCutoff } from '@/lib/trading/overnight'
 import { evaluateActiveAccountsPassing } from '@/lib/trading/passing'
 import { claimExecution, finishExecution, registerComponent, writeHeartbeat } from '@/lib/ops/observability'
 import type { ClaimExecutionResult } from '@/lib/ops/observability'
@@ -111,8 +111,8 @@ async function run() {
 
   const warnedAccounts = await warnFundedAccountsBeforeNews()
   const [cancelledAtCutoff, cutoffResults] = await Promise.all([
-    cancelPendingOrdersAtCutoff(),
-    enforceSessionCutoff(quotes),
+    cancelPendingOrdersAtWeekendClose(),
+    enforceWeekendCutoff(quotes),
   ])
   for (const result of cutoffResults) {
     await notifyBookEvents(result.book)
@@ -227,10 +227,9 @@ async function run() {
   const body = {
     accounts: accounts.length,
     newsWindows: { warnedAccounts },
-    sessionCutoff: {
+    weekendCutoff: {
       cancelledPending: cancelledAtCutoff,
       closedAccounts: cutoffResults.length,
-      violations: cutoffResults.filter((result) => result.violation).length,
     },
     results: mappedResults,
     progression: progression.filter((item) => item.result.status !== 'noop'),

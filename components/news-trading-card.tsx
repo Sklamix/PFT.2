@@ -87,7 +87,7 @@ export function NewsTradingCard() {
               Trade the news on evaluation accounts — no restrictions. On funded accounts, no new position 5 minutes
               before or after a high-impact release, and anything opened within 60 minutes of the event that stays open
               through it counts as news-window exposure. Opening 60+ minutes earlier is fine — we only email a risk
-              warning. Close positions before the market close and the weekend.
+              warning. Positions may be held overnight; the weekend close is automatic and carries no penalty.
             </p>
           </div>
         </div>

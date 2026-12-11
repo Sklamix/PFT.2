@@ -22,8 +22,6 @@ export type BreachKind =
   | 'NEGATIVE_BALANCE'
   | 'NEWS_FIRST'
   | 'NEWS_SECOND'
-  | 'OVERNIGHT_FIRST'
-  | 'OVERNIGHT_SECOND'
   | 'ALLOCATION'
   | 'ACCOUNT_SHARING'
   | 'FRAUD'
@@ -125,34 +123,6 @@ export const BREACH_MATRIX: Record<BreachKind, BreachConsequences> = {
     refundFee: false,
     appealWindowDays: HARD_BREACH_APPEAL_DAYS,
     notification: 'news-violation',
-  },
-  OVERNIGHT_FIRST: {
-    kind: 'OVERNIGHT_FIRST',
-    label: 'First overnight/weekend holding',
-    severity: 'soft',
-    accountStatus: null,
-    liquidatePositions: false,
-    cancelPendingOrders: false,
-    voidProfit: 'offending-trade',
-    cancelPayouts: false,
-    payoutHoldDays: 7,
-    refundFee: false,
-    appealWindowDays: HARD_BREACH_APPEAL_DAYS,
-    notification: 'news-warning',
-  },
-  OVERNIGHT_SECOND: {
-    kind: 'OVERNIGHT_SECOND',
-    label: 'Second overnight/weekend holding',
-    severity: 'hard',
-    accountStatus: 'BREACHED',
-    liquidatePositions: true,
-    cancelPendingOrders: true,
-    voidProfit: 'offending-trade',
-    cancelPayouts: true,
-    payoutHoldDays: 7,
-    refundFee: false,
-    appealWindowDays: HARD_BREACH_APPEAL_DAYS,
-    notification: 'breach',
   },
   ALLOCATION: {
     kind: 'ALLOCATION',

@@ -13,8 +13,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Evaluation Rules — Professional Funded Trader',
-  description:
-    'The PFT evaluation rulebook in full: profit targets, daily loss, drawdown, minimum trading days, inactivity, news windows, overnight holding, consistency, payouts, fees, breaches and KYC. Version v1.6, effective 27 October 2026.',
+  description: `The PFT evaluation rulebook in full: profit targets, daily loss, drawdown, minimum trading days, inactivity, news windows, overnight holding, consistency, payouts, fees, breaches and KYC. Version ${RULEBOOK_VERSION}, effective ${RULEBOOK_EFFECTIVE}.`,
   alternates: { canonical: '/rules' },
   openGraph: {
     title: 'PFT Evaluation Rules',

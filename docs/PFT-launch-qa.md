@@ -16,7 +16,7 @@
 | Passing | server-side target + min days + flat + KYC; target lock cancels existing pending orders; auto pass + auto-funding після KYC | так |
 | Static / trailing | `drawdownMode` з checkout до engine і термінала | так |
 | News | ±5 хв блокування, 5–60 хв exposure, 60+ warning, annulment, second closure, 7-day hold | так |
-| Overnight / weekend | close-only вікно, auto-close, cancel pending | так |
+| Overnight / weekend | будні — дозволено; вихідні — нейтральне auto-close + cancel pending | так |
 | Account limits | 3 active / $200k, phone + IP/device, checkout/provisioning/standby/reconciliation guards | так |
 | Cross-account hedging | net exposure detection + `CROSS_ACCOUNT_HEDGE` audit | так (detection) |
 | Reset | 20% / 2 дні / fresh Phase 1 / 1 per 30 days / frozen blocked | так (admin flow) |
@@ -168,10 +168,10 @@ appeals, paid reset, frozen backups, risk flags, session risk, rules notices, п
 
 ### 3.5. Weekend / overnight
 
-1. У close-only вікні нові ордери блокуються, закриття дозволене.
-2. Позиція, залишена на cutoff, закривається автоматично.
-3. Pending-ордери скасовуються.
-4. Перевірити індекси та крипто окремо.
+1. У будні позиція залишається відкритою через ніч; жодного cutoff, close-only чи попередження.
+2. У п’ятницю о 22:00 Europe/London відкриті позиції закриваються автоматично.
+3. Автозакриття не анулює прибуток, не змінює статус і не створює breach.
+4. Pending-ордери скасовуються на тому ж закритті.
 
 ### 3.6. Limits / reset / inactivity
 

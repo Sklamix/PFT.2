@@ -476,11 +476,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     intent: 'answer whether a position may be held overnight',
     asks: ['Чи можна тримати позицію через ніч?', 'Чи дозволено переносити позиції на наступний день?', 'Can I hold a position overnight?'],
     sections: [10],
-    cites: [{ section: 10, contains: 'Усі позиції мають бути закриті до закриття торгового дня.' }, { section: 10, contains: 'Перенесення позицій через ніч' }],
+    cites: [{ section: 10, contains: 'У будні позицію можна тримати через ніч' }, { section: 10, contains: 'не анулює прибуток' }],
     answer: {
-      uk: 'Ні. Усі позиції мають бути закриті до закриття торгового дня — перенесення через ніч не дозволене. Позиції, що залишились відкритими після cutoff, система закриває автоматично.',
-      ru: 'Нет. Все позиции должны быть закрыты до закрытия торгового дня — перенос через ночь не разрешён. Позиции, оставшиеся открытыми после cutoff, система закрывает автоматически.',
-      en: 'No. All positions must be closed before the trading day ends; holding overnight is not allowed. Positions left open after the cutoff are closed by the system automatically.',
+      uk: 'Так. У будні позицію можна тримати через ніч і протягом усього тижня — без daily cutoff, без close-only вікна і без штрафу. На вихідні платформа закриває її автоматично, і це не є порушенням.',
+      ru: 'Да. В будни позицию можно держать через ночь и всю неделю — без daily cutoff, без close-only окна и без штрафа. На выходных платформа закрывает её автоматически, и это не нарушение.',
+      en: 'Yes. During the week a position may be held overnight or for several days — no daily cutoff, no close-only window and no penalty. At the weekend the platform closes it automatically, and that is not a violation.',
     },
   },
   {
@@ -489,11 +489,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     intent: 'answer whether a position may be held over the weekend',
     asks: ['Чи можна тримати позицію через вихідні?', 'Чи дозволено переносити позиції на понеділок?', 'Can I hold a position over the weekend?'],
     sections: [10],
-    cites: [{ section: 10, contains: 'У п’ятницю всі позиції мають бути закриті' }],
+    cites: [{ section: 10, contains: 'На вихідні платформа закриває її автоматично' }],
     answer: {
-      uk: 'Ні. У п’ятницю всі позиції мають бути закриті до закриття ринку. Для crypto та індексів діє графік у терміналі, а якщо окремого графіка немає — до п’ятниці 21:00 UTC.',
-      ru: 'Нет. В пятницу все позиции должны быть закрыты до закрытия рынка. Для crypto и индексов действует график в терминале, а если отдельного графика нет — до пятницы 21:00 UTC.',
-      en: 'No. On Friday every position must be closed before the market closes. Crypto and indices follow the schedule in the terminal; without a separate schedule, close by Friday 21:00 UTC.',
+      uk: 'Тримати позицію через вихідні не потрібно: платформа закриває всі відкриті позиції на закритті ринку в п’ятницю, 22:00 Europe/London. Це технічна дія — без попередження, без анулювання прибутку і без breach.',
+      ru: 'Держать позицию через выходные не нужно: платформа закрывает все открытые позиции на закрытии рынка в пятницу, 22:00 Europe/London. Это техническое действие — без предупреждения, без аннулирования прибыли и без breach.',
+      en: 'You do not need to close for the weekend: the platform closes every open position at the Friday market close, 22:00 Europe/London. It is an operational step — no warning, no profit annulment and no breach.',
     },
   },
   {
@@ -502,11 +502,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     intent: 'explain the consequences of holding through the cutoff',
     asks: ['Що буде за перенесення позиції через ніч?', 'Яке покарання за overnight позицію?', 'What happens if I hold overnight?'],
     sections: [10, 19],
-    cites: [{ section: 10, contains: 'Перше порушення' }, { section: 10, contains: 'Друге порушення' }],
+    cites: [{ section: 10, contains: 'не створює breach' }, { section: 10, contains: 'не надсилає попередження' }],
     answer: {
-      uk: 'Перше порушення — email-попередження і анулювання прибутку з позицій, які були відкриті через cutoff. Друге порушення — breach акаунта.',
-      ru: 'Первое нарушение — email-предупреждение и аннулирование прибыли по позициям, которые были открыты через cutoff. Второе нарушение — breach аккаунта.',
-      en: 'A first violation means an email warning and the profit from positions held past the cutoff is removed. A second violation is a breach of the account.',
+      uk: 'Покарання немає. Тримання через ніч у будні дозволене. Автоматичне закриття на вихідні не анулює прибуток, не надсилає попередження, не змінює статус акаунта і не створює breach.',
+      ru: 'Наказания нет. Держание через ночь в будни разрешено. Автоматическое закрытие на выходных не аннулирует прибыль, не отправляет предупреждение, не меняет статус аккаунта и не создаёт breach.',
+      en: 'There is no penalty. Holding overnight during the week is allowed. The weekend auto-close does not remove profit, send a warning, change the account status or create a breach.',
     },
   },
   {
@@ -1250,9 +1250,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     sections: [12, 10],
     cites: [{ section: 12, contains: 'swap/overnight financing' }],
     answer: {
-      uk: 'Якщо інструмент має swap або overnight financing, він відображається в терміналі. Оскільки позиції мають бути закриті до rollover, утримувати swap за правилами не потрібно.',
-      ru: 'Если инструмент имеет swap или overnight financing, он отображается в терминале. Поскольку позиции должны быть закрыты до rollover, удерживать swap по правилам не нужно.',
-      en: 'If an instrument carries a swap or overnight financing, it is shown in the terminal. Positions must be closed before rollover, so holding a swap is not part of the rules.',
+      uk: 'Позицію можна тримати через ніч. Якщо інструмент має swap або overnight financing, він відображається в терміналі; окремого правила, яке забороняє тримати позицію через rollover, немає.',
+      ru: 'Позицию можно держать через ночь. Если инструмент имеет swap или overnight financing, он отображается в терминале; отдельного правила, запрещающего держать позицию через rollover, нет.',
+      en: 'A position may be held overnight. If an instrument carries a swap or overnight financing, it is shown in the terminal; there is no separate rule forbidding a position through rollover.',
     },
   },
   {

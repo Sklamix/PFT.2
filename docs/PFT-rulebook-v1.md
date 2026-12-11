@@ -1,8 +1,8 @@
 # PFT.2 — Повний регламент правил
 
-**Версія:** 1.10 (лічильники скидаються раз на 7 календарних днів)  
+**Версія:** 1.11 (overnight дозволено; вихідні — нейтральне автозакриття)  
 **Дата:** 11.12.2026  
-**Останні зміни:** `3 profitable days` і `Best day ≤50%` тепер належать до фіксованого вікна 7 календарних днів і скидаються о 00:00 CET/CEST 7-го дня навіть без виплати; кожне вікно рахує тільки свої угоди. У v1.9: payout-вікно переведено з 7×24 год на календар Europe/Berlin. У v1.8: ліміт найкращого дня піднято з 20% до 50%, §11 доповнено поясненням.  
+**Останні зміни:** прибрано daily cutoff, close-only вікно та будь-які покарання за тримання позиції через ніч; у будні позицію можна тримати протягом тижня. На вихідні позиції закриваються автоматично на закритті ринку в п’ятницю (22:00 Europe/London) — без попередження, анулювання прибутку чи breach. У v1.10: лічильники скидаються раз на 7 календарних днів. У v1.9: payout-вікно за календарними днями. У v1.8: consistency 50%.  
 **Продукти:** 1-Step Challenge, 2-Step Evaluation  
 **Позиціювання:** доступний масовий prop-продукт: низький вхід, прості правила, швидкий старт, 80% profit split.
 
@@ -298,24 +298,22 @@ News trading може супроводжуватися:
 
 ## 10. Overnight і weekend holding
 
-**Поточне правило PFT.2:**
+PFT.2 позиціонується як **day-trade prop**, але це не заборона тримати позицію через ніч. Правило просте й симетричне для evaluation і funded:
 
-> Усі позиції мають бути закриті до закриття торгового дня. Перенесення позицій через ніч або вихідні не дозволене.
+> У будні позицію можна тримати через ніч і протягом усього тижня. На вихідні платформа закриває її автоматично — без попередження, без анулювання прибутку і без breach.
 
-- У п’ятницю всі позиції мають бути закриті до закриття ринку.
-- У будні — до вечірнього rollover/закриття платформи.
-- У **close-only window** нові ордери блокуються; дозволено лише закривати/зменшувати позиції.
-- Позиції, які залишилися відкритими після cutoff, **автоматично закриваються** системою.
-- **Перше порушення:** email-попередження + анулювання прибутку з позицій, які були відкриті через cutoff.
-- **Друге порушення:** breach акаунта.
-- Для crypto та індексів діє графік, опублікований у терміналі. Якщо окремого графіка немає — позиції мають бути закриті до **п’ятниці 21:00 UTC**.
+- **Будні:** немає daily cutoff, немає close-only вікна, немає штрафу за ніч. Угода може залишатися відкритою кілька днів.
+- **Вихідні:** усі відкриті позиції закриваються на закритті ринку в п’ятницю, **22:00 Europe/London** (літній/зимовий час враховується автоматично).
+- Автоматичне закриття на вихідні — **технічна дія**, а не порушення. Воно:
+  - не анулює прибуток;
+  - не надсилає попередження;
+  - не змінює статус акаунта;
+  - не створює breach і не впливає на майбутні виплати.
+- Pending-ордери скасовуються один раз, на тому ж закритті, щоб не залишатися активними через закритий ринок.
+- Нові ордери в неробочі години індексу блокуються біржовим графіком. Це стосується лише відкриття, а не вже відкритих позицій.
 - Свята та ранні закриття ринку враховуються за календарем платформи.
 
-**Технічне вікно автозакриття:**
-- літній час: **20:45–21:00 UTC**;
-- зимовий час: **21:45–22:00 UTC**.
-
-**Статус:** у поточному терміналі це правило ще не реалізовано автоматично. До запуску потрібно додати auto-close scheduler, close-only mode і блокування нових угод у вікні закриття.
+**Чому так:** продукт орієнтований на короткострокову торгівлю, але трейдер не повинен боятися залишити позицію на ніч або отримати штраф за нормальну поведінку. Єдине, що робить платформа, — прибирає експозицію перед вихідними, коли ринок закритий.
 
 ---
 
@@ -636,7 +634,6 @@ News trading може супроводжуватися:
 - Шахрайство, chargeback, підробка KYC.
 - Використання заборонених стратегій/арбітражу.
 - **Друге** підтверджене порушення news-вікна на **цьому ж** Funded-акаунті (інші акаунти не зачіпає).
-- Повторне порушення overnight/weekend після попередження.
 - Inactivity 90 днів.
 - Відмова від KYC/AML.
 
@@ -657,7 +654,6 @@ News trading може супроводжуватися:
 - Неповний KYC.
 - Технічні/документальні питання.
 - **Перше** підтверджене порушення news-вікна на Funded — email-попередження із зазначенням акаунта + анулювання прибутку лише за конкретною угодою.
-- **Перше** порушення overnight/weekend — email-попередження + анулювання прибутку з позицій, відкритих через cutoff.
 
 Наслідки:
 - payout відкладається до виправлення;
@@ -746,7 +742,7 @@ PFT.2 надає доступ до симуляційних evaluation-акау�
 | 2-Step min days | 4 | 3 | 3/4 | — | **4** |
 | Consistency | 1-Step 50% | 35% on-demand | 15% (Instant) | 50% | **50% payout-only** |
 | News | Eval free; funded Standard restricted | Eval free; funded 5-min window/$ deduction | Allowed with 1% per-trade cap ±5 min | Model-specific | **Eval allowed; Funded ±5 min blackout** |
-| Overnight/weekend | Standard restricted; Swing allowed | Funded auto-close unless add-on | Model-specific | Model-specific | **Not allowed** |
+| Overnight/weekend | Standard restricted; Swing allowed | Funded auto-close unless add-on | Model-specific | Model-specific | **Allowed; weekend auto-close** |
 | Profit split | up to 90% | up to 100% on-demand | up to 100% | 75%+ | **80%** |
 | Fee refund | first payout (2-Step) | no | 100% refundable | from 3rd payout | **no** |
 | Inactivity | — | 30 days | 30 days | — | **60/90 days** |
@@ -775,7 +771,7 @@ PFT.2 надає доступ до симуляційних evaluation-акау�
 | Trailing formula | Rulebook: fixed dollar; engine: % від peak | Привести engine до fixed-dollar формули або змінити правило |
 | Daily loss | CE(S)T + stored higher-of balance/equity daily snapshot | Готово; перевірити DST на production |
 | News blackout | Enforcement реалізовано | Перевірити in-window/5–60 хв/≥60 хв, annulment, second closure, payout hold; medium/outage fallback — далі |
-| Overnight/weekend | Auto-close реалізовано | Додати holiday calendar, crypto schedule, fallback for feed outage |
+| Overnight/weekend | Дозволено в будні; авто-закриття на вихідні без штрафу | Додати holiday calendar, crypto schedule, fallback for feed outage |
 | Max 3 / $200k | Checkout + provisioning + standby + phone/IP/device aggregation + hourly reconciliation | Додати payment/copy relationship aggregation |
 | Copy/cross-account hedging | Net exposure detection + audit flags | Додати auto-close/annulment та risk-team alerts |
 | Reset cap | Eligibility + admin reset flow реалізовано | Додати paid checkout + trader-facing reset UI |
@@ -807,9 +803,9 @@ PFT.2 надає доступ до симуляційних evaluation-акау�
 
 > **Keep 80% of your profit.** First payout after 7 days, then once every 7 days. No on-demand payouts. Evaluation fee is non-refundable.
 
-### 27.4. Weekend
+### 27.4. Overnight and weekend
 
-> **No overnight or weekend holding.** Close all positions before daily market close. The platform blocks new orders in the close-only window and automatically closes positions left open at the cutoff. First violation: warning + profit from positions held through the cutoff is removed. Second violation: account breach.
+> **Hold overnight during the week; the weekend closes itself.** There is no daily cutoff, no close-only window and no penalty for keeping a position overnight. Open positions are closed automatically at the Friday market close (22:00 Europe/London) — with no warning, no profit annulment and no breach.
 
 ---
 
@@ -824,7 +820,7 @@ F01–F12, F14–F18, F21–F28, F30.
 - payout eligibility gate і payout-adjusted drawdown;
 - automatic passing + KYC gate;
 - static drawdown — реалізовано (потрібна SQL-міграція);
-- news/overnight enforcement;
+- news enforcement and the neutral weekend auto-close;
 - ліміт 3 акаунти / $200k + related accounts;
 - copy/cross-account net exposure;
 - reset cap;

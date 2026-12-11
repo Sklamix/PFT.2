@@ -113,11 +113,3 @@ export function indexSessionEnd(symbol: string, at: Date = new Date()): Date | n
   end.setUTCMinutes(window[1])
   return end
 }
-
-/** True during the 15-minute close-only window before an index session ends. */
-export function isIndexCloseOnly(symbol: string, at: Date = new Date(), minutes = 15): boolean {
-  const end = indexSessionEnd(symbol, at)
-  if (!end) return false
-  const remaining = end.getTime() - at.getTime()
-  return remaining >= 0 && remaining <= minutes * 60_000
-}
