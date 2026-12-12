@@ -47,13 +47,36 @@ export function assertTestEnvironment(): void {
   }
 
   // 5. Verify expected test host, database, and port
-  const expectedHost = 'ep-curly-frog-b4m2x6hl.c-6.us-east-2.aws.neon.tech'
-  const expectedDatabase = 'pft_dbtest'
-  const expectedPort = '5432'
+  //
+  // PHASE 1.99: local development databases are allowed through a separate,
+  // explicit opt-in. The Neon guard below is unchanged: a non-local target must
+  // still be exactly the documented test branch, so a typo can never wipe
+  // production or a preview branch. `PFT_SEED_LOCAL=1` accepts only loopback
+  // hosts and skips the Neon identity checks, because a local cluster has no
+  // Neon branch name to match.
+  const localOptIn = process.env.PFT_SEED_LOCAL?.trim() === '1'
 
   const actualHost = parsedUrl.hostname
   const actualDatabase = parsedUrl.pathname.slice(1) // remove leading '/'
   const actualPort = parsedUrl.port || '5432'
+
+  if (localOptIn) {
+    const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
+    if (!LOOPBACK.has(actualHost)) {
+      throw new Error(
+        `PFT_SEED_LOCAL=1 only accepts a loopback host, got "${actualHost}". ` +
+          'Unset PFT_SEED_LOCAL to seed the documented Neon test branch.',
+      )
+    }
+    if (!actualDatabase) {
+      throw new Error('PFT_TEST_DATABASE_URL must name a database when PFT_SEED_LOCAL=1')
+    }
+    return
+  }
+
+  const expectedHost = 'ep-curly-frog-b4m2x6hl.c-6.us-east-2.aws.neon.tech'
+  const expectedDatabase = 'pft_dbtest'
+  const expectedPort = '5432'
 
   if (actualHost !== expectedHost) {
     throw new Error(`PFT_TEST_DATABASE_URL host "${actualHost}" does not match expected test host "${expectedHost}"`)
@@ -106,8 +129,17 @@ export async function verifyRuntimeDatabaseIdentity(): Promise<void> {
       SELECT current_database()
     `
     const actualDatabase = dbResult[0]?.current_database
-    if (actualDatabase !== 'pft_dbtest') {
-      throw new Error(`Runtime database identity mismatch: current_database() = "${actualDatabase}", expected "pft_dbtest"`)
+    // PHASE 1.99: in local mode the expected database is whatever the loopback
+    // URL names, so the check still proves we connected to the intended
+    // database — it just is not the Neon branch name.
+    const expectedDatabase =
+      process.env.PFT_SEED_LOCAL?.trim() === '1'
+        ? new URL(testUrl).pathname.slice(1)
+        : 'pft_dbtest'
+    if (actualDatabase !== expectedDatabase) {
+      throw new Error(
+        `Runtime database identity mismatch: current_database() = "${actualDatabase}", expected "${expectedDatabase}"`,
+      )
     }
 
     // Verify current role against documented allowlist

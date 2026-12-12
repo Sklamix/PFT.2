@@ -70,3 +70,6 @@ tmp-probe/
 .next-apk/
 api-stashed-for-apk-build/
 app-stashed-for-apk-build/
+
+# Local development database cluster (scripts/local-db.cjs)
+.localdb/
