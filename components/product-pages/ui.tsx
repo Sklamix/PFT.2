@@ -123,7 +123,7 @@ export function Section({
   className?: string
 }) {
   return (
-    <section id={id} className={cn('border-b border-white/5 py-20 sm:py-28', className)}>
+    <section id={id} className={cn('scroll-mt-32 border-b border-white/5 py-20 sm:py-28', className)}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">{eyebrow}</p>
         <h2 className="mt-3 max-w-3xl text-balance text-[clamp(1.9rem,4vw,3.2rem)] font-semibold leading-tight tracking-[-0.035em] text-white">

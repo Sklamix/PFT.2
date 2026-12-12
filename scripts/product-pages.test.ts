@@ -13,6 +13,8 @@ const index = read('app/challenges/page.tsx')
 const header = read('components/site-header.tsx')
 const sitemap = read('app/sitemap.ts')
 const diagrams = read('components/product-pages/diagrams.tsx')
+const helpContent = read('lib/help/faq-content.ts')
+const ui = read('components/product-pages/ui.tsx')
 
 test('all four product routes exist and are indexable', () => {
   for (const [file, canonical] of [
@@ -99,4 +101,26 @@ test('the three pages cross-link and the dropdown reaches each one', () => {
   }
   assert.match(index, /Three ways in/)
   assert.ok(header.includes('3% or 5% daily · 4 min days'), 'the 2-Step daily loss must show both choices')
+})
+
+test('help model cards link to real sections on the product pages', () => {
+  assert.match(ui, /scroll-mt-32/, 'anchored sections must clear the sticky header')
+  const modelsBlock = helpContent.slice(
+    helpContent.indexOf('export const HELP_MODELS'),
+    helpContent.indexOf('export const HELP_STEPS'),
+  )
+  const modelCards = [...modelsBlock.matchAll(/href: '(\/[^']+)'/g)].map((match) => match[1])
+  assert.equal(modelCards.length, 8, 'four cards per model')
+  for (const href of modelCards) {
+    const [path, hash] = href.split('#')
+    assert.ok(['/challenges/one-step', '/challenges/two-step', '/rules'].includes(path), `unknown path ${path}`)
+    if (path === '/rules') {
+      const rulebook = read('lib/rules/public-rulebook.ts')
+      assert.ok(rulebook.includes(`id: '${hash}'`), `missing rulebook section ${hash}`)
+    } else {
+      const source = path === '/challenges/one-step' ? one : two
+      assert.ok(source.includes(`id="${hash}"`), `missing section ${href}`)
+    }
+  }
+  assert.ok(!helpContent.includes("href: '#q-"), 'no more in-page FAQ hash links on model cards')
 })

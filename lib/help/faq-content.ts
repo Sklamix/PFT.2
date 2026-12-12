@@ -608,22 +608,22 @@ export const HELP_MODELS: readonly HelpModel[] = [
       {
         title: 'Evaluation to funded',
         body: 'A single phase. Reach 10% on closed profit, trade 3 days, then review takes 1–2 business days.',
-        href: '#q-profit-target',
+        href: '/challenges/one-step#passing',
       },
       {
         title: 'Limits and breaches',
         body: 'Daily loss is measured from the higher of balance or equity at 00:00 CE(S)T. The 6% floor trails your peak.',
-        href: '#q-daily-loss',
+        href: '/challenges/one-step#daily-loss',
       },
       {
         title: 'News and holding',
         body: 'News is free during evaluation. Funded accounts get a ±5 minute blackout. Positions may be held overnight.',
-        href: '#q-news-trading',
+        href: '/rules#news',
       },
       {
         title: 'Rewards',
         body: '80% split, first payout 7 days after your first funded trade, then every 7 days.',
-        href: '#q-profit-split',
+        href: '/rules#payouts',
       },
     ],
   },
@@ -641,22 +641,22 @@ export const HELP_MODELS: readonly HelpModel[] = [
       {
         title: 'Evaluation to funded',
         body: 'Phase 1 needs 8%, Phase 2 needs 5%, 4 trading days each. No time limit on either phase.',
-        href: '#q-profit-target',
+        href: '/challenges/two-step#journey',
       },
       {
         title: 'Limits and breaches',
         body: 'The 10% floor is a fixed dollar amount below your peak equity and only ever moves up.',
-        href: '#q-max-drawdown',
+        href: '/challenges/two-step#daily-loss',
       },
       {
         title: 'News and holding',
         body: 'Same policy on both models: evaluation unrestricted, funded ±5 minutes, overnight holding allowed.',
-        href: '#q-overnight-holding',
+        href: '/challenges/two-step#funded-rules',
       },
       {
         title: 'Rewards',
         body: '80% split on the funded account. Consistency caps your best day at 50% of the payout cycle.',
-        href: '#q-consistency',
+        href: '/challenges/two-step#funded',
       },
     ],
   },
