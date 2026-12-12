@@ -3,7 +3,7 @@
  * Local development database.
  *
  * Vercel is only needed to deploy. Development runs against a throwaway
- * PostgreSQL cluster inside this repo (`.localdb/`, gitignored) on port 5433,
+ * PostgreSQL cluster outside the repo (%LOCALAPPDATA%\pft-localdb) on port 5433,
  * so it never touches the Windows PostgreSQL service on 5432 and never needs
  * the Neon project, whose free-tier quota can run out.
  *
@@ -22,12 +22,25 @@
  * normal way to apply schema changes.
  */
 const { spawnSync } = require('node:child_process')
+const os = require('node:os')
 const { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..')
-const DATA_DIR = path.join(ROOT, '.localdb', 'data')
-const LOG_FILE = path.join(ROOT, '.localdb', 'server.log')
+
+// The cluster deliberately lives OUTSIDE the repository. Next.js watches the
+// project directory, and a PostgreSQL data directory churns constantly (WAL,
+// checkpoints, autovacuum). With it inside the repo, Turbopack saw "frequent
+// file updates" on every database write, recompiled in a loop, and the login
+// form kept losing what was typed into it.
+const LOCAL_DB_DIR =
+  process.env.PFT_LOCAL_DB_DIR ||
+  (process.platform === 'win32' && process.env.LOCALAPPDATA
+    ? path.join(process.env.LOCALAPPDATA, 'pft-localdb')
+    : path.join(os.homedir(), '.pft-localdb'))
+
+const DATA_DIR = path.join(LOCAL_DB_DIR, 'data')
+const LOG_FILE = path.join(LOCAL_DB_DIR, 'server.log')
 const ENV_FILE = path.join(ROOT, '.env.development.local')
 const DUMP = path.join(ROOT, 'docs', 'pft_dbtest-init-preview.utf8.sql')
 
@@ -237,7 +250,7 @@ function createDatabase() {
 function init() {
   requirePg()
   if (!isInitialized()) {
-    console.log('[local-db] creating cluster in .localdb/data')
+    console.log('[local-db] creating cluster in ' + DATA_DIR)
     mkdirSync(path.dirname(DATA_DIR), { recursive: true })
     const code = run(exe('initdb'), [
       '-D', DATA_DIR, '-U', USER, '--auth=trust', '-E', 'UTF8', '--locale=C',

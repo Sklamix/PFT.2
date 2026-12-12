@@ -22,7 +22,7 @@ npm run dev              # http://localhost:3000
 ```
 
 `init` is idempotent enough to be safe to re-run: it creates the cluster only if
-`.localdb/data` is missing, and it only writes `.env.development.local` when
+the cluster is missing, and it only writes `.env.development.local` when
 that file does not exist yet.
 
 | Command | What it does |
@@ -36,9 +36,9 @@ that file does not exist yet.
 
 ## 2. What it actually is
 
-- A **separate PostgreSQL cluster** in `.localdb/data` (gitignored) on port
+- A **separate PostgreSQL cluster** at `%LOCALAPPDATA%\pft-localdb` on port
   **5433**, `trust` auth, database `pft`. It is not the Windows PostgreSQL
-  service on 5432 and never writes to it. Deleting `.localdb/` removes every
+  service on 5432 and never writes to it. Deleting that folder removes every
   trace.
 - Built with the PostgreSQL binaries already on the machine. `scripts/local-db.cjs`
   finds them automatically, or you can set `PFT_PG_BIN`.
