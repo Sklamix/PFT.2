@@ -4,9 +4,8 @@ import { appUrl } from '@/lib/app-url'
 
 /**
  * Public surface only. `/dashboard`, `/profile` and `/api` are excluded here for the same
- * reason `robots.ts` disallows them, and the legal pages are listed with the caveat that
- * they still carry `noindex` until counsel signs them off — a sitemap entry does not
- * override a page-level robots directive, so nothing unpublished gets indexed by accident.
+ * reason `robots.ts` disallows them. The five public legal documents are listed here
+ * because they are part of the published site.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = appUrl().replace(/\/$/, '')
