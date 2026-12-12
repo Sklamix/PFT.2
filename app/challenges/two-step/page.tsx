@@ -44,7 +44,7 @@ export default function TwoStepPage() {
         <ProductHero
           eyebrow="Evaluation 02 / Two phases"
           title="Two phases. One destination. More room to trade."
-          lead={`The 2-Step Evaluation asks for ${rules.phase1Target}% in Phase 1 and ${rules.phase2Target}% in Phase 2, with ${rules.minTradingDays} trading days in each. You choose a 3% or 5% daily loss limit at purchase, and the max drawdown is ${rules.overallDrawdown}% — double the room of the 1-Step.`}
+          lead={`The 2-Step Evaluation asks for ${rules.phase1Target}% in Phase 1 and ${rules.phase2Target}% in Phase 2, with ${rules.minTradingDays} trading days in each. You choose a 3% or 5% daily loss limit at purchase, and the max drawdown is ${rules.overallDrawdown}% — more room than the 1-Step's 6%.`}
           image="/art/two-step-hero.webp"
           imageAlt="Two ascending glass platforms connected by a glowing staircase on a dark background"
         >
@@ -259,7 +259,7 @@ export default function TwoStepPage() {
               },
               {
                 q: 'Does Phase 2 start from the Phase 1 ending balance?',
-                a: 'Each phase has its own starting balance for its target and drawdown calculation. The published rule is that the target is measured from the account’s starting balance and must be reached on closed profit and loss.',
+                a: 'The published rule is that the target is measured from the account’s starting balance and must be reached on closed profit and loss. The 8% Phase 1 target and 5% Phase 2 target are the published figures for the two phases.',
               },
               {
                 q: 'Is there a time limit to finish the two phases?',

@@ -23,7 +23,7 @@ import { BackupStateMachine } from '@/components/product-pages/diagrams'
 export const metadata: Metadata = {
   title: 'Frozen Backup — a new category in prop trading | PFT',
   description:
-    'A second account, frozen at purchase, that activates only if your primary breaches before passing. +50% of the fee, no countdown, no form to fill. The complete rules and worked examples.',
+    'A second account, frozen at purchase, that activates only if your primary breaches before passing. +50% of the fee, no form to fill. The complete rules and worked examples.',
   alternates: { canonical: '/challenges/frozen-backup' },
   openGraph: {
     title: 'Frozen Backup — a new category',
@@ -69,7 +69,7 @@ export default function FrozenBackupPage() {
               { label: 'Add-on cost', value: `+${backupPct}%`, note: 'Of the evaluation fee, fixed at purchase' },
               { label: 'Accounts created', value: '1', note: 'A single frozen backup per primary' },
               { label: 'Allocation while frozen', value: '0', note: 'Counts only after it activates' },
-              { label: 'Time limit to activate', value: 'None', note: 'No 48-hour offer window' },
+              { label: 'Claim window', value: 'None', note: 'No 48-hour offer; the 60/90-day inactivity rule still applies to the primary' },
             ]}
           />
           <div className="mt-6 grid gap-3 lg:grid-cols-3">
@@ -198,7 +198,7 @@ export default function FrozenBackupPage() {
               'It is not a second account you can trade alongside the primary — the backup is frozen until activation.',
               'It does not return your primary account or its history after a breach. The backup is a new account.',
               'It is not refundable if the primary passes and the backup expires unused.',
-              'It does not extend the reset window or exempt you from the one-reset-per-30-days rule.',
+              'It does not waive the normal inactivity rule: the primary can still be closed after 90 days without a closed trade.',
               'It does not bypass KYC, allocation limits or the account-sharing prohibition.',
               'It is not investment advice, a deposit or a guarantee of a payout. Every account is simulated.',
             ].map((item) => (
@@ -276,7 +276,7 @@ export default function FrozenBackupPage() {
 
         <FinalCta
           title="Add the reserve before you need it."
-          body={`Select Frozen Backup in the checkout for ${backupPct}% of the fee. There is no countdown and no claim form — the backup is created frozen on the day you buy.`}
+          body={`Select Frozen Backup in the checkout for ${backupPct}% of the fee. There is no claim form — the backup is created frozen on the day you buy.`}
           label="Choose your challenge"
         />
       </main>

@@ -34,8 +34,12 @@ export function TrailingFloorChart({
     [720, y(breach * 0.985)],
   ]
   const path = equity.map(([x, value], index) => `${index === 0 ? 'M' : 'L'} ${x} ${value}`).join(' ')
-  const initialFloor = start * (1 - pct / 100)
-  const raisedFloor = peak * (1 - pct / 100)
+  // The rule is peak MINUS a fixed dollar amount equal to pct of the STARTING
+  // balance — not pct of the current peak. $10,000 / 6% / peak $10,500 gives
+  // $9,900, not $9,870. Getting this wrong changes where a breach happens.
+  const fixedDollarBudget = start * (pct / 100)
+  const initialFloor = start - fixedDollarBudget
+  const raisedFloor = peak - fixedDollarBudget
 
   return (
     <figure className="overflow-hidden rounded-2xl border border-white/10 bg-card/60 p-4 sm:p-6">

@@ -66,7 +66,7 @@ const PRODUCT_GROUPS: ReadonlyArray<ProductGroup> = [
       },
       {
         label: CHALLENGES['two-step'].label,
-        subtitle: '8% / 5% targets · 5% daily loss · 4 min days',
+        subtitle: '8% / 5% targets · 3% or 5% daily · 4 min days',
         href: '/challenges/two-step',
         icon: Layers,
       },

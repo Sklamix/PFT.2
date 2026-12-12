@@ -12,6 +12,7 @@ const backup = read('app/challenges/frozen-backup/page.tsx')
 const index = read('app/challenges/page.tsx')
 const header = read('components/site-header.tsx')
 const sitemap = read('app/sitemap.ts')
+const diagrams = read('components/product-pages/diagrams.tsx')
 
 test('all four product routes exist and are indexable', () => {
   for (const [file, canonical] of [
@@ -29,6 +30,17 @@ test('all four product routes exist and are indexable', () => {
   }
 })
 
+test('trailing floor uses a fixed dollar budget, not a percentage of the peak', () => {
+  // Rule 6: peak MINUS 6%/10% of the STARTING balance. $10,000/6%/peak $10,500
+  // is $9,900; $100,000/10%/peak $110,000 is $100,000.
+  assert.match(diagrams, /const fixedDollarBudget = start \* \(pct \/ 100\)/)
+  assert.match(diagrams, /const raisedFloor = peak - fixedDollarBudget/)
+  assert.ok(!diagrams.includes('peak * (1 - pct / 100)'), 'percentage-of-peak formula must not return')
+  const floor = (start: number, pct: number, peak: number) => peak - start * (pct / 100)
+  assert.equal(floor(10_000, 6, 10_500), 9_900)
+  assert.equal(floor(100_000, 10, 110_000), 100_000)
+})
+
 test('the 1-Step page uses only the published numbers', () => {
   assert.match(one, /const rules = CHALLENGES\['one-step'\]/)
   for (const value of ['10%', '4%', '6%', '$1,000', '$25,000', '80%']) {
@@ -40,6 +52,7 @@ test('the 1-Step page uses only the published numbers', () => {
   assert.match(one, /60 days/)
   assert.match(one, /90 days/)
   assert.ok(!one.includes('Unlimited daily rewards'))
+  assert.ok(!one.includes('world first'))
 })
 
 test('the 2-Step page reflects both phases and the payout rules', () => {
@@ -51,6 +64,7 @@ test('the 2-Step page reflects both phases and the payout rules', () => {
   assert.match(two, /\['Floor', '\$95,000'\]/)
   assert.match(two, /seven-day cycle/)
   assert.match(two, /Methods: USDT, USDC and bank wire/)
+  assert.ok(!two.includes('double the room'), '10% vs 6% is not double')
 })
 
 test('Frozen Backup is presented as a new category with honest arithmetic', () => {
@@ -64,6 +78,8 @@ test('Frozen Backup is presented as a new category with honest arithmetic', () =
   assert.match(backup, /Does not count while frozen/)
   assert.match(backup, /resets are not offered for frozen accounts/)
   assert.ok(!backup.includes('world first'), 'do not make an unverifiable market claim')
+  assert.ok(!backup.includes('no countdown'), 'the 60/90-day inactivity rule still applies to the primary')
+  assert.match(backup, /inactivity rule still applies to the primary/)
 })
 
 test('the three pages cross-link and the dropdown reaches each one', () => {
@@ -78,4 +94,5 @@ test('the three pages cross-link and the dropdown reaches each one', () => {
     assert.ok(header.includes(`href: '${href}'`), `dropdown must link to ${href}`)
   }
   assert.match(index, /Three ways in/)
+  assert.ok(header.includes('3% or 5% daily · 4 min days'), 'the 2-Step daily loss must show both choices')
 })
