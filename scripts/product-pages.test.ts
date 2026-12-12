@@ -48,7 +48,7 @@ test('the 1-Step page uses only the published numbers', () => {
   }
   assert.ok(one.includes('rules.minTradingDays'), 'minimum days must come from the shared constant')
   assert.match(one, /start=\{10_000\} pct=\{6\} peak=\{10_500\} breach=\{9_900\}/)
-  assert.match(one, /\['Floor', '\$9,600'\]/)
+  assert.match(one, /\['Guardrail', 'Equity may not touch \$9,600'\]/)
   assert.match(one, /60 days/)
   assert.match(one, /90 days/)
   assert.ok(!one.includes('Unlimited daily rewards'))
@@ -61,7 +61,7 @@ test('the 2-Step page reflects both phases and the payout rules', () => {
     assert.ok(two.includes(value), `2-Step page must state ${value}`)
   }
   assert.match(two, /start=\{100_000\}\s+pct=\{10\}\s+peak=\{110_000\}\s+breach=\{100_000\}/)
-  assert.match(two, /\['Floor', '\$95,000'\]/)
+  assert.match(two, /\['Guardrail', 'Equity may not touch \$95,000'\]/)
   assert.match(two, /seven-day cycle/)
   assert.match(two, /Methods: USDT, USDC and bank wire/)
   assert.ok(!two.includes('double the room'), '10% vs 6% is not double')
@@ -74,12 +74,16 @@ test('Frozen Backup is presented as a new category with honest arithmetic', () =
   for (const value of ['$21.50', '$64.50', '$43.00', '$200,000', 'Up to 3']) {
     assert.ok(backup.includes(value), `backup page must state ${value}`)
   }
-  assert.match(backup, /If the primary passes, the backup expires without a refund/)
-  assert.match(backup, /Does not count while frozen/)
-  assert.match(backup, /resets are not offered for frozen accounts/)
+  assert.match(backup, /If you pass, the primary continues to funded review/)
+  assert.match(backup, /Counts only when activated/)
+  assert.match(backup, /Full fee terms in rule 18/)
   assert.ok(!backup.includes('world first'), 'do not make an unverifiable market claim')
-  assert.ok(!backup.includes('no countdown'), 'the 60/90-day inactivity rule still applies to the primary')
-  assert.match(backup, /inactivity rule still applies to the primary/)
+  assert.ok(!backup.includes('no countdown'))
+  // Negative fee wording lives in the rulebook, not on the presentation page.
+  for (const file of [one, two, backup]) {
+    assert.ok(!file.includes('not refundable'), 'no refund wording on product pages')
+    assert.ok(!file.includes('no refund'), 'no refund wording on product pages')
+  }
 })
 
 test('the three pages cross-link and the dropdown reaches each one', () => {

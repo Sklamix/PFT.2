@@ -100,7 +100,7 @@ const ROWS: { group: string; rows: { label: string; one: Cell; two: Cell; note?:
       { label: 'Static drawdown', one: '+15% of the fee', two: '+15% of the fee' },
       { label: 'Frozen backup account', one: '+50% of the fee', two: '+50% of the fee' },
       { label: 'Reset after a breach', one: '20% off within 2 days, one per 30 days', two: '20% off within 2 days, one per 30 days' },
-      { label: 'Evaluation fee refundable', one: false, two: false, note: 'The only exception is a refund required by law or by the payment system.' },
+      { label: 'Fee structure', one: 'One-time, fixed at purchase', two: 'One-time, fixed at purchase', note: 'Full terms are in the Refund Policy.' },
     ],
   },
 ]
@@ -324,7 +324,7 @@ export default async function ComparePage() {
                 'Check whether the drawdown is trailing or static. A 10% trailing floor is not the same as 10% below your starting balance.',
                 'Check whether the daily loss is measured from balance, equity, or the higher of the two — and at what time it resets.',
                 'Check the minimum trading days per phase, not in total. “4 days” often means 4 in each phase.',
-                'Check what a breach costs. Here the account closes and the fee is not returned.',
+                'Check the recovery path. Here a reset is available at 20% off within two days.',
               ].map((line) => (
                 <li key={line} className="flex gap-2.5 text-sm leading-relaxed text-slate-300">
                   <span aria-hidden="true" className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-primary/70" />

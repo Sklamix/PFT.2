@@ -22,7 +22,7 @@ test('PRODUCT_GROUPS is the only product label list', () => {
 
   // Labels subtitles live only in the table — a second copy would drift.
   const outside = header.replace(table, '')
-  for (const unique of ['Frozen Backup', 'Answers before purchase', 'Preview the chart before buying', 'activates if the primary breaches']) {
+  for (const unique of ['Frozen Backup', 'Answers before purchase', 'Preview the chart before buying', 'ready when you need it']) {
     assert.ok(table.includes(unique), `${unique} must be in PRODUCT_GROUPS`)
     assert.ok(!outside.includes(unique), `${unique} must not be duplicated outside the table`)
   }

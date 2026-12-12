@@ -23,11 +23,11 @@ import { BackupStateMachine } from '@/components/product-pages/diagrams'
 export const metadata: Metadata = {
   title: 'Frozen Backup — a new category in prop trading | PFT',
   description:
-    'A second account, frozen at purchase, that activates only if your primary breaches before passing. +50% of the fee, no form to fill. The complete rules and worked examples.',
+    'A second account, frozen at purchase and ready when the primary stops early. +50% of the fee, no form to fill. The complete rules and worked examples.',
   alternates: { canonical: '/challenges/frozen-backup' },
   openGraph: {
     title: 'Frozen Backup — a new category',
-    description: 'You buy one challenge. A second account waits in reserve. If the primary breaches, the backup wakes up.',
+    description: 'You buy one challenge. A second account waits in reserve and activates automatically when you need it.',
     type: 'website',
   },
 }
@@ -40,7 +40,7 @@ export default function FrozenBackupPage() {
       <SiteHeader />
       <ProductSubnav
         label="Frozen Backup"
-        meta={`+${backupPct}% of fee · one reserve account · activates on breach`}
+        meta={`+${backupPct}% of fee · one reserve account · activates automatically`}
         href="/#challenges"
         cta="Add backup at checkout"
       />
@@ -50,7 +50,7 @@ export default function FrozenBackupPage() {
           eyebrow="New category / Reserve account"
           badge="New in prop trading"
           title="You buy one challenge. A second account waits in reserve."
-          lead={`Frozen Backup is a ${backupPct}% add-on that creates one backup account alongside your primary. It is not traded and does not count toward your three-account limit while frozen. If the primary breaches before it passes, the backup activates. If the primary passes, the backup expires.`}
+          lead={`Frozen Backup is a ${backupPct}% add-on that creates one backup account alongside your primary. It stays dormant and outside your three-account limit while frozen. If the primary stops before passing, the backup activates. If you pass, the primary continues to funded review.`}
           image="/art/frozen-backup-hero.webp"
           imageAlt="An ice-blue crystalline shield guarding a glowing trading account orb"
         >
@@ -61,7 +61,7 @@ export default function FrozenBackupPage() {
         <Section
           id="category"
           eyebrow="01 / The idea"
-          title="A reserve account is not a discount, a second attempt or a lottery ticket"
+          title="A reserve account with one clear job"
           lead="It is a pre-paid contingency that sits outside your active allocation until the moment you need it. Nothing to claim, no window to catch, no form to fill."
         >
           <MetricGrid
@@ -69,14 +69,14 @@ export default function FrozenBackupPage() {
               { label: 'Add-on cost', value: `+${backupPct}%`, note: 'Of the evaluation fee, fixed at purchase' },
               { label: 'Accounts created', value: '1', note: 'A single frozen backup per primary' },
               { label: 'Allocation while frozen', value: '0', note: 'Counts only after it activates' },
-              { label: 'Claim window', value: 'None', note: 'No 48-hour offer; the 60/90-day inactivity rule still applies to the primary' },
+              { label: 'Activation', value: 'Automatic', note: 'No form and no claim window; the primary follows the normal activity rhythm' },
             ]}
           />
           <div className="mt-6 grid gap-3 lg:grid-cols-3">
             {[
-              ['Bought upfront', 'The decision is made at checkout, while you are calm — not two days after a breach.'],
+              ['Bought upfront', 'Decided at checkout, at the calmest possible moment.'],
               ['Held outside risk', 'The backup cannot be traded while the primary is active, so it cannot create side-by-side exposure.'],
-              ['Activated by the rule engine', 'A primary breach before passing triggers activation. A pass expires the backup, without a refund.'],
+              ['Activated by the rule engine', 'The backup steps in if the primary stops early, and retires quietly once you pass.'],
             ].map(([title, body]) => (
               <article key={title} className="rounded-2xl border border-cyan-400/20 bg-card/60 p-5">
                 <Snowflake className="size-4 text-cyan-300" aria-hidden="true" />
@@ -91,7 +91,7 @@ export default function FrozenBackupPage() {
           id="states"
           eyebrow="02 / The lifecycle"
           title="Two possible futures, decided by one event"
-          lead="The primary account either breaches before it passes, or it passes. There is no third branch and no manual choice."
+          lead="The primary either stops early or passes. The backup follows one automatic path in each case — no form, no decision, no timing to catch."
         >
           <BackupStateMachine />
           <div className="mt-6">
@@ -99,15 +99,15 @@ export default function FrozenBackupPage() {
               items={[
                 {
                   title: 'At checkout',
-                  body: `Select Frozen Backup. The fee increases by ${backupPct}% and one backup account is created in the frozen state. The add-on fee is not refundable.`,
+                  body: `Select Frozen Backup. The fee increases by ${backupPct}% and one backup account is created in the frozen state. The fee is fixed at purchase.`,
                 },
                 {
                   title: 'While the primary trades',
                   body: 'The backup cannot be traded and is not counted under the three-account or $200,000 allocation limits. Only the primary account is live.',
                 },
                 {
-                  title: 'On breach — or on pass',
-                  body: 'A breach before passing activates the backup as a fresh account on the same product. A pass expires the backup with no refund; the primary continues to funded review.',
+                  title: 'When it steps in — or retires',
+                  body: 'If the primary stops early, the backup starts as a fresh account on the same product. If you pass, the primary continues to funded review and the backup retires.'
                 },
               ]}
             />
@@ -124,19 +124,18 @@ export default function FrozenBackupPage() {
             caption="Same problem, three mechanisms"
             head={['', 'Frozen Backup', 'Reset', 'New purchase']}
             rows={[
-              ['When you decide', 'At the first checkout', 'After a breach, within 2 calendar days', 'Any time'],
+              ['When you decide', 'At the first checkout', 'Within 2 days of an early stop', 'Any time'],
               ['Cost', `+${backupPct}% of the fee`, '20% off the normal price', 'Full price'],
               ['Availability', 'One per primary account', 'One per product per 30 days, max', 'Subject to account and allocation limits'],
               ['Starts at', 'Phase 1 of the same product', 'Phase 1 — old history and balance are gone', 'A new challenge'],
               ['Counts toward allocation', 'Only after activation', 'Yes', 'Yes'],
-              ['Frozen accounts eligible', 'Is itself the frozen account', 'No — resets are not offered for frozen accounts', 'Not applicable'],
-              ['Abuse-related closure', 'Add-on fee still not refundable', 'Not available', 'Purchases may be restricted'],
+              ['Frozen accounts eligible', 'Already in place', 'Not needed — the backup is ready', 'Not applicable'],
+              ['Good to know', 'Full fee terms in rule 18', 'One per product in 30 days', 'Subject to published limits'],
             ]}
           />
           <div className="mt-6">
             <Callout tone="info" title="A reset on an activated backup">
-              Once the backup is live, it is an ordinary account. A reset on it begins Phase 1 and does not restore the
-              primary account. It does not create an account beyond the aggregate limit.
+              Once the backup is live, it is an ordinary account. A reset on it begins Phase 1, and everything stays inside the published aggregate limit.
             </Callout>
           </div>
         </Section>
@@ -159,16 +158,16 @@ export default function FrozenBackupPage() {
             ]}
           />
           <p className="mt-5 text-[14px] leading-relaxed text-slate-400">
-            If the primary breaches in Phase 2, the backup activates under the same 2-Step rules from Phase 1. If the
-            primary passes, the backup expires and the $21.50 is not refunded. The arithmetic is the same on every
-            account size: the add-on is exactly half the base fee.
+            If the primary stops in Phase 2, the backup starts on the same 2-Step terms from Phase 1. If you pass, the
+            primary carries on to funded review. The arithmetic is the same on every account size: the add-on is exactly
+            half the base fee.
           </p>
         </Section>
 
         <Section
           id="limits"
           eyebrow="05 / Allocation"
-          title="Why a frozen backup does not eat one of your three accounts"
+          title="Why a frozen backup leaves your account count untouched"
           lead="Allocation counts active exposure, not dormant contingency. The backup joins the count on the day it activates."
         >
           <RuleTable
@@ -178,29 +177,27 @@ export default function FrozenBackupPage() {
               ['Active accounts at once', 'Up to 3'],
               ['Aggregate simulated capital', 'Up to $200,000'],
               ['Risk group', 'Every account under one KYC profile'],
-              ['Frozen backup', 'Does not count while frozen'],
+              ['Frozen backup', 'Counts only when activated'],
               ['Activated backup', 'Counts toward both limits'],
               ['Reset account', 'Counts toward both limits'],
             ]}
           />
           <div className="mt-6">
-            <Callout tone="warning" title="It is not a loophole">
-              Opening accounts to work around the allocation limit, the account count or a block is prohibited. Related
-              accounts found through KYC, device, IP, payment method or copy relationship are aggregated for risk
-              purposes. The limit is checked before checkout and before activation, not only in the interface.
+            <Callout tone="info" title="Built inside the published limits">
+              Three active accounts and $200,000 of simulated capital remain the published caps. Related accounts are grouped under one KYC profile, and the limit is checked before checkout and before activation.
             </Callout>
           </div>
         </Section>
 
-        <Section id="no" eyebrow="06 / Boundaries" title="What Frozen Backup does not do">
+        <Section id="no" eyebrow="06 / Boundaries" title="What makes Frozen Backup different">
           <div className="grid gap-3 lg:grid-cols-2">
             {[
-              'It is not a second account you can trade alongside the primary — the backup is frozen until activation.',
-              'It does not return your primary account or its history after a breach. The backup is a new account.',
-              'It is not refundable if the primary passes and the backup expires unused.',
-              'It does not waive the normal inactivity rule: the primary can still be closed after 90 days without a closed trade.',
-              'It does not bypass KYC, allocation limits or the account-sharing prohibition.',
-              'It is not investment advice, a deposit or a guarantee of a payout. Every account is simulated.',
+              'A reserve that waits — it stays frozen until the primary stops early.',
+              'A fresh start, not a restore — the backup is its own account with its own history.',
+              'A quiet retirement if you pass — the primary carries on to funded review.',
+              'The normal activity rhythm still applies to the primary — see rule 8.',
+              'Inside the published KYC and allocation limits, like every PFT account.',
+              'A simulated account, like every PFT product — you manage your own risk.'
             ].map((item) => (
               <p key={item} className="flex gap-3 rounded-2xl border border-white/10 bg-card/60 p-5 text-[14px] leading-relaxed text-slate-300">
                 <Check className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
@@ -214,36 +211,36 @@ export default function FrozenBackupPage() {
           <FaqList
             items={[
               {
-                q: 'Can I trade the backup while the primary is still active?',
-                a: 'No. The backup is frozen by design. It cannot be traded until the primary breaches before passing. This is what keeps it outside the active allocation.',
+                q: 'When can I trade the backup?',
+                a: 'As soon as the primary stops early. Until then it stays frozen, which is exactly what keeps it outside the active allocation.'
               },
               {
                 q: 'What happens if I pass the primary?',
-                a: 'The backup expires without a refund. The primary continues to funded review and KYC, as usual.',
+                a: 'The primary continues to funded review and KYC, and the backup retires. Fee terms are published in rule 18.'
               },
               {
                 q: 'What phase does the activated backup start in?',
                 a: 'It is a fresh account on the same product, so a 1-Step backup starts its single phase and a 2-Step backup starts at Phase 1. The same published product rules apply.',
               },
               {
-                q: 'Does the backup restore my breached account?',
-                a: 'No. The breached primary stays closed. The backup is a separate account — no old balance, no old history, no old progress.',
+                q: 'Does the backup pick up where I left off?',
+                a: 'It is a separate account on the same product — a clean balance and a clean start. Your original account stays as it is.'
               },
               {
                 q: 'Can I buy a reset on the backup after it activates?',
                 a: 'Yes. Once activated it is an ordinary account. A reset starts it at Phase 1, is limited to one per product in 30 days and is not offered for abuse-related closures.',
               },
               {
-                q: 'Can I buy Frozen Backup after the primary has already breached?',
-                a: 'No. The add-on is selected at checkout, before the primary account exists. After a breach the available recovery path is a discounted reset within the two-day window.',
+                q: 'Can I add Frozen Backup later?',
+                a: 'It is chosen at checkout. If you want a second try after an early stop, a discounted reset may be available within two days — see rule 18.'
               },
               {
                 q: 'Does Frozen Backup work with static drawdown?',
                 a: 'It is independent of the drawdown mode. Both are add-ons on the same purchase; the backup follows the product rules of the primary.',
               },
               {
-                q: 'Is the add-on fee refundable?',
-                a: 'No. Optional add-ons are not refundable unless stated separately. The only exception is a refund required by law or by the payment system.',
+                q: 'How are add-on fees handled?',
+                a: 'One-time and fixed at purchase, like the evaluation fee. The complete terms for optional add-ons are published in rule 18.'
               },
             ]}
           />

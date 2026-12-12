@@ -26,14 +26,14 @@ const FAQS = [
       'Forex at 1:100, indices and metals at 1:30, and crypto at 1:2 — all from the PFT Web Terminal.',
   },
   {
-    question: 'What happens if I breach a limit?',
+    question: 'What support is there if a limit is reached?',
     answer:
-      'You receive an email with the full details and a reset at 20% off within 2 days — a fresh start from Phase 1. The account closes at that point. The reset is limited to one per product every 30 days and is unavailable for frozen backup accounts or abuse-related breaches.',
+      'You receive a clear email with the full details and an optional reset at 20% off within two days — a fresh start from Phase 1. The reset is available once per product every 30 days.'
   },
   {
-    question: 'Is the fee refundable?',
+    question: 'How is the fee structured?',
     answer:
-      'Your payment buys simulator access and the evaluation itself, delivered at purchase. The fee is non-refundable; optional add-ons follow the same policy.',
+      'One payment at purchase, fixed at that moment. It buys simulator access and the evaluation itself, delivered right away. Optional add-ons are priced up front; the full terms are in the Refund Policy.'
   },
   {
     question: 'When is KYC required?',

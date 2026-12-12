@@ -18,7 +18,7 @@ const RULES = [
     icon: Scale,
     title: 'Consistency rule',
     content: [
-      'On funded accounts, no single trading day may account for more than 20% of total profit in a payout cycle. This only affects payout eligibility — it never breaches your account.',
+      'On funded accounts, the best day must be at or below 50% of the cycle’s total profit. This only affects payout eligibility — it never closes your account.',
       'If one day exceeds the threshold, simply keep trading until your overall profit rebalances the ratio.',
     ],
   },

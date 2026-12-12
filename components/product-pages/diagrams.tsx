@@ -73,7 +73,7 @@ export function TrailingFloorChart({
         </text>
         <circle cx="585" cy={y(breach)} r="5" fill="#ef4444" />
         <text x="535" y={y(breach) + 22} fill="#fca5a5" fontSize="11" fontFamily="monospace">
-          breach
+          guardrail
         </text>
 
         <line x1="40" x2="750" y1="275" y2="275" stroke={AXIS} />
@@ -85,8 +85,7 @@ export function TrailingFloorChart({
         </text>
       </svg>
       <p className="mt-3 text-[13px] leading-relaxed text-slate-400">
-        The floor is a fixed dollar figure below the high-water mark. It moves up with equity, never down. A touch is a
-        breach — even intraday, even if the day later closes in profit.
+        The floor is a fixed dollar figure below the high-water mark. It rises with equity and stays there. The published rule is in section 6.
       </p>
     </figure>
   )
@@ -148,7 +147,7 @@ export function BackupStateMachine() {
           <text x="50" y="152" fill="#64748b" fontSize="11" fontFamily="monospace">backup: FROZEN</text>
         </g>
         <path d="M 255 105 C 310 60, 330 60, 380 85" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-        <text x="278" y="62" fill="#fbbf24" fontSize="11" fontFamily="monospace">breach before pass</text>
+        <text x="278" y="62" fill="#fbbf24" fontSize="11" fontFamily="monospace">primary stops early</text>
         <path d="M 255 155 C 310 205, 330 205, 380 185" fill="none" stroke="#34d399" strokeWidth="1.5" />
         <text x="278" y="220" fill="#6ee7b7" fontSize="11" fontFamily="monospace">primary passes</text>
 
@@ -161,7 +160,7 @@ export function BackupStateMachine() {
         <g>
           <rect x="380" y="145" width="240" height="80" rx="18" fill="#0b1224" stroke="#334155" strokeWidth="1.5" />
           <text x="400" y="175" fill="#94a3b8" fontSize="11" fontFamily="monospace">BACKUP</text>
-          <text x="400" y="201" fill="#cbd5e1" fontSize="17" fontWeight="600">Expired · no refund</text>
+          <text x="400" y="201" fill="#cbd5e1" fontSize="17" fontWeight="600">Retired</text>
         </g>
 
         <line x1="625" x2="730" y1="80" y2="80" stroke="#22d3ee" strokeWidth="1.5" />
@@ -170,7 +169,7 @@ export function BackupStateMachine() {
       </svg>
       <p className="mt-4 text-[13px] leading-relaxed text-slate-400">
         A frozen backup is not traded while the primary account is active, and it does not count toward the three-account
-        limit until the day it activates. The add-on fee is not refundable if the primary passes.
+        limit until the day it activates. Fee terms are published in rule 18.
       </p>
     </figure>
   )

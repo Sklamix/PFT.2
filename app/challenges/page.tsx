@@ -32,7 +32,7 @@ const CARDS = [
     href: '/challenges/frozen-backup',
     eyebrow: 'New category',
     title: 'Frozen Backup',
-    body: 'A second account, held in reserve at +50% of the fee, that activates only if your primary breaches before passing.',
+    body: 'A second account, held in reserve at +50% of the fee, that steps in automatically when the primary stops early.',
     icon: Snowflake,
   },
 ] as const

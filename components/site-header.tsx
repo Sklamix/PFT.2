@@ -77,7 +77,7 @@ const PRODUCT_GROUPS: ReadonlyArray<ProductGroup> = [
     entries: [
       {
         label: 'Frozen Backup',
-        subtitle: `+${Math.round(FROZEN_BACKUP_RATE * 100)}% reserve · activates if the primary breaches`,
+        subtitle: `+${Math.round(FROZEN_BACKUP_RATE * 100)}% reserve · ready when you need it`,
         href: '/challenges/frozen-backup',
         icon: Snowflake,
       },

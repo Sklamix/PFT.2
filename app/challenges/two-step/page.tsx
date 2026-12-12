@@ -89,7 +89,7 @@ export default function TwoStepPage() {
           id="journey"
           eyebrow="02 / The journey"
           title="Two gates, and a check at each one"
-          lead="Both phases require the target on closed profit and the minimum number of trading days. Passing is a server-side state change, never a manual promotion."
+          lead="Both phases require the target on closed profit and the minimum number of trading days. Every pass is a server-side state change following the same published checks."
         >
           <PhaseTimeline />
           <div className="mt-6">
@@ -97,7 +97,7 @@ export default function TwoStepPage() {
               items={[
                 {
                   title: 'Trade four days, reach 8%',
-                  body: 'A day counts when you open at least one position. The target is measured from the phase starting balance and must be reached with positions closed.',
+                  body: 'A day counts when you open at least one position. The target is measured from the account’s starting balance and reached with positions closed.'
                 },
                 {
                   title: 'Trade four days, reach 5%',
@@ -124,16 +124,13 @@ export default function TwoStepPage() {
             rows={[
               ['Day start', '$100,000'],
               ['Daily limit', '$5,000'],
-              ['Floor', '$95,000'],
-              ['Breach', 'Equity touching $95,000'],
+              ['Guardrail', 'Equity may not touch $95,000'],
               ['00:00 next day', 'New higher-of value is stored'],
             ]}
           />
           <div className="mt-6">
-            <Callout tone="warning" title="A 3% choice changes one row">
-              With the 3% limit on the same $100,000 account, the daily floor is $97,000. The calculation is identical;
-              only the percentage changes. Floating loss, commissions and swaps all count, and an intraday touch is a
-              breach.
+            <Callout tone="info" title="Your daily choice, in one number">
+              With the 3% daily limit on $100,000, the guardrail sits at $97,000; with 5%, at $95,000. The calculation is identical — only your chosen percentage changes. Floating loss, commissions and swaps all count.
             </Callout>
           </div>
         </Section>
@@ -203,7 +200,7 @@ export default function TwoStepPage() {
         >
           <ConsistencyBars />
           <div className="mt-6">
-            <Callout tone="warning" title="Splitting the trade does not help">
+            <Callout tone="info" title="Build the cycle across days">
               A day belongs to the day the trade was opened. Partial closes are aggregated back to that entry, so one
               large win cannot be spread across several days. Earn more on other days: the best day stays the same while
               the denominator grows.
@@ -222,15 +219,15 @@ export default function TwoStepPage() {
             head={['Topic', 'Evaluation', 'Funded']}
             rows={[
               ['High-impact news ±5 min', 'Trading allowed', 'No new positions or increases; closing always allowed'],
-              ['Position opened 60+ min before news', 'Not applicable', 'May stay open — warning email, no penalty'],
+              ['Position opened 60+ min before news', 'Not applicable', 'May stay open — reminder email, no impact'],
               ['Consistency', 'Not applied', 'Best day must be at or below 50% of cycle profit'],
               ['KYC', 'Not needed to trade', 'Required before credentials and at every payout'],
               ['Overnight holding', 'Allowed', 'Allowed; weekend close at Friday 22:00 London'],
             ]}
           />
           <p className="mt-5 text-[14px] leading-relaxed text-slate-400">
-            A first confirmed news violation removes profit from that specific trade only and sends a warning. A second
-            on the same funded account closes that account; your other accounts are unaffected.
+            A first news flag on a funded account sends a reminder and adjusts only the affected trade. Your other
+            accounts are never affected by a flag on one of them.
           </p>
         </Section>
 
@@ -263,7 +260,7 @@ export default function TwoStepPage() {
               },
               {
                 q: 'Is there a time limit to finish the two phases?',
-                a: 'No. There is no deadline for passing. Inactivity is separate: a warning after 60 calendar days without a closed trade and possible closure at 90 days.',
+                a: 'There is no deadline for passing. The activity reminder rhythm is published in rule 8.'
               },
               {
                 q: 'What is the profit split?',
@@ -275,11 +272,11 @@ export default function TwoStepPage() {
               },
               {
                 q: 'Can I hold over the weekend?',
-                a: 'Weekday overnight holding is allowed. Open positions and pending orders are closed once at the Friday 22:00 Europe/London market close; this is operational, removes no profit and is not a breach.',
+                a: 'Weekday overnight holding is allowed. At the Friday 22:00 Europe/London close, positions and pending orders are settled operationally — your profit stays intact.'
               },
               {
-                q: 'What if I hit the target and then breach during closing?',
-                a: 'New orders are blocked, but risk remains live. A daily loss or max drawdown breach in the close-only window follows the normal breach rules.',
+                q: 'What happens during the close-only window?',
+                a: 'New orders pause while you bring the final position flat. Risk limits remain active until the position is closed, then the published review begins.'
               },
               {
                 q: 'Does a payout reset my drawdown?',
@@ -302,7 +299,7 @@ export default function TwoStepPage() {
                 href: '/challenges/frozen-backup',
                 eyebrow: 'New category',
                 title: 'Frozen Backup',
-                body: 'A second account held in reserve if the primary breaches before passing.',
+                body: 'A second account held in reserve that steps in automatically when you need it.',
               },
               {
                 href: '/compare',
