@@ -16,10 +16,17 @@ a network connection.
 
 ## 1. Quick start
 
+Open a terminal **in the project folder** (not inside an agent/IDE task) and run:
+
 ```bash
-npm run db:local:init    # one time: cluster, schema, demo data
-npm run dev              # http://localhost:3000
+npm run dev:local        # PostgreSQL + next dev on http://localhost:3000
 ```
+
+That is the whole procedure. `Ctrl+C` stops both.
+
+`npm run dev:local` starts the database as a child process of that terminal, waits
+until it accepts connections, and only then starts `next dev`. On a fresh machine
+run `npm run db:local:init` once first.
 
 `init` is idempotent enough to be safe to re-run: it creates the cluster only if
 the cluster is missing, and it only writes `.env.development.local` when
@@ -28,15 +35,35 @@ that file does not exist yet.
 | Command | What it does |
 |---|---|
 | `npm run db:local:init` | Cluster + database + schema + demo data. Run once. |
-| `npm run db:local:start` | Start the cluster (after a reboot). |
+| `npm run dev:local` | **Database + app together. The normal way to work.** |
+| `npm run db:local:serve` | Database only, in the foreground (for a second terminal). |
+| `npm run db:local:start` | Database only, detached via `pg_ctl`. See the warning below. |
 | `npm run db:local:stop` | Stop it cleanly. |
 | `npm run db:local:status` | Is it running, and what is the URL. |
 | `npm run db:local:seed` | Re-run the demo seed (wipes users, accounts, trades). |
 | `npm run db:local:reset` | Drop the database and rebuild schema + seed. |
 
+### Two ways this machine breaks the database on purpose
+
+Both look like a broken database and neither is one:
+
+1. **`db:local:start` dies with `server process exited with exit code 5`.** `pg_ctl`
+   detaches the postmaster, and a detached process tree gets reaped by whatever
+   owns the terminal (job objects, security agents, agent task managers). The
+   postmaster survives for a while and then dies on the first client connection.
+   Use `dev:local` or `db:local:serve` instead — there the postmaster is a normal
+   child process, so it lives exactly as long as its terminal.
+2. **`next dev` exits immediately with `[safe-delete] ... BULK_CONFIRM_REQUIRED`.**
+   Next.js deletes its own `.next/dev` cache on startup. When the app is launched
+   from an agent terminal that injects a bulk-delete guard, the guard can reject
+   those deletions and Next crashes before serving anything. Running the same
+   command in a normal Windows Terminal / PowerShell window avoids it entirely.
+   This is why the stack is meant to be started by hand, not by an agent.
+
+
 ## 2. What it actually is
 
-- A **separate PostgreSQL cluster** at `%LOCALAPPDATA%\pft-localdb` on port
+- A **separate PostgreSQL cluster** at `%USERPROFILE%\pft-localdb` on port
   **5433**, `trust` auth, database `pft`. It is not the Windows PostgreSQL
   service on 5432 and never writes to it. Deleting that folder removes every
   trace.

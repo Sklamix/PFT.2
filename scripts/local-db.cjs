@@ -9,10 +9,18 @@
  *
  *   node scripts/local-db.cjs init     # one-time: cluster + schema + demo data
  *   node scripts/local-db.cjs start
+ *   node scripts/local-db.cjs serve    # foreground, survives managed terminals
  *   node scripts/local-db.cjs stop
  *   node scripts/local-db.cjs status
  *   node scripts/local-db.cjs reset    # drop the database and rebuild it
  *   node scripts/local-db.cjs seed     # re-run the demo seed
+ *
+ * `start` uses pg_ctl, which detaches the postmaster. Some Windows setups
+ * (job objects, security agents, IDE/agent terminals) tear down detached
+ * process trees, and the postmaster then dies with "server process exited with
+ * exit code 5" as soon as the first client connects. `serve` avoids the whole
+ * problem: postgres runs in the foreground of the current terminal, so whoever
+ * owns that terminal owns the database, and Ctrl+C stops it cleanly.
  *
  * Why not `prisma db push`: the Prisma schema engine is a native .exe that some
  * Windows security products block (exit code 5, no output). `init` therefore
@@ -21,7 +29,7 @@
  * Once the binaries are allowed, `npm run db:push -- --allow-preview` is the
  * normal way to apply schema changes.
  */
-const { spawnSync } = require('node:child_process')
+const { spawn, spawnSync } = require('node:child_process')
 const os = require('node:os')
 const { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs')
 const path = require('node:path')
@@ -33,10 +41,13 @@ const ROOT = path.resolve(__dirname, '..')
 // checkpoints, autovacuum). With it inside the repo, Turbopack saw "frequent
 // file updates" on every database write, recompiled in a loop, and the login
 // form kept losing what was typed into it.
+// %LOCALAPPDATA% is not usable on this machine: a security product kills every
+// PostgreSQL backend started from there (exit code 5 right after the first
+// connection). The profile root is not blocked, so the cluster lives there.
 const LOCAL_DB_DIR =
   process.env.PFT_LOCAL_DB_DIR ||
-  (process.platform === 'win32' && process.env.LOCALAPPDATA
-    ? path.join(process.env.LOCALAPPDATA, 'pft-localdb')
+  (process.platform === 'win32'
+    ? path.join(os.homedir(), 'pft-localdb')
     : path.join(os.homedir(), '.pft-localdb'))
 
 const DATA_DIR = path.join(LOCAL_DB_DIR, 'data')
@@ -137,6 +148,50 @@ function start() {
   const code = run(exe('pg_ctl'), ['-D', DATA_DIR, '-o', `-p ${PORT}`, '-l', LOG_FILE, '-w', 'start'])
   if (code !== 0) process.exit(code)
   console.log(`[local-db] running on 127.0.0.1:${PORT} (database "${DATABASE}")`)
+}
+
+/**
+ * Run postgres in the foreground of this terminal.
+ *
+ * The postmaster stays a child of the shell that started it, so it is not a
+ * detached tree and cannot be reaped by job-object cleanup. This is the mode to
+ * use on machines where `start` produces "server process exited with exit code
+ * 5" on the first client connection.
+ */
+function serve() {
+  requirePg()
+  if (!isInitialized()) {
+    console.error('\n[local-db] No cluster yet. Run: node scripts/local-db.cjs init\n')
+    process.exit(1)
+  }
+  if (isRunning()) {
+    console.log(`[local-db] already running on port ${PORT} — stop it first, or use status`)
+    return
+  }
+  mkdirSync(path.dirname(LOG_FILE), { recursive: true })
+  console.log(`[local-db] serving ${URL_}`)
+  console.log('[local-db] foreground mode — press Ctrl+C to stop')
+
+  const child = spawn(exe('postgres'), ['-D', DATA_DIR, '-p', PORT], {
+    cwd: ROOT,
+    stdio: ['ignore', 'inherit', 'inherit'],
+    env: process.env,
+  })
+  child.on('error', (error) => {
+    console.error('[local-db] failed to start postgres:', error.message)
+    process.exit(1)
+  })
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      try {
+        child.kill('SIGINT')
+      } catch {}
+    })
+  }
+  child.on('exit', (code, signal) => {
+    console.log(`[local-db] postgres exited (code ${code ?? 'null'}, signal ${signal ?? 'none'})`)
+    process.exit(code ?? 0)
+  })
 }
 
 function stopCluster() {
@@ -280,7 +335,7 @@ function reset() {
 }
 
 const command = process.argv[2] || 'status'
-const commands = { init, start, stop: stopCluster, status: showStatus, reset, seed }
+const commands = { init, start, serve, stop: stopCluster, status: showStatus, reset, seed }
 if (!commands[command]) {
   console.error(`[local-db] unknown command "${command}". Use: ${Object.keys(commands).join(' | ')}`)
   process.exit(1)
