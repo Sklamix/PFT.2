@@ -1,0 +1,62 @@
+# PFT Terminal — native (Kotlin / Compose)
+
+The native replacement for the Capacitor WebView app in `../terminal-app/`.
+Architecture and milestones: `../docs/native-app-plan.md`.
+
+Status: **M1** — sign-in, live quotes, account header, offline cache.
+Chart, order ticket, history and settings are not here yet.
+
+## Build
+
+```bash
+cd terminal-native
+
+# Production origin (default)
+./gradlew assembleDebug
+
+# Against a local dev stack on the same Wi-Fi
+./gradlew assembleDebug -PpftApiBase=http://192.168.0.123:3000
+```
+
+The APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
+
+`JAVA_HOME` must point at a JDK 17–21 (this machine has
+`C:\Program Files\Java\jdk-19.0.2+7`). JDK 23 is the shell default and AGP
+rejects it.
+
+## Install
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Debug builds use the `com.pft.terminal.debug` application id, so they install
+**alongside** the WebView app instead of replacing it.
+
+## Sign in
+
+The native app uses the terminal login, not the website login:
+
+| Field | Value (local demo data) |
+|---|---|
+| Login | `5100982140` (the account's `mt5Login`) |
+| Server | `PFT-Demo-Server` |
+| Password | `TRADER_DEMO_PASSWORD` from `.env.development.local` |
+
+The server list comes from `/api/auth/terminal-servers`, so it always matches the
+accounts that exist in the database.
+
+## What "offline" means here
+
+Quotes and the account snapshot are cached in DataStore. When a poll fails the
+last snapshot stays on screen and the header shows `STALE HH:mm`. Orders are not
+queued offline — a queued order would fill at a price the trader never saw.
+
+## Known gaps in M1
+
+- `quotes: []` is a valid server answer (market closed, e.g. weekends). The list
+  then shows "No prices available", not an error.
+- The APK is ~19 MB because `material-icons-extended` is compiled in without R8
+  shrinking. Enabling minification for release and dropping to the core icon set
+  is part of M5.
+- No push, no in-app update, no chart yet.

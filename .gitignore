@@ -21,6 +21,10 @@ __v0_jsx-dev-runtime.ts
 !public/downloads/pft-terminal.apk
 terminal-app/android/.gradle/
 terminal-app/android/app/build/
+terminal-native/.gradle/
+terminal-native/build/
+terminal-native/app/build/
+terminal-native/local.properties
 
 # Common ignores
 node_modules
