@@ -48,18 +48,22 @@ accounts that exist in the database.
 
 ## Design
 
-Tokens live in `ui/theme/Theme.kt`; reusable surfaces in `ui/components/Surfaces.kt`.
+Tokens live in `ui/theme/Theme.kt`; shared surfaces in `ui/components/Surfaces.kt`.
 The rules that keep the screens consistent:
 
-- **Near-black, not grey.** Depth comes from translucent white layers
-  (`Glass`, `GlassStrong`, `Border`), never from a second solid fill — on this
-  backdrop a solid card reads as a hole, not a layer.
-- **One accent.** A single blue→violet gradient (`PftGradients.Accent`) carries
-  every interactive element: the CTA, the logo mark, the active nav pill.
+- **Monochrome on purpose.** Blue→violet gradients and indigo buttons are the
+  default "AI look"; a trading terminal cannot read as a template. The base is
+  graphite, layers are separated by hairline borders, and white is the only
+  interactive accent.
 - **Colour is information.** Green/red only ever mean up/down or inside/outside
-  a risk allowance (`PftColors.risk`). Nothing decorative is tinted.
+  a risk allowance (`PftColors.risk`); amber means stale data. Nothing
+  decorative is tinted.
 - **Numbers are monospaced** and tabular (`NumericStyle`) so prices do not
   jitter while polling.
+- **Motion is short and directional.** Stage changes cross-fade (260 ms), tabs
+  slide an eighth of the width in the direction of travel, the nav indicator
+  slides between slots (300 ms), quotes flash on tick and `animateItem()`
+  handles reordering, chips and risk bars animate their state.
 - **`design-preview.html`** is a static render of the same tokens — open it in a
   browser to review the look without installing the APK.
 

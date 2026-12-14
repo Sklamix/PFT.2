@@ -1,11 +1,20 @@
 package com.pft.terminal.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,8 +22,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -42,11 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pft.terminal.data.repo.TerminalRepository
 import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
+import com.pft.terminal.ui.components.panel
 import com.pft.terminal.ui.login.LoginScreen
 import com.pft.terminal.ui.login.LoginViewModel
 import com.pft.terminal.ui.quotes.QuotesScreen
@@ -66,6 +79,8 @@ private val TABS = listOf(
     Tab("More", Icons.Filled.MoreHoriz, "M4"),
 )
 
+private enum class Stage { Splash, Login, Shell }
+
 /**
  * Root of the native app: a session gate, then the four-tab terminal shell.
  *
@@ -82,23 +97,39 @@ fun AppRoot(repository: TerminalRepository) {
         restored = true
     }
 
-    when {
-        !restored -> Splash()
-        session == null -> {
-            val viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(repository))
-            val state by viewModel.state.collectAsState()
-            LoginScreen(
-                state = state,
-                onServer = viewModel::setServer,
-                onLogin = viewModel::setLogin,
-                onPassword = viewModel::setPassword,
-                onSubmit = viewModel::submit,
-                onStepUpCode = viewModel::setStepUpCode,
-                onStepUpSubmit = viewModel::submitStepUp,
-                onStepUpCancel = viewModel::cancelStepUp,
-            )
+    val stage = when {
+        !restored -> Stage.Splash
+        session == null -> Stage.Login
+        else -> Stage.Shell
+    }
+
+    // Splash -> login -> terminal is a cross-fade, not a cut: the shell should
+    // feel like it settles in after the session is confirmed.
+    AnimatedContent(
+        targetState = stage,
+        transitionSpec = {
+            fadeIn(tween(260, easing = FastOutSlowInEasing)) togetherWith fadeOut(tween(180))
+        },
+        label = "stage",
+    ) { current ->
+        when (current) {
+            Stage.Splash -> Splash()
+            Stage.Login -> {
+                val viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(repository))
+                val state by viewModel.state.collectAsState()
+                LoginScreen(
+                    state = state,
+                    onServer = viewModel::setServer,
+                    onLogin = viewModel::setLogin,
+                    onPassword = viewModel::setPassword,
+                    onSubmit = viewModel::submit,
+                    onStepUpCode = viewModel::setStepUpCode,
+                    onStepUpSubmit = viewModel::submitStepUp,
+                    onStepUpCancel = viewModel::cancelStepUp,
+                )
+            }
+            Stage.Shell -> TerminalShell(repository)
         }
-        else -> TerminalShell(repository)
     }
 }
 
@@ -125,13 +156,33 @@ private fun TerminalShell(repository: TerminalRepository) {
             bottomBar = { PftBottomBar(tab) { tab = it } },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                when (TABS[tab].milestone) {
-                    null -> QuotesScreen(
-                        state = quotesState,
-                        traderName = session?.traderName,
-                        onSignOut = { scope.launch { repository.signOut() } },
-                    )
-                    else -> Placeholder(TABS[tab].label, TABS[tab].milestone!!)
+                // Tabs slide a short distance in the direction of travel and
+                // cross-fade. A full-width push would fight the LazyColumn's
+                // own scroll; an eighth of the width reads as a nudge.
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        val enter = slideInHorizontally(
+                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        ) { fullWidth -> if (forward) fullWidth / 8 else -fullWidth / 8 } +
+                            fadeIn(tween(240))
+                        val exit = slideOutHorizontally(
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        ) { fullWidth -> if (forward) -fullWidth / 8 else fullWidth / 8 } +
+                            fadeOut(tween(160))
+                        enter togetherWith exit
+                    },
+                    label = "tab",
+                ) { index ->
+                    when (TABS[index].milestone) {
+                        null -> QuotesScreen(
+                            state = quotesState,
+                            traderName = session?.traderName,
+                            onSignOut = { scope.launch { repository.signOut() } },
+                        )
+                        else -> Placeholder(TABS[index].label, TABS[index].milestone!!)
+                    }
                 }
             }
         }
@@ -141,7 +192,8 @@ private fun TerminalShell(repository: TerminalRepository) {
 /**
  * Floating pill instead of the stock NavigationBar: the stock bar is a full-width
  * slab that visually cuts the screen, and on a dark terminal it reads as a
- * browser chrome bar. A detached pill keeps the content feeling edge-to-edge.
+ * browser chrome bar. The selected slot is a single indicator that slides
+ * between items rather than a background that pops on and off.
  */
 @Composable
 private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
@@ -149,53 +201,63 @@ private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Row(
-            modifier = Modifier
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(PftColors.Surface.copy(alpha = 0.94f))
-                .border(1.dp, PftColors.Border, RoundedCornerShape(24.dp))
-                .padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .clip(RoundedCornerShape(20.dp))
+                .background(PftColors.Surface)
+                .border(1.dp, PftColors.Border, RoundedCornerShape(20.dp))
+                .padding(5.dp),
         ) {
-            TABS.forEachIndexed { index, item ->
-                val selected = selectedIndex == index
-                val background by animateColorAsState(
-                    targetValue = if (selected) PftColors.GlassStrong else Color.Transparent,
-                    animationSpec = tween(220),
-                    label = "navBackground",
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val slot = maxWidth / TABS.size
+                val indicatorX by animateDpAsState(
+                    targetValue = slot * selectedIndex,
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    label = "navIndicator",
                 )
-                val tint by animateColorAsState(
-                    targetValue = if (selected) PftColors.Primary else PftColors.Dim,
-                    animationSpec = tween(220),
-                    label = "navTint",
+                Box(
+                    Modifier
+                        .offset(x = indicatorX)
+                        .width(slot)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(PftColors.SurfaceHigh),
                 )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(background)
-                        .clickableNoRipple { onSelect(index) }
-                        .padding(vertical = 9.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = item.label,
-                        tint = tint,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        item.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
-                        color = tint,
-                    )
+                Row(Modifier.fillMaxWidth()) {
+                    TABS.forEachIndexed { index, item ->
+                        val selected = index == selectedIndex
+                        val tint by animateColorAsState(
+                            targetValue = if (selected) PftColors.Foreground else PftColors.Dim,
+                            animationSpec = tween(220),
+                            label = "navTint",
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp)
+                                .clickableNoRipple { onSelect(index) },
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                item.icon,
+                                contentDescription = item.label,
+                                tint = tint,
+                                modifier = Modifier.size(19.dp),
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                item.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                ),
+                                color = tint,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -214,24 +276,22 @@ private fun Placeholder(title: String, milestone: String) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(PftShapes.Card)
-                .background(PftColors.Glass)
-                .border(1.dp, PftColors.Border, PftShapes.Card)
+                .panel()
                 .padding(horizontal = 22.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(PftColors.GlassStrong),
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(PftColors.SurfaceHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     TABS.first { it.label == title }.icon,
                     contentDescription = null,
-                    tint = PftColors.Primary,
-                    modifier = Modifier.size(22.dp),
+                    tint = PftColors.Foreground,
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.height(14.dp))
@@ -243,7 +303,7 @@ private fun Placeholder(title: String, milestone: String) {
                 color = PftColors.Muted,
             )
             Spacer(Modifier.height(14.dp))
-            Chip("NATIVE $milestone", PftColors.Primary)
+            Chip("NATIVE $milestone", PftColors.Muted)
         }
     }
 }
@@ -259,18 +319,19 @@ private fun Splash() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(PftGradients.Accent),
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(PftColors.Primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     "P",
-                    style = MaterialTheme.typography.headlineSmall.copy(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = NumericStyle.fontFamily,
                         fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
                     ),
-                    color = Color.White,
+                    color = PftColors.OnPrimary,
                 )
             }
             Spacer(Modifier.height(14.dp))

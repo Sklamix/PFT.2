@@ -1,11 +1,11 @@
 package com.pft.terminal.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pft.terminal.ui.theme.EyebrowStyle
@@ -33,18 +34,18 @@ import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftShapes
 
 /**
- * A translucent surface: fill plus a hairline border.
+ * A flat panel: solid fill plus a hairline border.
  *
- * Every card in the app is built from this instead of a solid grey, because on a
- * near-black backdrop a solid fill reads as a hole rather than a layer.
+ * No translucency, no shadow. On graphite the border is what separates layers —
+ * that is the whole depth system.
  */
-fun Modifier.glass(
+fun Modifier.panel(
     shape: Shape = PftShapes.Card,
-    tint: Color = PftColors.Glass,
+    fill: Color = PftColors.Surface,
     border: Color = PftColors.Border,
 ): Modifier = this
     .clip(shape)
-    .background(tint, shape)
+    .background(fill, shape)
     .border(1.dp, border, shape)
 
 /** Small uppercase label, used above every number. */
@@ -53,7 +54,7 @@ fun Eyebrow(text: String, color: Color = PftColors.Muted, modifier: Modifier = M
     Text(text, style = EyebrowStyle, color = color, modifier = modifier)
 }
 
-/** Rounded status chip: STALE, LIVE, a category filter, a milestone. */
+/** Rounded status chip: STALE, a category filter, a milestone. */
 @Composable
 fun Chip(
     text: String,
@@ -61,17 +62,33 @@ fun Chip(
     selected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val fill by animateColorAsState(
+        targetValue = if (selected) color.copy(alpha = 0.14f) else PftColors.SurfaceHigh,
+        animationSpec = tween(180),
+        label = "chipFill",
+    )
+    val stroke by animateColorAsState(
+        targetValue = if (selected) color.copy(alpha = 0.45f) else PftColors.Border,
+        animationSpec = tween(180),
+        label = "chipStroke",
+    )
+    val label by animateColorAsState(
+        targetValue = if (selected) PftColors.Foreground else color,
+        animationSpec = tween(180),
+        label = "chipLabel",
+    )
+
     Box(
         modifier = modifier
             .clip(PftShapes.Pill)
-            .background(if (selected) color.copy(alpha = 0.18f) else PftColors.Glass)
-            .border(1.dp, if (selected) color.copy(alpha = 0.45f) else PftColors.Border, PftShapes.Pill)
+            .background(fill)
+            .border(1.dp, stroke, PftShapes.Pill)
             .padding(horizontal = 11.dp, vertical = 6.dp),
     ) {
         Text(
             text,
             style = EyebrowStyle.copy(letterSpacing = 0.6.sp, fontSize = 10.sp),
-            color = if (selected) color else PftColors.Muted,
+            color = label,
         )
     }
 }
@@ -107,9 +124,9 @@ fun RiskMeter(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(4.dp)
+                .height(3.dp)
                 .clip(PftShapes.Pill)
-                .background(PftColors.GlassStrong),
+                .background(PftColors.SurfaceHigh),
         ) {
             Box(
                 Modifier
@@ -122,77 +139,35 @@ fun RiskMeter(
     }
 }
 
-/** Label above a value, the atom of the equity card and of settings rows. */
-@Composable
-fun StatTile(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    valueColor: Color = PftColors.Foreground,
-) {
-    Column(
-        modifier
-            .clip(PftShapes.Tile)
-            .background(PftColors.Glass)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        // One line, always: three tiles sit in a row, and a label that wraps
-        // would make one tile taller than the others.
-        Text(
-            label,
-            style = EyebrowStyle,
-            color = PftColors.Dim,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            value,
-            style = NumericStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-            color = valueColor,
-            maxLines = 1,
-        )
-    }
-}
-
-/** Round translucent button that holds a single icon. */
+/** Square translucent button that holds a single icon. */
 @Composable
 fun GlassIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(PftColors.Glass)
-            .border(1.dp, PftColors.Border, RoundedCornerShape(14.dp))
+            .size(38.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(PftColors.Surface)
+            .border(1.dp, PftColors.Border, RoundedCornerShape(12.dp))
             .clickableNoRipple(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
+        Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = PftColors.Muted,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(17.dp),
         )
     }
 }
 
 /**
- * Click with no ripple. The cards already flash on change, and a ripple on top
- * of that reads as two animations fighting.
+ * Click with no ripple. Cards already react on change, and a ripple on top of
+ * that reads as two animations fighting.
  */
 fun Modifier.clickableNoRipple(enabled: Boolean = true, onClick: () -> Unit): Modifier =
     this.clickable(enabled = enabled, interactionSource = null, indication = null, onClick = onClick)
-
-/** Row of equally weighted tiles, kept here so spacing stays consistent. */
-@Composable
-fun TileRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
-}

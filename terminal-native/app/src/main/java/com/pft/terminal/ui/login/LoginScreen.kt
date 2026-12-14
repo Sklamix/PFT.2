@@ -2,7 +2,6 @@ package com.pft.terminal.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,8 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
+import com.pft.terminal.ui.components.panel
 import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftGradients
@@ -76,19 +74,6 @@ fun LoginScreen(
             .fillMaxSize()
             .background(PftGradients.Backdrop),
     ) {
-        // Soft light at the top, so the form sits under a sky instead of in a void.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(320.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.radialGradient(
-                        colors = listOf(Color(0x334C8DFF), Color(0x00000000)),
-                        radius = 900f,
-                    ),
-                ),
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -97,31 +82,30 @@ fun LoginScreen(
                 .padding(horizontal = 22.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(36.dp))
 
             Box(
                 Modifier
-                    .size(58.dp)
-                    .shadow(20.dp, RoundedCornerShape(19.dp), spotColor = PftColors.Primary.copy(alpha = 0.5f))
-                    .clip(RoundedCornerShape(19.dp))
-                    .background(PftGradients.Accent),
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(PftColors.Primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     "P",
-                    style = MaterialTheme.typography.headlineSmall.copy(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = NumericStyle.fontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
+                        fontSize = 22.sp,
                     ),
-                    color = Color.White,
+                    color = PftColors.OnPrimary,
                 )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(20.dp))
             Text(
                 "Welcome back",
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
+                style = MaterialTheme.typography.headlineSmall,
                 color = PftColors.Foreground,
             )
             Spacer(Modifier.height(6.dp))
@@ -136,16 +120,13 @@ fun LoginScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(PftShapes.Card)
-                    .background(PftColors.Glass)
-                    .border(1.dp, PftColors.Border, PftShapes.Card)
+                    .panel()
                     .padding(18.dp),
             ) {
                 Eyebrow("TRADING SERVER", PftColors.Dim)
                 Spacer(Modifier.height(7.dp))
                 if (state.servers.isEmpty()) {
                     PftField(
-                        label = null,
                         value = state.server,
                         onValueChange = onServer,
                         enabled = !state.busy,
@@ -156,7 +137,7 @@ fun LoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(PftShapes.Field)
-                            .background(PftColors.GlassStrong)
+                            .background(PftColors.SurfaceHigh)
                             .border(1.dp, PftColors.Border, PftShapes.Field)
                             .clickableNoRipple(enabled = !state.busy) { serverPickerOpen = true }
                             .padding(horizontal = 14.dp, vertical = 15.dp),
@@ -181,7 +162,6 @@ fun LoginScreen(
                 Eyebrow("LOGIN", PftColors.Dim)
                 Spacer(Modifier.height(7.dp))
                 PftField(
-                    label = null,
                     value = state.login,
                     onValueChange = onLogin,
                     enabled = !state.busy,
@@ -193,7 +173,6 @@ fun LoginScreen(
                 Eyebrow("PASSWORD", PftColors.Dim)
                 Spacer(Modifier.height(7.dp))
                 PftField(
-                    label = null,
                     value = state.password,
                     onValueChange = onPassword,
                     enabled = !state.busy,
@@ -223,8 +202,8 @@ fun LoginScreen(
                 )
             }
 
-            Spacer(Modifier.height(20.dp))
-            GradientButton(
+            Spacer(Modifier.height(18.dp))
+            PrimaryButton(
                 label = "Sign in",
                 enabled = !state.busy,
                 busy = state.busy,
@@ -309,7 +288,6 @@ fun LoginScreen(
                     Eyebrow("CODE", PftColors.Dim)
                     Spacer(Modifier.height(7.dp))
                     PftField(
-                        label = null,
                         value = state.stepUpCode,
                         onValueChange = onStepUpCode,
                         enabled = !state.busy,
@@ -338,7 +316,7 @@ fun LoginScreen(
 }
 
 @Composable
-private fun GradientButton(
+private fun PrimaryButton(
     label: String,
     enabled: Boolean,
     busy: Boolean,
@@ -347,13 +325,9 @@ private fun GradientButton(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .shadow(22.dp, PftShapes.Field, spotColor = PftColors.Primary.copy(alpha = 0.45f))
+            .height(52.dp)
             .clip(PftShapes.Field)
-            .background(
-                if (enabled) PftGradients.Accent
-                else Brush.linearGradient(listOf(PftColors.SurfaceHigh, PftColors.SurfaceHigh)),
-            )
+            .background(if (enabled) PftColors.Primary else PftColors.SurfaceHigh)
             .clickableNoRipple(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -361,13 +335,13 @@ private fun GradientButton(
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
                 strokeWidth = 2.dp,
-                color = Color.White,
+                color = PftColors.OnPrimary,
             )
         } else {
             Text(
                 label,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
+                color = if (enabled) PftColors.OnPrimary else PftColors.Dim,
             )
         }
     }
@@ -375,7 +349,6 @@ private fun GradientButton(
 
 @Composable
 private fun PftField(
-    label: String?,
     value: String,
     onValueChange: (String) -> Unit,
     enabled: Boolean,
@@ -386,10 +359,6 @@ private fun PftField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        if (label != null) {
-            Eyebrow(label, PftColors.Dim)
-            Spacer(Modifier.height(7.dp))
-        }
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -418,9 +387,9 @@ private fun PftField(
                 focusedBorderColor = PftColors.Primary,
                 unfocusedBorderColor = PftColors.Border,
                 disabledBorderColor = PftColors.Border,
-                focusedContainerColor = PftColors.GlassStrong,
-                unfocusedContainerColor = PftColors.GlassStrong,
-                disabledContainerColor = PftColors.Glass,
+                focusedContainerColor = PftColors.SurfaceHigh,
+                unfocusedContainerColor = PftColors.SurfaceHigh,
+                disabledContainerColor = PftColors.Surface,
                 focusedTextColor = PftColors.Foreground,
                 unfocusedTextColor = PftColors.Foreground,
                 disabledTextColor = PftColors.Muted,

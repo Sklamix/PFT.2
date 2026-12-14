@@ -16,39 +16,34 @@ import androidx.compose.ui.unit.sp
 /**
  * Design tokens for the native terminal.
  *
- * The hues still come from the web terminal (`app/globals.css`,
- * `components/mobile/mobile-design.css`) so both clients read as one product,
- * but the surfaces are rebuilt for a native screen: the base is near-black,
- * depth comes from translucent white layers instead of a second grey, and one
- * blue→violet accent carries every interactive element. Dark only — a trading
- * terminal has no light theme.
+ * Deliberately monochrome. Blue→violet gradients, indigo buttons and glowing
+ * cards are the default "AI look" — the same palette every generated page
+ * lands on — and a prop-trading terminal cannot afford to read as a template.
+ *
+ * So: graphite base, hairline borders, white as the only interactive accent,
+ * and colour reserved for meaning — green/red for P&L and risk, amber for
+ * stale data. Nothing decorative is tinted.
  */
 object PftColors {
-    /** Deepest layer: the page itself. */
-    val Background = Color(0xFF05070E)
+    val Background = Color(0xFF0A0B0D)
+    val Surface = Color(0xFF121317)
+    val SurfaceHigh = Color(0xFF1A1C21)
 
-    /** Slightly lifted top of the backdrop gradient, so the screen has a sky. */
-    val BackgroundTop = Color(0xFF0B1327)
+    /** Hairline borders do the work that gradients used to do. */
+    val Border = Color(0x14FFFFFF)
+    val BorderStrong = Color(0x28FFFFFF)
 
-    val Surface = Color(0xFF0D1425)
-    val SurfaceHigh = Color(0xFF141E34)
+    val Foreground = Color(0xFFEDEEF0)
+    val Muted = Color(0xFF8E929B)
+    val Dim = Color(0xFF5A5E67)
 
-    /** Translucent white — the only honest way to build depth on near-black. */
-    val Glass = Color(0x0AFFFFFF)
-    val GlassStrong = Color(0x16FFFFFF)
-    val Border = Color(0x12FFFFFF)
-    val BorderStrong = Color(0x24FFFFFF)
+    /** Primary action is white, not a hue. */
+    val Primary = Color(0xFFE9EAEC)
+    val OnPrimary = Color(0xFF0A0B0D)
 
-    val Foreground = Color(0xFFF1F5FF)
-    val Muted = Color(0xFF8A9AB8)
-    val Dim = Color(0xFF5D6B85)
-
-    val Primary = Color(0xFF4C8DFF)
-    val Violet = Color(0xFF8B5CF6)
-
-    val Up = Color(0xFF22D3A0)
-    val Down = Color(0xFFFF6B81)
-    val Amber = Color(0xFFFFB020)
+    val Up = Color(0xFF2FB67A)
+    val Down = Color(0xFFE5484D)
+    val Amber = Color(0xFFD9A441)
 
     val Buy = Up
     val Sell = Down
@@ -65,32 +60,21 @@ object PftColors {
 }
 
 object PftShapes {
-    val Card = RoundedCornerShape(26.dp)
-    val Tile = RoundedCornerShape(18.dp)
-    val Field = RoundedCornerShape(16.dp)
+    val Card = RoundedCornerShape(18.dp)
+    val Tile = RoundedCornerShape(14.dp)
+    val Field = RoundedCornerShape(12.dp)
     val Pill = RoundedCornerShape(percent = 50)
 }
 
 object PftGradients {
-    /** Page backdrop: a lifted sky that settles into near-black by mid-screen. */
+    /**
+     * The only gradient in the app: a barely-there graphite lift at the top of
+     * the page. Two neutral tones, no hue — depth without a colour statement.
+     */
     val Backdrop = Brush.verticalGradient(
-        0f to PftColors.BackgroundTop,
-        0.42f to PftColors.Background,
+        0f to Color(0xFF101114),
+        0.4f to PftColors.Background,
         1f to PftColors.Background,
-    )
-
-    /** The equity card. Indigo, not grey, so it reads as the hero surface. */
-    val Hero = Brush.linearGradient(
-        0f to Color(0xFF1D2C55),
-        0.55f to Color(0xFF131C33),
-        1f to Color(0xFF0E1526),
-    )
-
-    val Accent = Brush.linearGradient(listOf(PftColors.Primary, PftColors.Violet))
-
-    /** Corner glow that keeps the hero card from looking like a flat rectangle. */
-    val Glow = Brush.radialGradient(
-        listOf(Color(0x404C8DFF), Color(0x00000000)),
     )
 }
 
@@ -112,8 +96,8 @@ private val PftTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
-        letterSpacing = (-1.1).sp,
+        fontSize = 36.sp,
+        letterSpacing = (-1.2).sp,
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -142,8 +126,8 @@ fun PftTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = PftColors.Primary,
-            onPrimary = Color.White,
-            secondary = PftColors.Violet,
+            onPrimary = PftColors.OnPrimary,
+            secondary = PftColors.Muted,
             background = PftColors.Background,
             onBackground = PftColors.Foreground,
             surface = PftColors.Surface,

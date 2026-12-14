@@ -3,32 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PFT Terminal — новий дизайн (прев'ю)</title>
+<title>PFT Terminal — дизайн (прев'ю)</title>
 <style>
   :root {
-    --bg: #05070E;
-    --bg-top: #0B1327;
-    --surface: #0D1425;
-    --glass: rgba(255,255,255,.04);
-    --glass-strong: rgba(255,255,255,.085);
-    --border: rgba(255,255,255,.07);
-    --border-strong: rgba(255,255,255,.14);
-    --fg: #F1F5FF;
-    --muted: #8A9AB8;
-    --dim: #5D6B85;
-    --primary: #4C8DFF;
-    --violet: #8B5CF6;
-    --up: #22D3A0;
-    --down: #FF6B81;
-    --amber: #FFB020;
+    --bg: #0A0B0D;
+    --bg-top: #101114;
+    --surface: #121317;
+    --surface-high: #1A1C21;
+    --border: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.16);
+    --fg: #EDEEF0;
+    --muted: #8E929B;
+    --dim: #5A5E67;
+    --primary: #E9EAEC;
+    --on-primary: #0A0B0D;
+    --up: #2FB67A;
+    --down: #E5484D;
+    --amber: #D9A441;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --ease: cubic-bezier(.2,.8,.2,1);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    background: #08090F;
+    background: #07080A;
     color: var(--fg);
     font-family: var(--sans);
     min-height: 100vh;
@@ -39,9 +39,9 @@
     gap: 36px;
   }
 
-  .head { text-align: center; max-width: 620px; }
+  .head { text-align: center; max-width: 640px; }
   .head h1 { font-size: 22px; font-weight: 600; letter-spacing: -.4px; }
-  .head p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .head p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
 
   .stage { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
 
@@ -50,12 +50,12 @@
   .device {
     width: 372px;
     height: 786px;
-    border-radius: 42px;
-    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 34px;
+    border: 1px solid rgba(255,255,255,.08);
     background: var(--bg);
     position: relative;
     overflow: hidden;
-    box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 0 8px rgba(255,255,255,.02);
+    box-shadow: 0 30px 70px -30px rgba(0,0,0,.9);
     display: flex;
     flex-direction: column;
   }
@@ -64,7 +64,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 42%, var(--bg) 100%);
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 40%, var(--bg) 100%);
     z-index: 0;
   }
 
@@ -72,43 +72,35 @@
 
   .caption { font-family: var(--mono); font-size: 10px; letter-spacing: 1.4px; color: var(--dim); text-transform: uppercase; }
 
-  /* ---------- shared atoms ---------- */
   .eyebrow { font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.3px; color: var(--dim); text-transform: uppercase; }
   .num { font-family: var(--mono); letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
 
   .chip {
     display: inline-flex; align-items: center;
     padding: 5px 10px; border-radius: 999px;
-    background: var(--glass); border: 1px solid var(--border);
+    background: var(--surface-high); border: 1px solid var(--border);
     font-family: var(--mono); font-size: 9.5px; letter-spacing: .7px; color: var(--muted);
+    transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
   }
-  .chip.sel { background: rgba(76,141,255,.16); border-color: rgba(76,141,255,.45); color: var(--primary); }
+  .chip.sel { background: rgba(233,234,236,.12); border-color: rgba(233,234,236,.40); color: var(--fg); }
 
   /* ---------- screen 1: login ---------- */
-  .glow-top {
-    position: absolute; top: -140px; left: 50%; transform: translateX(-50%);
-    width: 620px; height: 420px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(76,141,255,.22) 0%, rgba(76,141,255,0) 65%);
-    pointer-events: none;
-  }
-
   .login { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 62px 22px 28px; }
 
   .mark {
-    width: 58px; height: 58px; border-radius: 19px;
-    background: linear-gradient(135deg, var(--primary), var(--violet));
+    width: 46px; height: 46px; border-radius: 13px;
+    background: var(--primary);
     display: grid; place-items: center;
-    font-family: var(--mono); font-size: 26px; font-weight: 700; color: #fff;
-    box-shadow: 0 16px 40px -12px rgba(76,141,255,.75);
+    font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--on-primary);
   }
 
-  .login h2 { margin-top: 22px; font-size: 28px; font-weight: 600; letter-spacing: -1px; }
+  .login h2 { margin-top: 20px; font-size: 24px; font-weight: 600; letter-spacing: -.6px; }
   .login .sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
 
   .form-card {
     width: 100%; margin-top: 26px;
-    background: var(--glass); border: 1px solid var(--border);
-    border-radius: 26px; padding: 18px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 18px;
   }
 
   .field { margin-top: 14px; }
@@ -116,20 +108,20 @@
 
   .input {
     margin-top: 7px;
-    height: 52px; border-radius: 16px;
-    background: var(--glass-strong); border: 1px solid var(--border);
+    height: 50px; border-radius: 12px;
+    background: var(--surface-high); border: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 14px; font-size: 15px;
+    transition: border-color .18s var(--ease);
   }
   .input.placeholder { color: var(--dim); }
-  .input.focused { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(76,141,255,.13); }
+  .input.focused { border-color: var(--primary); }
 
   .cta {
-    width: 100%; margin-top: 20px; height: 54px; border-radius: 16px;
-    background: linear-gradient(135deg, var(--primary), var(--violet));
+    width: 100%; margin-top: 18px; height: 52px; border-radius: 12px;
+    background: var(--primary);
     display: grid; place-items: center;
-    font-size: 16px; font-weight: 600; color: #fff;
-    box-shadow: 0 18px 44px -16px rgba(76,141,255,.8);
+    font-size: 16px; font-weight: 600; color: var(--on-primary);
   }
 
   .secure { margin-top: 18px; display: flex; align-items: center; gap: 6px; color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: .6px; }
@@ -143,56 +135,47 @@
   .topbar .name { margin-top: 3px; font-size: 16px; font-weight: 500; }
 
   .icon-btn {
-    width: 40px; height: 40px; border-radius: 14px;
-    background: var(--glass); border: 1px solid var(--border);
-    display: grid; place-items: center; color: var(--muted); font-size: 15px;
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--muted); font-size: 14px;
   }
 
   .hero {
-    border-radius: 26px; border: 1px solid var(--border-strong);
-    background: linear-gradient(135deg, #1D2C55 0%, #131C33 55%, #0E1526 100%);
-    padding: 18px; position: relative; overflow: hidden;
+    border-radius: 18px; border: 1px solid var(--border-strong);
+    background: var(--surface);
+    padding: 18px;
   }
-  .hero::after {
-    content: ""; position: absolute; top: -90px; right: -60px;
-    width: 240px; height: 240px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(76,141,255,.26) 0%, rgba(76,141,255,0) 68%);
-  }
-  .hero > * { position: relative; }
 
   .hero-top { display: flex; align-items: center; }
   .hero-top .eyebrow { flex: 1; }
 
   .pnl-pill {
     padding: 5px 10px; border-radius: 999px;
-    background: rgba(34,211,160,.16);
+    background: rgba(47,182,122,.14);
     font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--up);
   }
 
-  .equity { margin-top: 8px; font-family: var(--mono); font-size: 34px; font-weight: 600; letter-spacing: -1.1px; }
+  .equity { margin-top: 8px; font-family: var(--mono); font-size: 36px; font-weight: 600; letter-spacing: -1.2px; }
 
-  .tiles { display: flex; gap: 8px; margin-top: 16px; }
-  .tile {
-    flex: 1; border-radius: 18px; background: var(--glass);
-    padding: 10px 12px; min-width: 0;
-  }
-  .tile .v { margin-top: 4px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-  .tile .eyebrow { white-space: nowrap; }
+  .stats { display: flex; align-items: center; margin-top: 18px; }
+  .stat { flex: 1; min-width: 0; }
+  .stat .v { margin-top: 4px; font-family: var(--mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .stat-div { width: 1px; height: 30px; background: var(--border); margin: 0 12px; flex: none; }
 
   .meter { margin-top: 14px; }
   .meter .row { display: flex; align-items: center; justify-content: space-between; }
   .meter .cap { font-family: var(--mono); font-size: 10px; color: var(--muted); }
-  .bar { margin-top: 6px; height: 4px; border-radius: 999px; background: var(--glass-strong); overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 999px; }
+  .bar { margin-top: 6px; height: 3px; border-radius: 999px; background: var(--surface-high); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; transition: width .6s var(--ease); }
 
-  .section { display: flex; align-items: center; gap: 6px; margin: 20px 0 10px; }
+  .section { display: flex; align-items: center; gap: 6px; margin: 22px 0 10px; }
   .section h3 { flex: 1; font-size: 18px; font-weight: 600; letter-spacing: -.2px; }
 
-  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 0 rgba(34,211,160,.5); animation: pulse 1.6s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--up); animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
 
   .search {
-    height: 44px; border-radius: 999px; background: var(--glass);
+    height: 44px; border-radius: 999px; background: var(--surface);
     border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
     padding: 0 14px; color: var(--dim); font-size: 13px;
   }
@@ -203,7 +186,7 @@
 
   .quote {
     display: flex; align-items: center; gap: 12px;
-    border-radius: 18px; background: var(--glass); border: 1px solid var(--border);
+    border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
     padding: 12px 14px;
   }
   .quote .accent { width: 3px; height: 26px; border-radius: 999px; flex: none; }
@@ -216,21 +199,32 @@
   .px-line span:first-child { font-family: var(--mono); font-size: 9px; letter-spacing: .6px; color: var(--dim); }
   .px-line span:last-child { font-family: var(--mono); font-size: 15px; font-weight: 600; }
 
+  .quote.flash-up { animation: flashUp .7s var(--ease); }
+  @keyframes flashUp { 0% { background: rgba(47,182,122,.16); } 100% { background: var(--surface); } }
+
   .navbar {
-    margin: 14px -16px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgba(5,7,14,0) 0%, rgba(5,7,14,.85) 30%, var(--bg) 70%);
+    margin: 14px -16px 0; padding: 12px 16px 14px;
+    background: var(--bg);
   }
   .nav-pill {
-    display: flex; gap: 4px; padding: 6px; border-radius: 24px;
-    background: rgba(13,20,37,.94); border: 1px solid var(--border);
+    position: relative; display: flex; padding: 5px; border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .nav-indicator {
+    position: absolute; top: 5px; bottom: 5px; left: 5px;
+    width: calc((100% - 10px) / 4);
+    border-radius: 15px; background: var(--surface-high);
+    transition: transform .30s var(--ease);
   }
   .nav-item {
-    flex: 1; padding: 9px 0; border-radius: 18px;
+    position: relative; z-index: 1; flex: 1; padding: 9px 0; border-radius: 15px;
     display: flex; flex-direction: column; align-items: center; gap: 4px;
     color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 1px;
+    background: none; border: 0; cursor: pointer;
+    transition: color .22s var(--ease);
   }
   .nav-item .glyph { font-size: 16px; line-height: 1; }
-  .nav-item.on { background: var(--glass-strong); color: var(--primary); font-weight: 600; }
+  .nav-item.on { color: var(--fg); font-weight: 600; }
 
   @media (max-width: 840px) {
     body { padding: 24px 12px 48px; }
@@ -242,7 +236,7 @@
 
 <div class="head">
   <h1>PFT Terminal — оновлений дизайн</h1>
-  <p>Статичне прев'ю того, що зараз збирається в APK. Токени, відступи й типографіка — ті самі, що в коді (<code>ui/theme/Theme.kt</code>).</p>
+  <p>Монохромна графітова база, колір — тільки для даних (P&amp;L, ризик, застарілі ціни). Ті самі токени, що в коді (<code>ui/theme/Theme.kt</code>). Натисніть на вкладку внизу — індикатор їде; друга картка котирування блимає, як на тіку.</p>
 </div>
 
 <div class="stage">
@@ -250,7 +244,6 @@
   <!-- ================= LOGIN ================= -->
   <div class="device-wrap">
     <div class="device">
-      <div class="glow-top"></div>
       <div class="login">
         <div class="mark">P</div>
         <h2>Welcome back</h2>
@@ -298,7 +291,7 @@
             <div class="eyebrow">PFT-031K-4471</div>
             <div class="name">Marcus Vale</div>
           </div>
-          <div class="chip" style="color:var(--amber);border-color:rgba(255,176,32,.35);background:rgba(255,176,32,.12)">STALE 18:04</div>
+          <div class="chip" style="color:var(--amber);border-color:rgba(217,164,65,.35);background:rgba(217,164,65,.10)">STALE 18:04</div>
           <div class="icon-btn">⎋</div>
         </div>
 
@@ -309,10 +302,12 @@
           </div>
           <div class="equity">102,480.55</div>
 
-          <div class="tiles">
-            <div class="tile"><div class="eyebrow">Balance</div><div class="v">100,000.00</div></div>
-            <div class="tile"><div class="eyebrow">Free</div><div class="v">98,412.10</div></div>
-            <div class="tile"><div class="eyebrow">Margin</div><div class="v">1,784.20</div></div>
+          <div class="stats">
+            <div class="stat"><div class="eyebrow">Balance</div><div class="v">100,000.00</div></div>
+            <div class="stat-div"></div>
+            <div class="stat"><div class="eyebrow">Free</div><div class="v">98,412.10</div></div>
+            <div class="stat-div"></div>
+            <div class="stat"><div class="eyebrow">Margin</div><div class="v">1,784.20</div></div>
           </div>
 
           <div class="meter">
@@ -350,7 +345,7 @@
             </div>
           </div>
 
-          <div class="quote">
+          <div class="quote" id="tick">
             <div class="accent" style="background:var(--down)"></div>
             <div class="id"><div class="sym">GBPUSD</div><div class="spread">SPREAD 0.00008</div></div>
             <div class="px">
@@ -369,7 +364,7 @@
           </div>
 
           <div class="quote">
-            <div class="accent" style="background:rgba(138,154,184,.35)"></div>
+            <div class="accent" style="background:rgba(142,146,155,.35)"></div>
             <div class="id"><div class="sym">US30</div><div class="spread">SPREAD 1.40</div></div>
             <div class="px">
               <div class="px-line"><span>BID</span><span style="color:var(--muted)">39,412.00</span></div>
@@ -380,10 +375,11 @@
 
         <div class="navbar">
           <div class="nav-pill">
-            <div class="nav-item on"><span class="glyph">⇅</span>Trade</div>
-            <div class="nav-item"><span class="glyph">◔</span>Chart</div>
-            <div class="nav-item"><span class="glyph">◷</span>History</div>
-            <div class="nav-item"><span class="glyph">⋯</span>More</div>
+            <div class="nav-indicator" id="indicator"></div>
+            <button class="nav-item on" data-i="0"><span class="glyph">⇅</span>Trade</button>
+            <button class="nav-item" data-i="1"><span class="glyph">◔</span>Chart</button>
+            <button class="nav-item" data-i="2"><span class="glyph">◷</span>History</button>
+            <button class="nav-item" data-i="3"><span class="glyph">⋯</span>More</button>
           </div>
         </div>
 
@@ -393,6 +389,27 @@
   </div>
 
 </div>
+
+<script>
+  // Mirrors the Compose nav indicator: one pill that slides between slots.
+  const indicator = document.getElementById('indicator');
+  const items = Array.from(document.querySelectorAll('.nav-item'));
+  items.forEach((item, i) => {
+    item.addEventListener('click', () => {
+      items.forEach((el) => el.classList.remove('on'));
+      item.classList.add('on');
+      indicator.style.transform = `translateX(${i * 100}%)`;
+    });
+  });
+
+  // Mirrors the quote tick flash.
+  const tick = document.getElementById('tick');
+  setInterval(() => {
+    tick.classList.remove('flash-up');
+    void tick.offsetWidth;
+    tick.classList.add('flash-up');
+  }, 2200);
+</script>
 
 </body>
 </html>

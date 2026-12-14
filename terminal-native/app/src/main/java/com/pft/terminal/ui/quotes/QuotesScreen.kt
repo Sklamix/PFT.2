@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Logout
@@ -45,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -60,10 +57,8 @@ import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.GlassIconButton
 import com.pft.terminal.ui.components.RiskMeter
-import com.pft.terminal.ui.components.StatTile
-import com.pft.terminal.ui.components.TileRow
 import com.pft.terminal.ui.components.clickableNoRipple
-import com.pft.terminal.ui.components.glass
+import com.pft.terminal.ui.components.panel
 import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftGradients
@@ -124,10 +119,10 @@ fun QuotesScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item { EquityCard(state.account) }
+                item(key = "equity") { EquityCard(state.account) }
 
-                item {
-                    Spacer(Modifier.height(6.dp))
+                item(key = "header") {
+                    Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "Markets",
@@ -144,12 +139,12 @@ fun QuotesScreen(
                     }
                 }
 
-                item {
+                item(key = "search") {
                     SearchField(query) { query = it }
                 }
 
                 if (categories.size > 1) {
-                    item {
+                    item(key = "chips") {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(vertical = 2.dp),
@@ -167,7 +162,7 @@ fun QuotesScreen(
                 }
 
                 if (state.error != null) {
-                    item {
+                    item(key = "error") {
                         Text(
                             state.error,
                             color = PftColors.Down,
@@ -178,10 +173,10 @@ fun QuotesScreen(
                 }
 
                 if (visible.isEmpty()) {
-                    item { EmptyState(hasError = state.error != null, filtered = query.isNotBlank()) }
+                    item(key = "empty") { EmptyState(hasError = state.error != null, filtered = query.isNotBlank()) }
                 } else {
                     items(visible, key = { it.quote.symbol }) { row ->
-                        QuoteTile(row)
+                        QuoteTile(row, Modifier.animateItem())
                     }
                 }
             }
@@ -230,67 +225,82 @@ private fun EquityCard(account: AccountView?) {
         else -> PftColors.Muted
     }
 
-    Box(
+    Column(
         Modifier
             .fillMaxWidth()
-            .clip(PftShapes.Card)
-            .background(PftGradients.Hero)
-            .border(1.dp, PftColors.BorderStrong, PftShapes.Card),
+            .panel(shape = PftShapes.Card, fill = PftColors.Surface, border = PftColors.BorderStrong)
+            .padding(18.dp),
     ) {
-        // Corner glow, so the card has a light source instead of a flat fill.
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 64.dp, y = (-72).dp)
-                .size(220.dp)
-                .background(PftGradients.Glow, CircleShape),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("EQUITY", PftColors.Muted, Modifier.weight(1f))
+            Box(
+                Modifier
+                    .clip(PftShapes.Pill)
+                    .background(pnlColor.copy(alpha = 0.14f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            ) {
+                Text(
+                    account?.let { signedMoney(it.floatingPnl) } ?: "—",
+                    style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                    color = pnlColor,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text(
+            account?.let { money(it.equity) } ?: "—",
+            style = MaterialTheme.typography.displaySmall.copy(fontFamily = NumericStyle.fontFamily),
+            color = PftColors.Foreground,
         )
 
-        Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("EQUITY", PftColors.Muted, Modifier.weight(1f))
-                Box(
-                    Modifier
-                        .clip(PftShapes.Pill)
-                        .background(pnlColor.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        account?.let { signedMoney(it.floatingPnl) } ?: "—",
-                        style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                        color = pnlColor,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-            Text(
-                account?.let { money(it.equity) } ?: "—",
-                style = MaterialTheme.typography.displaySmall.copy(fontFamily = NumericStyle.fontFamily),
-                color = PftColors.Foreground,
-            )
-
-            Spacer(Modifier.height(16.dp))
-            TileRow {
-                StatTile("BALANCE", account?.let { money(it.balance) } ?: "—", Modifier.weight(1f))
-                StatTile("FREE", account?.let { money(it.freeMargin) } ?: "—", Modifier.weight(1f))
-                StatTile("MARGIN", account?.let { money(it.marginUsed) } ?: "—", Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(16.dp))
-            RiskMeter(
-                label = "DAILY LOSS",
-                ratio = account?.dailyUsedRatio ?: 0.0,
-                caption = account?.let { "${money(it.dailyLossUsd)} / ${money(it.dailyLossLimitUsd)}" } ?: "—",
-            )
-            Spacer(Modifier.height(12.dp))
-            RiskMeter(
-                label = "TRAILING DRAWDOWN",
-                ratio = account?.trailingUsedRatio ?: 0.0,
-                caption = account?.let { "${money(it.trailingDrawdownUsd)} / ${money(it.trailingDrawdownLimitUsd)}" } ?: "—",
-            )
+        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatColumn("BALANCE", account?.let { money(it.balance) } ?: "—", Modifier.weight(1f))
+            StatDivider()
+            StatColumn("FREE", account?.let { money(it.freeMargin) } ?: "—", Modifier.weight(1f))
+            StatDivider()
+            StatColumn("MARGIN", account?.let { money(it.marginUsed) } ?: "—", Modifier.weight(1f))
         }
+
+        Spacer(Modifier.height(18.dp))
+        RiskMeter(
+            label = "DAILY LOSS",
+            ratio = account?.dailyUsedRatio ?: 0.0,
+            caption = account?.let { "${money(it.dailyLossUsd)} / ${money(it.dailyLossLimitUsd)}" } ?: "—",
+        )
+        Spacer(Modifier.height(12.dp))
+        RiskMeter(
+            label = "TRAILING DRAWDOWN",
+            ratio = account?.trailingUsedRatio ?: 0.0,
+            caption = account?.let { "${money(it.trailingDrawdownUsd)} / ${money(it.trailingDrawdownLimitUsd)}" } ?: "—",
+        )
     }
+}
+
+@Composable
+private fun StatColumn(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Eyebrow(label, PftColors.Dim)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            value,
+            style = NumericStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            color = PftColors.Foreground,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun StatDivider() {
+    Box(
+        Modifier
+            .padding(horizontal = 12.dp)
+            .width(1.dp)
+            .height(30.dp)
+            .background(PftColors.Border),
+    )
 }
 
 @Composable
@@ -300,7 +310,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
             .fillMaxWidth()
             .height(44.dp)
             .clip(PftShapes.Pill)
-            .background(PftColors.Glass)
+            .background(PftColors.Surface)
             .border(1.dp, PftColors.Border, PftShapes.Pill)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -336,7 +346,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
 }
 
 @Composable
-private fun QuoteTile(row: QuoteRow) {
+private fun QuoteTile(row: QuoteRow, modifier: Modifier = Modifier) {
     val quote = row.quote
     val tint = when (row.direction) {
         1 -> PftColors.Up
@@ -348,7 +358,7 @@ private fun QuoteTile(row: QuoteRow) {
     val flash = remember { Animatable(0f) }
     LaunchedEffect(quote.bid) {
         if (row.direction != 0) {
-            flash.snapTo(0.18f)
+            flash.snapTo(0.16f)
             flash.animateTo(0f, tween(700))
         }
     }
@@ -359,10 +369,10 @@ private fun QuoteTile(row: QuoteRow) {
     }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(PftShapes.Tile)
-            .background(PftColors.Glass)
+            .background(PftColors.Surface)
             .background(flashColor.copy(alpha = flash.value))
             .border(1.dp, PftColors.Border, PftShapes.Tile)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -440,14 +450,14 @@ private fun EmptyState(hasError: Boolean, filtered: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glass()
+            .panel()
             .padding(horizontal = 18.dp, vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (!hasError && !filtered) {
             CircularProgressIndicator(
                 color = PftColors.Primary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
                 strokeWidth = 2.dp,
             )
             Spacer(Modifier.height(12.dp))
@@ -461,7 +471,7 @@ private fun EmptyState(hasError: Boolean, filtered: Boolean) {
                 Icons.Filled.ShowChart,
                 contentDescription = null,
                 tint = PftColors.Dim,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.height(10.dp))
             Text(
