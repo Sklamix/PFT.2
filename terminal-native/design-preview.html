@@ -203,28 +203,25 @@
   @keyframes flashUp { 0% { background: rgba(47,182,122,.16); } 100% { background: var(--surface); } }
 
   .navbar {
-    margin: 14px -16px 0; padding: 12px 16px 14px;
-    background: var(--bg);
+    margin: 14px -16px 0; padding: 0 0 10px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
   }
-  .nav-pill {
-    position: relative; display: flex; padding: 5px; border-radius: 20px;
-    background: var(--surface); border: 1px solid var(--border);
-  }
-  .nav-indicator {
-    position: absolute; top: 5px; bottom: 5px; left: 5px;
-    width: calc((100% - 10px) / 4);
-    border-radius: 15px; background: var(--surface-high);
-    transition: transform .30s var(--ease);
-  }
+  .nav { display: flex; padding: 6px 0 2px; }
   .nav-item {
-    position: relative; z-index: 1; flex: 1; padding: 9px 0; border-radius: 15px;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 1px;
-    background: none; border: 0; cursor: pointer;
-    transition: color .22s var(--ease);
+    flex: 1; background: none; border: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 4px 0;
+    color: var(--dim); font-family: var(--mono); font-size: 10px; letter-spacing: .4px;
+    transition: color .2s var(--ease);
   }
-  .nav-item .glyph { font-size: 16px; line-height: 1; }
+  .nav-item .glyph {
+    font-size: 18px; line-height: 1;
+    transform: scale(.92);
+    transition: transform .2s var(--ease);
+  }
   .nav-item.on { color: var(--fg); font-weight: 600; }
+  .nav-item.on .glyph { transform: scale(1); }
 
   @media (max-width: 840px) {
     body { padding: 24px 12px 48px; }
@@ -236,7 +233,7 @@
 
 <div class="head">
   <h1>PFT Terminal — оновлений дизайн</h1>
-  <p>Монохромна графітова база, колір — тільки для даних (P&amp;L, ризик, застарілі ціни). Ті самі токени, що в коді (<code>ui/theme/Theme.kt</code>). Натисніть на вкладку внизу — індикатор їде; друга картка котирування блимає, як на тіку.</p>
+  <p>Монохромна графітова база, колір — тільки для даних (P&amp;L, ризик, застарілі ціни). Ті самі токени, що в коді (<code>ui/theme/Theme.kt</code>). Нижня панель — як UITabBar в iOS: на всю ширину, з тонким роздільником, без плаваючої пігулки. Натисніть на вкладку — вибрана підсвічується лише відтінком.</p>
 </div>
 
 <div class="stage">
@@ -374,12 +371,11 @@
         </div>
 
         <div class="navbar">
-          <div class="nav-pill">
-            <div class="nav-indicator" id="indicator"></div>
-            <button class="nav-item on" data-i="0"><span class="glyph">⇅</span>Trade</button>
-            <button class="nav-item" data-i="1"><span class="glyph">◔</span>Chart</button>
-            <button class="nav-item" data-i="2"><span class="glyph">◷</span>History</button>
-            <button class="nav-item" data-i="3"><span class="glyph">⋯</span>More</button>
+          <div class="nav">
+            <button class="nav-item on"><span class="glyph">⇅</span>Trade</button>
+            <button class="nav-item"><span class="glyph">◔</span>Chart</button>
+            <button class="nav-item"><span class="glyph">◷</span>History</button>
+            <button class="nav-item"><span class="glyph">⋯</span>More</button>
           </div>
         </div>
 
@@ -391,14 +387,12 @@
 </div>
 
 <script>
-  // Mirrors the Compose nav indicator: one pill that slides between slots.
-  const indicator = document.getElementById('indicator');
+  // Mirrors the Compose tab bar: selection is tint + glyph scale, no indicator.
   const items = Array.from(document.querySelectorAll('.nav-item'));
-  items.forEach((item, i) => {
+  items.forEach((item) => {
     item.addEventListener('click', () => {
       items.forEach((el) => el.classList.remove('on'));
       item.classList.add('on');
-      indicator.style.transform = `translateX(${i * 100}%)`;
     });
   });
 

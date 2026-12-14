@@ -61,9 +61,12 @@ The rules that keep the screens consistent:
 - **Numbers are monospaced** and tabular (`NumericStyle`) so prices do not
   jitter while polling.
 - **Motion is short and directional.** Stage changes cross-fade (260 ms), tabs
-  slide an eighth of the width in the direction of travel, the nav indicator
-  slides between slots (300 ms), quotes flash on tick and `animateItem()`
-  handles reordering, chips and risk bars animate their state.
+  slide an eighth of the width in the direction of travel, quotes flash on tick
+  and `animateItem()` handles reordering, chips and risk bars animate their
+  state, and the tab bar tells selection apart by tint and a small glyph scale.
+- **Bottom bar is iOS-shaped.** Full width, flush with the bottom edge, a
+  hairline on top, no floating container and no sliding indicator — like
+  `UITabBar`, where the selected tab is the tinted glyph.
 - **`design-preview.html`** is a static render of the same tokens — open it in a
   browser to review the look without installing the APK.
 

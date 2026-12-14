@@ -3,7 +3,7 @@ package com.pft.terminal.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,10 +11,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,10 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -50,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -190,74 +187,72 @@ private fun TerminalShell(repository: TerminalRepository) {
 }
 
 /**
- * Floating pill instead of the stock NavigationBar: the stock bar is a full-width
- * slab that visually cuts the screen, and on a dark terminal it reads as a
- * browser chrome bar. The selected slot is a single indicator that slides
- * between items rather than a background that pops on and off.
+ * iOS-style tab bar: full width, flush with the bottom edge, a hairline
+ * separator on top, no container and no sliding indicator. The selected item is
+ * told apart by tint alone — like UITabBar, where the highlight is the tinted
+ * glyph, not a background pill.
  */
 @Composable
 private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
-    Box(
+    Column(
         Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(PftColors.Surface.copy(alpha = 0.96f))
+            .navigationBarsPadding(),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(PftColors.Surface)
-                .border(1.dp, PftColors.Border, RoundedCornerShape(20.dp))
-                .padding(5.dp),
+                .height(1.dp)
+                .background(PftColors.Border),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val slot = maxWidth / TABS.size
-                val indicatorX by animateDpAsState(
-                    targetValue = slot * selectedIndex,
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
-                    label = "navIndicator",
+            TABS.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                val tint by animateColorAsState(
+                    targetValue = if (selected) PftColors.Foreground else PftColors.Dim,
+                    animationSpec = tween(200),
+                    label = "tabTint",
                 )
-                Box(
-                    Modifier
-                        .offset(x = indicatorX)
-                        .width(slot)
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(PftColors.SurfaceHigh),
+                val glyphScale by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0.92f,
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    label = "tabScale",
                 )
-                Row(Modifier.fillMaxWidth()) {
-                    TABS.forEachIndexed { index, item ->
-                        val selected = index == selectedIndex
-                        val tint by animateColorAsState(
-                            targetValue = if (selected) PftColors.Foreground else PftColors.Dim,
-                            animationSpec = tween(220),
-                            label = "navTint",
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp)
-                                .clickableNoRipple { onSelect(index) },
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Icon(
-                                item.icon,
-                                contentDescription = item.label,
-                                tint = tint,
-                                modifier = Modifier.size(19.dp),
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                item.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                ),
-                                color = tint,
-                            )
-                        }
-                    }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickableNoRipple { onSelect(index) }
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        item.icon,
+                        contentDescription = item.label,
+                        tint = tint,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .graphicsLayer {
+                                scaleX = glyphScale
+                                scaleY = glyphScale
+                            },
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        item.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            letterSpacing = 0.4.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        ),
+                        color = tint,
+                    )
                 }
             }
         }
