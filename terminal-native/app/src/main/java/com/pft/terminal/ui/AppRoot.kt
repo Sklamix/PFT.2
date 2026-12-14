@@ -3,7 +3,8 @@ package com.pft.terminal.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,8 +12,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,8 +23,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -45,8 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -152,7 +158,9 @@ private fun TerminalShell(repository: TerminalRepository) {
             containerColor = Color.Transparent,
             bottomBar = { PftBottomBar(tab) { tab = it } },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+            // Only the top inset is reserved. The list runs under the floating
+            // glass bar on purpose — that is what the blur refracts.
+            Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                 // Tabs slide a short distance in the direction of travel and
                 // cross-fade. A full-width push would fight the LazyColumn's
                 // own scroll; an eighth of the width reads as a nudge.
@@ -187,72 +195,100 @@ private fun TerminalShell(repository: TerminalRepository) {
 }
 
 /**
- * iOS-style tab bar: full width, flush with the bottom edge, a hairline
- * separator on top, no container and no sliding indicator. The selected item is
- * told apart by tint alone — like UITabBar, where the highlight is the tinted
- * glyph, not a background pill.
+ * iOS 26 "Liquid Glass" tab bar: a floating capsule inset from the screen
+ * edges, translucent enough that the list scrolls under it, a lit top rim, and
+ * a second glass pill that slides to the selected slot.
+ *
+ * Content is deliberately allowed to pass underneath — that is what makes the
+ * glass read as glass instead of as another panel.
  */
 @Composable
 private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
-    Column(
+    val capsule = RoundedCornerShape(percent = 50)
+
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(PftColors.Surface.copy(alpha = 0.96f))
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp)
+            .padding(bottom = 10.dp),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(PftColors.Border),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .shadow(20.dp, capsule, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(capsule)
+                .background(PftColors.Surface.copy(alpha = 0.80f))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x26FFFFFF), Color(0x08FFFFFF)),
+                    ),
+                )
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x0FFFFFFF))),
+                    capsule,
+                )
+                .padding(6.dp),
         ) {
-            TABS.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                val tint by animateColorAsState(
-                    targetValue = if (selected) PftColors.Foreground else PftColors.Dim,
-                    animationSpec = tween(200),
-                    label = "tabTint",
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val slot = maxWidth / TABS.size
+                val pillX by animateDpAsState(
+                    targetValue = slot * selectedIndex,
+                    // Slightly under-damped: the pill settles like a droplet
+                    // instead of stopping dead.
+                    animationSpec = spring(dampingRatio = 0.76f, stiffness = 420f),
+                    label = "glassPill",
                 )
-                val glyphScale by animateFloatAsState(
-                    targetValue = if (selected) 1f else 0.92f,
-                    animationSpec = tween(200, easing = FastOutSlowInEasing),
-                    label = "tabScale",
+
+                Box(
+                    Modifier
+                        .offset(x = pillX)
+                        .width(slot)
+                        .height(54.dp)
+                        .clip(capsule)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0x33FFFFFF), Color(0x12FFFFFF)),
+                            ),
+                        )
+                        .border(1.dp, Color(0x2EFFFFFF), capsule),
                 )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickableNoRipple { onSelect(index) }
-                        .padding(vertical = 4.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = item.label,
-                        tint = tint,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer {
-                                scaleX = glyphScale
-                                scaleY = glyphScale
-                            },
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        item.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            letterSpacing = 0.4.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
-                        color = tint,
-                    )
+
+                Row(Modifier.fillMaxWidth()) {
+                    TABS.forEachIndexed { index, item ->
+                        val selected = index == selectedIndex
+                        val tint by animateColorAsState(
+                            targetValue = if (selected) PftColors.Foreground else PftColors.Dim,
+                            animationSpec = tween(220),
+                            label = "tabTint",
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(54.dp)
+                                .clickableNoRipple { onSelect(index) },
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                item.icon,
+                                contentDescription = item.label,
+                                tint = tint,
+                                modifier = Modifier.size(21.dp),
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                item.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.4.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                ),
+                                color = tint,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -264,7 +300,8 @@ private fun Placeholder(title: String, milestone: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(horizontal = 24.dp)
+            .padding(top = 24.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

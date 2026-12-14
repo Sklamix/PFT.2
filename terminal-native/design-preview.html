@@ -128,7 +128,7 @@
   .hint { margin-top: 10px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--muted); max-width: 280px; }
 
   /* ---------- screen 2: trade ---------- */
-  .trade { flex: 1; display: flex; flex-direction: column; padding: 14px 16px 0; overflow: hidden; }
+  .trade { position: relative; flex: 1; display: flex; flex-direction: column; padding: 14px 16px 0; overflow: hidden; }
 
   .topbar { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
   .topbar .who { flex: 1; }
@@ -203,25 +203,33 @@
   @keyframes flashUp { 0% { background: rgba(47,182,122,.16); } 100% { background: var(--surface); } }
 
   .navbar {
-    margin: 14px -16px 0; padding: 0 0 10px;
-    background: var(--surface);
-    border-top: 1px solid var(--border);
+    position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 5;
   }
-  .nav { display: flex; padding: 6px 0 2px; }
+  .nav-pill {
+    position: relative; display: flex; padding: 6px; border-radius: 999px;
+    background: rgba(18,19,23,.60);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 14px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .nav-indicator {
+    position: absolute; top: 6px; bottom: 6px; left: 6px;
+    width: calc((100% - 12px) / 4);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.08));
+    border: 1px solid rgba(255,255,255,.16);
+    transition: transform .34s cubic-bezier(.34,1.35,.64,1);
+  }
   .nav-item {
-    flex: 1; background: none; border: 0; cursor: pointer;
+    position: relative; z-index: 1; flex: 1; background: none; border: 0; cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 4px 0;
+    padding: 9px 0;
     color: var(--dim); font-family: var(--mono); font-size: 10px; letter-spacing: .4px;
-    transition: color .2s var(--ease);
+    transition: color .22s var(--ease);
   }
-  .nav-item .glyph {
-    font-size: 18px; line-height: 1;
-    transform: scale(.92);
-    transition: transform .2s var(--ease);
-  }
+  .nav-item .glyph { font-size: 17px; line-height: 1; }
   .nav-item.on { color: var(--fg); font-weight: 600; }
-  .nav-item.on .glyph { transform: scale(1); }
 
   @media (max-width: 840px) {
     body { padding: 24px 12px 48px; }
@@ -233,7 +241,7 @@
 
 <div class="head">
   <h1>PFT Terminal — оновлений дизайн</h1>
-  <p>Монохромна графітова база, колір — тільки для даних (P&amp;L, ризик, застарілі ціни). Ті самі токени, що в коді (<code>ui/theme/Theme.kt</code>). Нижня панель — як UITabBar в iOS: на всю ширину, з тонким роздільником, без плаваючої пігулки. Натисніть на вкладку — вибрана підсвічується лише відтінком.</p>
+  <p>Монохромна графітова база, колір — тільки для даних (P&amp;L, ризик, застарілі ціни). Нижня панель — як у iOS 26 «Liquid Glass»: плаваюча скляна капсула з підсвіченим верхнім ребром, під якою прокручується список, і скляна пігулка, що їде до вибраного таба. Натисніть на вкладку — пігулка переїде.</p>
 </div>
 
 <div class="stage">
@@ -368,10 +376,20 @@
               <div class="px-line"><span>ASK</span><span style="color:var(--muted)">39,413.40</span></div>
             </div>
           </div>
+
+          <div class="quote">
+            <div class="accent" style="background:var(--up)"></div>
+            <div class="id"><div class="sym">BTCUSD</div><div class="spread">SPREAD 24.00</div></div>
+            <div class="px">
+              <div class="px-line"><span>BID</span><span style="color:var(--up)">96,240.00</span></div>
+              <div class="px-line"><span>ASK</span><span style="color:var(--muted)">96,264.00</span></div>
+            </div>
+          </div>
         </div>
 
         <div class="navbar">
-          <div class="nav">
+          <div class="nav-pill">
+            <div class="nav-indicator" id="indicator"></div>
             <button class="nav-item on"><span class="glyph">⇅</span>Trade</button>
             <button class="nav-item"><span class="glyph">◔</span>Chart</button>
             <button class="nav-item"><span class="glyph">◷</span>History</button>
@@ -387,12 +405,14 @@
 </div>
 
 <script>
-  // Mirrors the Compose tab bar: selection is tint + glyph scale, no indicator.
+  // Mirrors the Compose glass pill: one capsule slides between slots.
+  const indicator = document.getElementById('indicator');
   const items = Array.from(document.querySelectorAll('.nav-item'));
-  items.forEach((item) => {
+  items.forEach((item, i) => {
     item.addEventListener('click', () => {
       items.forEach((el) => el.classList.remove('on'));
       item.classList.add('on');
+      indicator.style.transform = `translateX(${i * 100}%)`;
     });
   });
 

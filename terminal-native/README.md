@@ -64,9 +64,11 @@ The rules that keep the screens consistent:
   slide an eighth of the width in the direction of travel, quotes flash on tick
   and `animateItem()` handles reordering, chips and risk bars animate their
   state, and the tab bar tells selection apart by tint and a small glyph scale.
-- **Bottom bar is iOS-shaped.** Full width, flush with the bottom edge, a
-  hairline on top, no floating container and no sliding indicator — like
-  `UITabBar`, where the selected tab is the tinted glyph.
+- **Bottom bar is iOS 26 "Liquid Glass".** A floating capsule inset from the
+  edges, translucent so the list scrolls underneath, a lit top rim, and a
+  second glass pill that springs to the selected slot. Content runs under it
+  on purpose (`Scaffold` reserves only the top inset; the list pads its own
+  bottom), because glass with nothing behind it is just a panel.
 - **`design-preview.html`** is a static render of the same tokens — open it in a
   browser to review the look without installing the APK.
 
