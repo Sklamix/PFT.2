@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PFT Terminal — дизайн (прев'ю)</title>
 <style>
+  @font-face { font-family: 'Inter'; src: url('app/src/main/res/font/inter_regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Inter'; src: url('app/src/main/res/font/inter_medium.ttf') format('truetype'); font-weight: 500; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Inter'; src: url('app/src/main/res/font/inter_semibold.ttf') format('truetype'); font-weight: 600; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Inter'; src: url('app/src/main/res/font/inter_bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+
   :root {
     --bg: #0A0B0D;
     --bg-top: #101114;
@@ -20,8 +25,8 @@
     --up: #2FB67A;
     --down: #E5484D;
     --amber: #D9A441;
-    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --mono: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --ease: cubic-bezier(.2,.8,.2,1);
   }
 
@@ -31,6 +36,7 @@
     background: #07080A;
     color: var(--fg);
     font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
     min-height: 100vh;
     padding: 40px 24px 64px;
     display: flex;

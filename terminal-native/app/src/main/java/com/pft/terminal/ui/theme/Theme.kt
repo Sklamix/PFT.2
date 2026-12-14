@@ -8,10 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pft.terminal.R
 
 /**
  * Design tokens for the native terminal.
@@ -78,46 +80,63 @@ object PftGradients {
     )
 }
 
-/** Numbers are monospaced and tabular so prices do not jitter while polling. */
+/**
+ * Inter, bundled in `res/font` — the closest free match to Apple's SF Pro:
+ * humanist, open apertures, low contrast. The system Roboto read as generic
+ * Android, and the monospaced numbers looked like a developer console rather
+ * than a trading terminal.
+ */
+val PftFont = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+)
+
+/**
+ * Numbers stay in the same face, but with tabular figures (`tnum`): every
+ * digit occupies the same width, so a ticking price does not shift the row.
+ */
 val NumericStyle = TextStyle(
-    fontFamily = FontFamily.Monospace,
+    fontFamily = PftFont,
     fontWeight = FontWeight.Medium,
-    letterSpacing = (-0.2).sp,
+    letterSpacing = (-0.1).sp,
+    fontFeatureSettings = "tnum",
 )
 
 val EyebrowStyle = TextStyle(
-    fontFamily = FontFamily.Monospace,
+    fontFamily = PftFont,
     fontSize = 10.sp,
     fontWeight = FontWeight.Medium,
-    letterSpacing = 1.4.sp,
+    letterSpacing = 1.1.sp,
 )
 
 private val PftTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = PftFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 36.sp,
         letterSpacing = (-1.2).sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = PftFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         letterSpacing = (-0.6).sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = PftFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
-        letterSpacing = (-0.2).sp,
+        letterSpacing = (-0.3).sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = PftFont,
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
     ),
-    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp),
-    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 13.sp),
+    bodyLarge = TextStyle(fontFamily = PftFont, fontSize = 15.sp),
+    bodyMedium = TextStyle(fontFamily = PftFont, fontSize = 13.sp),
     labelSmall = EyebrowStyle,
 )
 

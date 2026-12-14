@@ -58,8 +58,9 @@ The rules that keep the screens consistent:
 - **Colour is information.** Green/red only ever mean up/down or inside/outside
   a risk allowance (`PftColors.risk`); amber means stale data. Nothing
   decorative is tinted.
-- **Numbers are monospaced** and tabular (`NumericStyle`) so prices do not
-  jitter while polling.
+- **Type is Inter**, bundled in `res/font` — the closest free match to Apple's
+  SF Pro. One face for everything; numbers use tabular figures (`tnum`) via
+  `NumericStyle` so a ticking price never shifts the row.
 - **Motion is short and directional.** Stage changes cross-fade (260 ms), tabs
   slide an eighth of the width in the direction of travel, quotes flash on tick
   and `animateItem()` handles reordering, chips and risk bars animate their
