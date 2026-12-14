@@ -46,6 +46,23 @@ The native app uses the terminal login, not the website login:
 The server list comes from `/api/auth/terminal-servers`, so it always matches the
 accounts that exist in the database.
 
+## Design
+
+Tokens live in `ui/theme/Theme.kt`; reusable surfaces in `ui/components/Surfaces.kt`.
+The rules that keep the screens consistent:
+
+- **Near-black, not grey.** Depth comes from translucent white layers
+  (`Glass`, `GlassStrong`, `Border`), never from a second solid fill — on this
+  backdrop a solid card reads as a hole, not a layer.
+- **One accent.** A single blue→violet gradient (`PftGradients.Accent`) carries
+  every interactive element: the CTA, the logo mark, the active nav pill.
+- **Colour is information.** Green/red only ever mean up/down or inside/outside
+  a risk allowance (`PftColors.risk`). Nothing decorative is tinted.
+- **Numbers are monospaced** and tabular (`NumericStyle`) so prices do not
+  jitter while polling.
+- **`design-preview.html`** is a static render of the same tokens — open it in a
+  browser to review the look without installing the APK.
+
 ## What "offline" means here
 
 Quotes and the account snapshot are cached in DataStore. When a poll fails the

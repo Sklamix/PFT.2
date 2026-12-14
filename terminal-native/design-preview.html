@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFT Terminal — новий дизайн (прев'ю)</title>
+<style>
+  :root {
+    --bg: #05070E;
+    --bg-top: #0B1327;
+    --surface: #0D1425;
+    --glass: rgba(255,255,255,.04);
+    --glass-strong: rgba(255,255,255,.085);
+    --border: rgba(255,255,255,.07);
+    --border-strong: rgba(255,255,255,.14);
+    --fg: #F1F5FF;
+    --muted: #8A9AB8;
+    --dim: #5D6B85;
+    --primary: #4C8DFF;
+    --violet: #8B5CF6;
+    --up: #22D3A0;
+    --down: #FF6B81;
+    --amber: #FFB020;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #08090F;
+    color: var(--fg);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 40px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+  }
+
+  .head { text-align: center; max-width: 620px; }
+  .head h1 { font-size: 22px; font-weight: 600; letter-spacing: -.4px; }
+  .head p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  .stage { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+
+  .device-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+  .device {
+    width: 372px;
+    height: 786px;
+    border-radius: 42px;
+    border: 1px solid rgba(255,255,255,.09);
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 0 8px rgba(255,255,255,.02);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .device::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 42%, var(--bg) 100%);
+    z-index: 0;
+  }
+
+  .device > * { position: relative; z-index: 1; }
+
+  .caption { font-family: var(--mono); font-size: 10px; letter-spacing: 1.4px; color: var(--dim); text-transform: uppercase; }
+
+  /* ---------- shared atoms ---------- */
+  .eyebrow { font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.3px; color: var(--dim); text-transform: uppercase; }
+  .num { font-family: var(--mono); letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .7px; color: var(--muted);
+  }
+  .chip.sel { background: rgba(76,141,255,.16); border-color: rgba(76,141,255,.45); color: var(--primary); }
+
+  /* ---------- screen 1: login ---------- */
+  .glow-top {
+    position: absolute; top: -140px; left: 50%; transform: translateX(-50%);
+    width: 620px; height: 420px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(76,141,255,.22) 0%, rgba(76,141,255,0) 65%);
+    pointer-events: none;
+  }
+
+  .login { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 62px 22px 28px; }
+
+  .mark {
+    width: 58px; height: 58px; border-radius: 19px;
+    background: linear-gradient(135deg, var(--primary), var(--violet));
+    display: grid; place-items: center;
+    font-family: var(--mono); font-size: 26px; font-weight: 700; color: #fff;
+    box-shadow: 0 16px 40px -12px rgba(76,141,255,.75);
+  }
+
+  .login h2 { margin-top: 22px; font-size: 28px; font-weight: 600; letter-spacing: -1px; }
+  .login .sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+  .form-card {
+    width: 100%; margin-top: 26px;
+    background: var(--glass); border: 1px solid var(--border);
+    border-radius: 26px; padding: 18px;
+  }
+
+  .field { margin-top: 14px; }
+  .field:first-child { margin-top: 0; }
+
+  .input {
+    margin-top: 7px;
+    height: 52px; border-radius: 16px;
+    background: var(--glass-strong); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; font-size: 15px;
+  }
+  .input.placeholder { color: var(--dim); }
+  .input.focused { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(76,141,255,.13); }
+
+  .cta {
+    width: 100%; margin-top: 20px; height: 54px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--primary), var(--violet));
+    display: grid; place-items: center;
+    font-size: 16px; font-weight: 600; color: #fff;
+    box-shadow: 0 18px 44px -16px rgba(76,141,255,.8);
+  }
+
+  .secure { margin-top: 18px; display: flex; align-items: center; gap: 6px; color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: .6px; }
+  .hint { margin-top: 10px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--muted); max-width: 280px; }
+
+  /* ---------- screen 2: trade ---------- */
+  .trade { flex: 1; display: flex; flex-direction: column; padding: 14px 16px 0; overflow: hidden; }
+
+  .topbar { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
+  .topbar .who { flex: 1; }
+  .topbar .name { margin-top: 3px; font-size: 16px; font-weight: 500; }
+
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 14px;
+    background: var(--glass); border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--muted); font-size: 15px;
+  }
+
+  .hero {
+    border-radius: 26px; border: 1px solid var(--border-strong);
+    background: linear-gradient(135deg, #1D2C55 0%, #131C33 55%, #0E1526 100%);
+    padding: 18px; position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; top: -90px; right: -60px;
+    width: 240px; height: 240px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(76,141,255,.26) 0%, rgba(76,141,255,0) 68%);
+  }
+  .hero > * { position: relative; }
+
+  .hero-top { display: flex; align-items: center; }
+  .hero-top .eyebrow { flex: 1; }
+
+  .pnl-pill {
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(34,211,160,.16);
+    font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--up);
+  }
+
+  .equity { margin-top: 8px; font-family: var(--mono); font-size: 34px; font-weight: 600; letter-spacing: -1.1px; }
+
+  .tiles { display: flex; gap: 8px; margin-top: 16px; }
+  .tile {
+    flex: 1; border-radius: 18px; background: var(--glass);
+    padding: 10px 12px; min-width: 0;
+  }
+  .tile .v { margin-top: 4px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .tile .eyebrow { white-space: nowrap; }
+
+  .meter { margin-top: 14px; }
+  .meter .row { display: flex; align-items: center; justify-content: space-between; }
+  .meter .cap { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .bar { margin-top: 6px; height: 4px; border-radius: 999px; background: var(--glass-strong); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; }
+
+  .section { display: flex; align-items: center; gap: 6px; margin: 20px 0 10px; }
+  .section h3 { flex: 1; font-size: 18px; font-weight: 600; letter-spacing: -.2px; }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 0 rgba(34,211,160,.5); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+
+  .search {
+    height: 44px; border-radius: 999px; background: var(--glass);
+    border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+    padding: 0 14px; color: var(--dim); font-size: 13px;
+  }
+
+  .filters { display: flex; gap: 8px; margin-top: 10px; }
+
+  .list { margin-top: 10px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+
+  .quote {
+    display: flex; align-items: center; gap: 12px;
+    border-radius: 18px; background: var(--glass); border: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+  .quote .accent { width: 3px; height: 26px; border-radius: 999px; flex: none; }
+  .quote .id { flex: 1; }
+  .quote .sym { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+  .quote .spread { margin-top: 3px; font-family: var(--mono); font-size: 9px; letter-spacing: .6px; color: var(--dim); }
+  .quote .px { text-align: right; }
+  .px-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .px-line + .px-line { margin-top: 3px; }
+  .px-line span:first-child { font-family: var(--mono); font-size: 9px; letter-spacing: .6px; color: var(--dim); }
+  .px-line span:last-child { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+
+  .navbar {
+    margin: 14px -16px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(5,7,14,0) 0%, rgba(5,7,14,.85) 30%, var(--bg) 70%);
+  }
+  .nav-pill {
+    display: flex; gap: 4px; padding: 6px; border-radius: 24px;
+    background: rgba(13,20,37,.94); border: 1px solid var(--border);
+  }
+  .nav-item {
+    flex: 1; padding: 9px 0; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 1px;
+  }
+  .nav-item .glyph { font-size: 16px; line-height: 1; }
+  .nav-item.on { background: var(--glass-strong); color: var(--primary); font-weight: 600; }
+
+  @media (max-width: 840px) {
+    body { padding: 24px 12px 48px; }
+    .device { width: 100%; max-width: 372px; height: 760px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>PFT Terminal — оновлений дизайн</h1>
+  <p>Статичне прев'ю того, що зараз збирається в APK. Токени, відступи й типографіка — ті самі, що в коді (<code>ui/theme/Theme.kt</code>).</p>
+</div>
+
+<div class="stage">
+
+  <!-- ================= LOGIN ================= -->
+  <div class="device-wrap">
+    <div class="device">
+      <div class="glow-top"></div>
+      <div class="login">
+        <div class="mark">P</div>
+        <h2>Welcome back</h2>
+        <div class="sub">Sign in to your trading terminal</div>
+
+        <div class="form-card">
+          <div class="field">
+            <div class="eyebrow">Trading server</div>
+            <div class="input">
+              <span>PFT-Demo-Server</span>
+              <span style="color:var(--muted)">⌄</span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="eyebrow">Login</div>
+            <div class="input focused">
+              <span class="num">5100982140</span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="eyebrow">Password</div>
+            <div class="input placeholder">
+              <span>Challenge password</span>
+              <span style="color:var(--muted)">◉</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta">Sign in</div>
+
+        <div class="secure">🔒 Encrypted session · PFT Terminal</div>
+        <div class="hint">Use the trading login and the challenge password from your welcome email.</div>
+      </div>
+    </div>
+    <div class="caption">Екран входу</div>
+  </div>
+
+  <!-- ================= TRADE ================= -->
+  <div class="device-wrap">
+    <div class="device">
+      <div class="trade">
+
+        <div class="topbar">
+          <div class="who">
+            <div class="eyebrow">PFT-031K-4471</div>
+            <div class="name">Marcus Vale</div>
+          </div>
+          <div class="chip" style="color:var(--amber);border-color:rgba(255,176,32,.35);background:rgba(255,176,32,.12)">STALE 18:04</div>
+          <div class="icon-btn">⎋</div>
+        </div>
+
+        <div class="hero">
+          <div class="hero-top">
+            <div class="eyebrow">Equity</div>
+            <div class="pnl-pill">+1,284.30</div>
+          </div>
+          <div class="equity">102,480.55</div>
+
+          <div class="tiles">
+            <div class="tile"><div class="eyebrow">Balance</div><div class="v">100,000.00</div></div>
+            <div class="tile"><div class="eyebrow">Free</div><div class="v">98,412.10</div></div>
+            <div class="tile"><div class="eyebrow">Margin</div><div class="v">1,784.20</div></div>
+          </div>
+
+          <div class="meter">
+            <div class="row"><div class="eyebrow">Daily loss</div><div class="cap">2,340.00 / 5,000.00</div></div>
+            <div class="bar"><i style="width:47%;background:var(--up)"></i></div>
+          </div>
+          <div class="meter">
+            <div class="row"><div class="eyebrow">Trailing drawdown</div><div class="cap">3,120.00 / 10,000.00</div></div>
+            <div class="bar"><i style="width:31%;background:var(--up)"></i></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Markets</h3>
+          <div class="dot"></div>
+          <div class="eyebrow" style="color:var(--dim)">6</div>
+        </div>
+
+        <div class="search"><span>⌕</span><span>Search a symbol</span></div>
+
+        <div class="filters">
+          <div class="chip sel">All</div>
+          <div class="chip">FX</div>
+          <div class="chip">Metals</div>
+          <div class="chip">Indices</div>
+        </div>
+
+        <div class="list">
+          <div class="quote">
+            <div class="accent" style="background:var(--up)"></div>
+            <div class="id"><div class="sym">EURUSD</div><div class="spread">SPREAD 0.00006</div></div>
+            <div class="px">
+              <div class="px-line"><span>BID</span><span style="color:var(--up)">1.08425</span></div>
+              <div class="px-line"><span>ASK</span><span style="color:var(--muted)">1.08431</span></div>
+            </div>
+          </div>
+
+          <div class="quote">
+            <div class="accent" style="background:var(--down)"></div>
+            <div class="id"><div class="sym">GBPUSD</div><div class="spread">SPREAD 0.00008</div></div>
+            <div class="px">
+              <div class="px-line"><span>BID</span><span style="color:var(--down)">1.27180</span></div>
+              <div class="px-line"><span>ASK</span><span style="color:var(--muted)">1.27188</span></div>
+            </div>
+          </div>
+
+          <div class="quote">
+            <div class="accent" style="background:var(--up)"></div>
+            <div class="id"><div class="sym">XAUUSD</div><div class="spread">SPREAD 0.28</div></div>
+            <div class="px">
+              <div class="px-line"><span>BID</span><span style="color:var(--up)">2,412.40</span></div>
+              <div class="px-line"><span>ASK</span><span style="color:var(--muted)">2,412.68</span></div>
+            </div>
+          </div>
+
+          <div class="quote">
+            <div class="accent" style="background:rgba(138,154,184,.35)"></div>
+            <div class="id"><div class="sym">US30</div><div class="spread">SPREAD 1.40</div></div>
+            <div class="px">
+              <div class="px-line"><span>BID</span><span style="color:var(--muted)">39,412.00</span></div>
+              <div class="px-line"><span>ASK</span><span style="color:var(--muted)">39,413.40</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="navbar">
+          <div class="nav-pill">
+            <div class="nav-item on"><span class="glyph">⇅</span>Trade</div>
+            <div class="nav-item"><span class="glyph">◔</span>Chart</div>
+            <div class="nav-item"><span class="glyph">◷</span>History</div>
+            <div class="nav-item"><span class="glyph">⋯</span>More</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="caption">Термінал · вкладка Trade</div>
+  </div>
+
+</div>
+
+</body>
+</html>

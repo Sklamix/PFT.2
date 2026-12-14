@@ -1,42 +1,88 @@
 package com.pft.terminal.ui.quotes
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pft.terminal.core.clockTime
 import com.pft.terminal.core.money
 import com.pft.terminal.core.price
 import com.pft.terminal.core.signedMoney
 import com.pft.terminal.data.dto.AccountView
+import com.pft.terminal.ui.components.Chip
+import com.pft.terminal.ui.components.Eyebrow
+import com.pft.terminal.ui.components.GlassIconButton
+import com.pft.terminal.ui.components.RiskMeter
+import com.pft.terminal.ui.components.StatTile
+import com.pft.terminal.ui.components.TileRow
+import com.pft.terminal.ui.components.clickableNoRipple
+import com.pft.terminal.ui.components.glass
 import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
+import com.pft.terminal.ui.theme.PftGradients
+import com.pft.terminal.ui.theme.PftShapes
+
+private val CATEGORY_ORDER = listOf("FX", "Metals", "Indices", "Energy", "Crypto")
+
+/** Coarse bucket for the filter chips — good enough to make the list navigable. */
+private fun categoryOf(symbol: String): String {
+    val s = symbol.uppercase()
+    return when {
+        s.startsWith("XAU") || s.startsWith("XAG") || s.startsWith("XPT") || s.startsWith("XPD") -> "Metals"
+        s.startsWith("BTC") || s.startsWith("ETH") || s.startsWith("SOL") || s.startsWith("XRP") -> "Crypto"
+        s.contains("OIL") || s.contains("WTI") || s.contains("BRENT") || s.contains("NGAS") -> "Energy"
+        s.contains("US30") || s.contains("US500") || s.contains("NAS") || s.contains("SPX") ||
+            s.contains("GER") || s.contains("UK100") || s.contains("JP225") || s.contains("USTEC") -> "Indices"
+        else -> "FX"
+    }
+}
 
 @Composable
 fun QuotesScreen(
@@ -44,55 +90,99 @@ fun QuotesScreen(
     traderName: String?,
     onSignOut: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("All") }
+
+    val categories = remember(state.rows) {
+        val present = state.rows.map { categoryOf(it.quote.symbol) }.toSet()
+        listOf("All") + CATEGORY_ORDER.filter { it in present }
+    }
+    val visible = remember(state.rows, query, category) {
+        val needle = query.trim()
+        state.rows.filter { row ->
+            (category == "All" || categoryOf(row.quote.symbol) == category) &&
+                (needle.isEmpty() || row.quote.symbol.contains(needle, ignoreCase = true))
+        }
+    }
+
+    Box(
+        Modifier
             .fillMaxSize()
-            .background(PftColors.Background),
+            .background(PftGradients.Backdrop),
     ) {
-        AccountHeader(
-            account = state.account,
-            traderName = traderName,
-            stale = state.stale,
-            at = state.at,
-            onSignOut = onSignOut,
-        )
-
-        if (state.error != null) {
-            Text(
-                state.error,
-                color = PftColors.Down,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+        Column(Modifier.fillMaxSize()) {
+            TopBar(
+                account = state.account,
+                traderName = traderName,
+                stale = state.stale,
+                at = state.at,
+                onSignOut = onSignOut,
             )
-        }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        ) {
-            HeaderCell("SYMBOL", 1.4f, TextAlign.Start)
-            HeaderCell("BID", 1f, TextAlign.End)
-            HeaderCell("ASK", 1f, TextAlign.End)
-            HeaderCell("SPREAD", 0.9f, TextAlign.End)
-        }
-        HorizontalDivider(color = PftColors.Border)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item { EquityCard(state.account) }
 
-        if (state.rows.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (state.error == null) {
-                    CircularProgressIndicator(color = PftColors.Primary, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("No prices available", color = PftColors.Muted)
+                item {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Markets",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PftColors.Foreground,
+                            modifier = Modifier.weight(1f),
+                        )
+                        LiveDot(active = !state.stale && state.rows.isNotEmpty())
+                        Spacer(Modifier.width(6.dp))
+                        Eyebrow(
+                            if (state.stale) "OFFLINE" else "${visible.size}",
+                            if (state.stale) PftColors.Amber else PftColors.Dim,
+                        )
+                    }
                 }
-            }
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(state.rows, key = { it.quote.symbol }) { row ->
-                    QuoteLine(row)
-                    HorizontalDivider(color = PftColors.Border.copy(alpha = 0.5f))
+
+                item {
+                    SearchField(query) { query = it }
+                }
+
+                if (categories.size > 1) {
+                    item {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(vertical = 2.dp),
+                        ) {
+                            items(categories) { name ->
+                                Chip(
+                                    text = name,
+                                    color = PftColors.Primary,
+                                    selected = category == name,
+                                    modifier = Modifier.clickableNoRipple { category = name },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (state.error != null) {
+                    item {
+                        Text(
+                            state.error,
+                            color = PftColors.Down,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
+                    }
+                }
+
+                if (visible.isEmpty()) {
+                    item { EmptyState(hasError = state.error != null, filtered = query.isNotBlank()) }
+                } else {
+                    items(visible, key = { it.quote.symbol }) { row ->
+                        QuoteTile(row)
+                    }
                 }
             }
         }
@@ -100,137 +190,285 @@ fun QuotesScreen(
 }
 
 @Composable
-private fun AccountHeader(
+private fun TopBar(
     account: AccountView?,
     traderName: String?,
     stale: Boolean,
     at: Long,
     onSignOut: () -> Unit,
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PftColors.Surface)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    account?.displayId ?: "—",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = PftColors.Muted,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    traderName ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PftColors.Foreground,
-                )
-            }
-            if (stale && at > 0) {
-                Text(
-                    "STALE ${clockTime(at)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = PftColors.Down,
-                    modifier = Modifier
-                        .background(PftColors.Down.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-            }
-            IconButton(onClick = onSignOut) {
-                Icon(Icons.Filled.Logout, contentDescription = "Sign out", tint = PftColors.Muted)
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            Eyebrow(account?.displayId ?: "PFT TERMINAL", PftColors.Dim)
+            Spacer(Modifier.height(3.dp))
             Text(
-                account?.let { money(it.equity) } ?: "—",
-                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = NumericStyle.fontFamily),
+                traderName?.takeIf { it.isNotBlank() } ?: "Trader",
+                style = MaterialTheme.typography.titleMedium,
                 color = PftColors.Foreground,
             )
-            Spacer(Modifier.size(8.dp))
+        }
+        if (stale && at > 0) {
+            Chip("STALE ${clockTime(at)}", PftColors.Amber)
+            Spacer(Modifier.width(8.dp))
+        }
+        GlassIconButton(Icons.Filled.Logout, "Sign out", onSignOut)
+    }
+}
+
+@Composable
+private fun EquityCard(account: AccountView?) {
+    val pnl = account?.floatingPnl ?: 0.0
+    val pnlColor = when {
+        account == null -> PftColors.Muted
+        pnl > 0 -> PftColors.Up
+        pnl < 0 -> PftColors.Down
+        else -> PftColors.Muted
+    }
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(PftShapes.Card)
+            .background(PftGradients.Hero)
+            .border(1.dp, PftColors.BorderStrong, PftShapes.Card),
+    ) {
+        // Corner glow, so the card has a light source instead of a flat fill.
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 64.dp, y = (-72).dp)
+                .size(220.dp)
+                .background(PftGradients.Glow, CircleShape),
+        )
+
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("EQUITY", PftColors.Muted, Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .clip(PftShapes.Pill)
+                        .background(pnlColor.copy(alpha = 0.16f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        account?.let { signedMoney(it.floatingPnl) } ?: "—",
+                        style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                        color = pnlColor,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
             Text(
-                account?.let { signedMoney(it.floatingPnl) } ?: "",
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NumericStyle.fontFamily),
-                color = when {
-                    account == null -> PftColors.Muted
-                    account.floatingPnl > 0 -> PftColors.Up
-                    account.floatingPnl < 0 -> PftColors.Down
-                    else -> PftColors.Muted
-                },
+                account?.let { money(it.equity) } ?: "—",
+                style = MaterialTheme.typography.displaySmall.copy(fontFamily = NumericStyle.fontFamily),
+                color = PftColors.Foreground,
+            )
+
+            Spacer(Modifier.height(16.dp))
+            TileRow {
+                StatTile("BALANCE", account?.let { money(it.balance) } ?: "—", Modifier.weight(1f))
+                StatTile("FREE", account?.let { money(it.freeMargin) } ?: "—", Modifier.weight(1f))
+                StatTile("MARGIN", account?.let { money(it.marginUsed) } ?: "—", Modifier.weight(1f))
+            }
+
+            Spacer(Modifier.height(16.dp))
+            RiskMeter(
+                label = "DAILY LOSS",
+                ratio = account?.dailyUsedRatio ?: 0.0,
+                caption = account?.let { "${money(it.dailyLossUsd)} / ${money(it.dailyLossLimitUsd)}" } ?: "—",
+            )
+            Spacer(Modifier.height(12.dp))
+            RiskMeter(
+                label = "TRAILING DRAWDOWN",
+                ratio = account?.trailingUsedRatio ?: 0.0,
+                caption = account?.let { "${money(it.trailingDrawdownUsd)} / ${money(it.trailingDrawdownLimitUsd)}" } ?: "—",
             )
         }
-
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Metric("BALANCE", account?.let { money(it.balance) } ?: "—")
-            Metric("FREE MARGIN", account?.let { money(it.freeMargin) } ?: "—")
-            Metric("DAILY BUFFER", account?.let { money(it.dailyBufferUsd) } ?: "—")
-        }
     }
 }
 
 @Composable
-private fun Metric(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = PftColors.Muted)
-        Spacer(Modifier.height(2.dp))
-        Text(value, style = NumericStyle.copy(fontSize = MaterialTheme.typography.bodyMedium.fontSize), color = PftColors.Foreground)
+private fun SearchField(query: String, onQuery: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(PftShapes.Pill)
+            .background(PftColors.Glass)
+            .border(1.dp, PftColors.Border, PftShapes.Pill)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Filled.Search,
+            contentDescription = null,
+            tint = PftColors.Dim,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        BasicTextField(
+            value = query,
+            onValueChange = onQuery,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = PftColors.Foreground),
+            cursorBrush = SolidColor(PftColors.Primary),
+            modifier = Modifier.weight(1f),
+            decorationBox = { inner ->
+                Box {
+                    if (query.isEmpty()) {
+                        Text(
+                            "Search a symbol",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PftColors.Dim,
+                        )
+                    }
+                    inner()
+                }
+            },
+        )
     }
 }
 
 @Composable
-private fun RowScope.HeaderCell(label: String, weight: Float, align: TextAlign) {
-    Text(
-        label,
-        style = MaterialTheme.typography.labelSmall,
-        color = PftColors.Muted,
-        textAlign = align,
-        modifier = Modifier.weight(weight),
-    )
-}
-
-@Composable
-private fun QuoteLine(row: QuoteRow) {
+private fun QuoteTile(row: QuoteRow) {
     val quote = row.quote
     val tint = when (row.direction) {
         1 -> PftColors.Up
         -1 -> PftColors.Down
-        else -> PftColors.Foreground
+        else -> PftColors.Muted
     }
+
+    // A short flash on tick: the eye catches the change without reading numbers.
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(quote.bid) {
+        if (row.direction != 0) {
+            flash.snapTo(0.18f)
+            flash.animateTo(0f, tween(700))
+        }
+    }
+    val flashColor = when (row.direction) {
+        1 -> PftColors.Up
+        -1 -> PftColors.Down
+        else -> Color.Transparent
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .clip(PftShapes.Tile)
+            .background(PftColors.Glass)
+            .background(flashColor.copy(alpha = flash.value))
+            .border(1.dp, PftColors.Border, PftShapes.Tile)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            quote.symbol,
-            style = NumericStyle.copy(fontWeight = FontWeight.SemiBold),
-            color = PftColors.Foreground,
-            modifier = Modifier.weight(1.4f),
+        Box(
+            Modifier
+                .width(3.dp)
+                .height(26.dp)
+                .clip(PftShapes.Pill)
+                .background(tint.copy(alpha = if (row.direction == 0) 0.35f else 0.9f)),
         )
+        Spacer(Modifier.width(12.dp))
+
+        Column(Modifier.weight(1f)) {
+            Text(
+                quote.symbol,
+                style = NumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                color = PftColors.Foreground,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "SPREAD ${money(quote.spread, if (quote.bid >= 100.0) 2 else 5)}",
+                style = NumericStyle.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+                color = PftColors.Dim,
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.End) {
+            PriceLine("BID", price(quote.bid), tint)
+            Spacer(Modifier.height(3.dp))
+            PriceLine("ASK", price(quote.ask), PftColors.Muted)
+        }
+    }
+}
+
+@Composable
+private fun PriceLine(label: String, value: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            price(quote.bid),
-            style = NumericStyle,
-            color = tint,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
+            label,
+            style = NumericStyle.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+            color = PftColors.Dim,
         )
+        Spacer(Modifier.width(8.dp))
         Text(
-            price(quote.ask),
-            style = NumericStyle,
-            color = tint,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
+            value,
+            style = NumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            color = color,
         )
-        Text(
-            money(quote.spread, if (quote.bid >= 100.0) 2 else 5),
-            style = NumericStyle.copy(fontSize = MaterialTheme.typography.bodyMedium.fontSize),
-            color = PftColors.Muted,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(0.9f),
-        )
+    }
+}
+
+@Composable
+private fun LiveDot(active: Boolean) {
+    val transition = rememberInfiniteTransition(label = "live")
+    val alpha by transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "liveAlpha",
+    )
+    Box(
+        Modifier
+            .size(6.dp)
+            .clip(CircleShape)
+            .background(
+                (if (active) PftColors.Up else PftColors.Dim).copy(alpha = if (active) alpha else 1f),
+            ),
+    )
+}
+
+@Composable
+private fun EmptyState(hasError: Boolean, filtered: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass()
+            .padding(horizontal = 18.dp, vertical = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (!hasError && !filtered) {
+            CircularProgressIndicator(
+                color = PftColors.Primary,
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Connecting to the price feed",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PftColors.Muted,
+            )
+        } else {
+            Icon(
+                Icons.Filled.ShowChart,
+                contentDescription = null,
+                tint = PftColors.Dim,
+                modifier = Modifier.size(26.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                if (filtered) "No symbol matches that search" else "No prices right now",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PftColors.Muted,
+            )
+        }
     }
 }

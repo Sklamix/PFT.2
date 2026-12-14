@@ -1,10 +1,21 @@
 package com.pft.terminal.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -12,9 +23,6 @@ import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,15 +37,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pft.terminal.data.repo.TerminalRepository
+import com.pft.terminal.ui.components.Chip
+import com.pft.terminal.ui.components.Eyebrow
+import com.pft.terminal.ui.components.clickableNoRipple
 import com.pft.terminal.ui.login.LoginScreen
 import com.pft.terminal.ui.login.LoginViewModel
 import com.pft.terminal.ui.quotes.QuotesScreen
 import com.pft.terminal.ui.quotes.QuotesViewModel
+import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
+import com.pft.terminal.ui.theme.PftGradients
+import com.pft.terminal.ui.theme.PftShapes
 import kotlinx.coroutines.launch
 
 private data class Tab(val label: String, val icon: ImageVector, val milestone: String?)
@@ -98,36 +115,88 @@ private fun TerminalShell(repository: TerminalRepository) {
         if (quotesState.sessionExpired) repository.forgetSession()
     }
 
-    Scaffold(
-        containerColor = PftColors.Background,
-        bottomBar = {
-            NavigationBar(containerColor = PftColors.Surface, contentColor = PftColors.Foreground) {
-                TABS.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = PftColors.Primary,
-                            selectedTextColor = PftColors.Primary,
-                            unselectedIconColor = PftColors.Muted,
-                            unselectedTextColor = PftColors.Muted,
-                            indicatorColor = PftColors.SurfaceHigh,
-                        ),
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PftGradients.Backdrop),
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = { PftBottomBar(tab) { tab = it } },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when (TABS[tab].milestone) {
+                    null -> QuotesScreen(
+                        state = quotesState,
+                        traderName = session?.traderName,
+                        onSignOut = { scope.launch { repository.signOut() } },
                     )
+                    else -> Placeholder(TABS[tab].label, TABS[tab].milestone!!)
                 }
             }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (TABS[tab].milestone) {
-                null -> QuotesScreen(
-                    state = quotesState,
-                    traderName = session?.traderName,
-                    onSignOut = { scope.launch { repository.signOut() } },
+        }
+    }
+}
+
+/**
+ * Floating pill instead of the stock NavigationBar: the stock bar is a full-width
+ * slab that visually cuts the screen, and on a dark terminal it reads as a
+ * browser chrome bar. A detached pill keeps the content feeling edge-to-edge.
+ */
+@Composable
+private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(PftColors.Surface.copy(alpha = 0.94f))
+                .border(1.dp, PftColors.Border, RoundedCornerShape(24.dp))
+                .padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TABS.forEachIndexed { index, item ->
+                val selected = selectedIndex == index
+                val background by animateColorAsState(
+                    targetValue = if (selected) PftColors.GlassStrong else Color.Transparent,
+                    animationSpec = tween(220),
+                    label = "navBackground",
                 )
-                else -> Placeholder(TABS[tab].label, TABS[tab].milestone!!)
+                val tint by animateColorAsState(
+                    targetValue = if (selected) PftColors.Primary else PftColors.Dim,
+                    animationSpec = tween(220),
+                    label = "navTint",
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(background)
+                        .clickableNoRipple { onSelect(index) }
+                        .padding(vertical = 9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        item.icon,
+                        contentDescription = item.label,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        item.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        ),
+                        color = tint,
+                    )
+                }
             }
         }
     }
@@ -135,18 +204,46 @@ private fun TerminalShell(repository: TerminalRepository) {
 
 @Composable
 private fun Placeholder(title: String, milestone: String) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(PftColors.Background),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = PftColors.Foreground)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(PftShapes.Card)
+                .background(PftColors.Glass)
+                .border(1.dp, PftColors.Border, PftShapes.Card)
+                .padding(horizontal = 22.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(PftColors.GlassStrong),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    TABS.first { it.label == title }.icon,
+                    contentDescription = null,
+                    tint = PftColors.Primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, color = PftColors.Foreground)
+            Spacer(Modifier.height(6.dp))
             Text(
-                "Native $title arrives in $milestone",
+                "This screen is still being built for the native app.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = PftColors.Muted,
-                modifier = Modifier.padding(top = 6.dp),
             )
+            Spacer(Modifier.height(14.dp))
+            Chip("NATIVE $milestone", PftColors.Primary)
         }
     }
 }
@@ -154,9 +251,30 @@ private fun Placeholder(title: String, milestone: String) {
 @Composable
 private fun Splash() {
     Box(
-        modifier = Modifier.fillMaxSize().background(PftColors.Background),
+        Modifier
+            .fillMaxSize()
+            .background(PftGradients.Backdrop),
         contentAlignment = Alignment.Center,
     ) {
-        Text("PFT", style = MaterialTheme.typography.headlineSmall, color = PftColors.Primary)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(PftGradients.Accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "P",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = NumericStyle.fontFamily,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = Color.White,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Eyebrow("PFT TERMINAL", PftColors.Dim)
+        }
     }
 }
