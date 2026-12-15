@@ -18,6 +18,9 @@ object Config {
     /** The account book is heavier (positions, history, risk metrics). */
     const val ACCOUNT_POLL_MS = 5_000L
 
+    /** Candles are rebuilt server-side every few seconds, so 5 s is plenty. */
+    const val CANDLE_POLL_MS = 5_000L
+
     /** After this age a cached quote is shown as stale rather than as live. */
     const val STALE_AFTER_MS = 15_000L
 }

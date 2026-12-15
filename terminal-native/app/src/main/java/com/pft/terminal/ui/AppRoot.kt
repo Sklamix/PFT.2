@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pft.terminal.data.repo.TerminalRepository
+import com.pft.terminal.ui.chart.ChartScreen
+import com.pft.terminal.ui.chart.ChartViewModel
 import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
@@ -77,7 +79,7 @@ private data class Tab(val label: String, val icon: ImageVector, val milestone: 
 
 private val TABS = listOf(
     Tab("Trade", Icons.Filled.SwapVert, null),
-    Tab("Chart", Icons.Filled.ShowChart, "M3"),
+    Tab("Chart", Icons.Filled.ShowChart, null),
     Tab("History", Icons.Filled.History, "M4"),
     Tab("More", Icons.Filled.MoreHoriz, "M4"),
 )
@@ -141,12 +143,17 @@ private fun TerminalShell(repository: TerminalRepository) {
     val session by repository.session.collectAsState()
     val quotesViewModel: QuotesViewModel = viewModel(factory = QuotesViewModel.Factory(repository))
     val quotesState by quotesViewModel.state.collectAsState()
+    val chartViewModel: ChartViewModel = viewModel(factory = ChartViewModel.Factory(repository))
+    val chartState by chartViewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) { quotesViewModel.start() }
-    LaunchedEffect(quotesState.sessionExpired) {
-        if (quotesState.sessionExpired) repository.forgetSession()
+    LaunchedEffect(Unit) {
+        quotesViewModel.start()
+        chartViewModel.start()
+    }
+    LaunchedEffect(quotesState.sessionExpired, chartState.sessionExpired) {
+        if (quotesState.sessionExpired || chartState.sessionExpired) repository.forgetSession()
     }
 
     Box(
@@ -180,13 +187,20 @@ private fun TerminalShell(repository: TerminalRepository) {
                     },
                     label = "tab",
                 ) { index ->
-                    when (TABS[index].milestone) {
-                        null -> QuotesScreen(
+                    when (index) {
+                        0 -> QuotesScreen(
                             state = quotesState,
                             traderName = session?.traderName,
                             onSignOut = { scope.launch { repository.signOut() } },
                         )
-                        else -> Placeholder(TABS[index].label, TABS[index].milestone!!)
+                        1 -> ChartScreen(
+                            state = chartState,
+                            onSelectSymbol = chartViewModel::selectSymbol,
+                            onSelectTimeframe = chartViewModel::selectTimeframe,
+                            onToggleFavourite = chartViewModel::toggleFavourite,
+                            onRetry = chartViewModel::retry,
+                        )
+                        else -> Placeholder(TABS[index].label, TABS[index].milestone ?: "M4")
                     }
                 }
             }

@@ -171,3 +171,34 @@ data class PendingOrder(
     val status: String = "",
     val createdAt: String? = null,
 )
+
+/**
+ * One OHLC bar from `/api/trading/candles`. `time` is the bar open in **Unix
+ * seconds** (the server buckets with `floor(unixMs / 1000)`), not millis.
+ */
+@Serializable
+data class Candle(
+    val time: Long,
+    val open: Double,
+    val high: Double,
+    val low: Double,
+    val close: Double,
+    val volume: Double = 0.0,
+)
+
+@Serializable
+data class CandlesResponse(
+    val symbol: String = "",
+    val timeframe: String = "",
+    val timeframeSeconds: Int = 0,
+    val label: String = "",
+    val source: String? = null,
+    val lastPrice: Double = 0.0,
+    val fetchedAt: Long = 0L,
+    val candles: List<Candle> = emptyList(),
+    /**
+     * True while the server is still building history from its own ticks (a
+     * live symbol with an empty store, or a custom timeframe). Not an error.
+     */
+    val collecting: Boolean = false,
+)

@@ -3,8 +3,9 @@
 The native replacement for the Capacitor WebView app in `../terminal-app/`.
 Architecture and milestones: `../docs/native-app-plan.md`.
 
-Status: **M1** — sign-in, live quotes, account header, offline cache.
-Chart, order ticket, history and settings are not here yet.
+Status: **M1 + M3** — sign-in, live quotes, account header, offline cache,
+native candlestick chart (symbol search, favourites, timeframes, pan/zoom).
+Order ticket, history and settings are not here yet.
 
 ## Build
 
@@ -83,7 +84,10 @@ queued offline — a queued order would fill at a price the trader never saw.
 
 - `quotes: []` is a valid server answer (market closed, e.g. weekends). The list
   then shows "No prices available", not an error.
-- The APK is ~19 MB because `material-icons-extended` is compiled in without R8
+- The APK is ~20 MB because `material-icons-extended` is compiled in without R8
   shrinking. Enabling minification for release and dropping to the core icon set
   is part of M5.
-- No push, no in-app update, no chart yet.
+- No push, no in-app update, no order ticket yet.
+- A fresh local database has no tick history, so the chart shows "Building
+  history" until the tick store fills — candles are aggregated server-side from
+  live ticks, never synthesised on the client. Candle `time` is Unix **seconds**.

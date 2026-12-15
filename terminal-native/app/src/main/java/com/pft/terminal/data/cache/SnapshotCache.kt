@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 
@@ -83,6 +84,18 @@ class SnapshotCache(private val context: Context) {
         }
     }
 
+    /** Symbols the trader starred on the chart tab. Survives sign-out on purpose. */
+    suspend fun readFavourites(): Set<String> {
+        val prefs = context.snapshotStore.data.first()
+        return prefs[Keys.FAVOURITES] ?: emptySet()
+    }
+
+    suspend fun writeFavourites(symbols: Set<String>) {
+        context.snapshotStore.edit { prefs ->
+            prefs[Keys.FAVOURITES] = symbols
+        }
+    }
+
     private object Keys {
         val ACCOUNT_ID = stringPreferencesKey("session.accountId")
         val DISPLAY_ID = stringPreferencesKey("session.displayId")
@@ -91,5 +104,6 @@ class SnapshotCache(private val context: Context) {
         val QUOTES_AT = longPreferencesKey("cache.quotesAt")
         val BOOK_JSON = stringPreferencesKey("cache.book")
         val BOOK_AT = longPreferencesKey("cache.bookAt")
+        val FAVOURITES = stringSetPreferencesKey("chart.favourites")
     }
 }

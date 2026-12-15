@@ -2,6 +2,7 @@ package com.pft.terminal.data.net
 
 import com.pft.terminal.data.dto.AckResponse
 import com.pft.terminal.data.dto.BookEnvelope
+import com.pft.terminal.data.dto.CandlesResponse
 import com.pft.terminal.data.dto.LoginRequest
 import com.pft.terminal.data.dto.LoginResponse
 import com.pft.terminal.data.dto.QuotesResponse
@@ -44,4 +45,7 @@ class TerminalApi(
 
     suspend fun account(accountId: String): BookEnvelope =
         client.get("/api/trading/account?accountId=$accountId", BookEnvelope.serializer())
+
+    suspend fun candles(symbol: String, timeframe: String): CandlesResponse =
+        client.get("/api/trading/candles?symbol=$symbol&timeframe=$timeframe", CandlesResponse.serializer())
 }

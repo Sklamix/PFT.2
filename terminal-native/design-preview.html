@@ -237,6 +237,26 @@
   .nav-item .glyph { font-size: 17px; line-height: 1; }
   .nav-item.on { color: var(--fg); font-weight: 600; }
 
+  /* ---------- screen 3: chart ---------- */
+  .chart-screen { position: relative; flex: 1; display: flex; flex-direction: column; padding: 14px 16px 0; overflow: hidden; }
+  .chart-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+  .sym-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 36px; padding: 0 10px 0 14px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 15px; font-weight: 600;
+  }
+  .sym-pill .chev { color: var(--muted); font-size: 13px; }
+  .star-btn {
+    width: 36px; height: 36px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--amber); font-size: 15px;
+  }
+  .last-px { margin-left: auto; font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .tf-row { display: flex; gap: 8px; padding-bottom: 8px; }
+  .chart-box { flex: 1; min-height: 0; padding-bottom: 84px; }
+  .chart-box svg { width: 100%; height: 100%; display: block; }
+
   @media (max-width: 840px) {
     body { padding: 24px 12px 48px; }
     .device { width: 100%; max-width: 372px; height: 760px; }
@@ -408,27 +428,128 @@
     <div class="caption">Термінал · вкладка Trade</div>
   </div>
 
+  <!-- ================= CHART ================= -->
+  <div class="device-wrap">
+    <div class="device">
+      <div class="chart-screen">
+        <div class="chart-head">
+          <div class="sym-pill"><span>EURUSD</span><span class="chev">⌄</span></div>
+          <div class="star-btn">★</div>
+          <div class="last-px">1.07498</div>
+        </div>
+        <div class="tf-row">
+          <div class="chip">1m</div>
+          <div class="chip">5m</div>
+          <div class="chip sel">15m</div>
+          <div class="chip">1h</div>
+          <div class="chip">4h</div>
+          <div class="chip">1d</div>
+        </div>
+        <div class="chart-box"><svg id="chart" viewBox="0 0 340 420" preserveAspectRatio="none"></svg></div>
+        <div class="navbar">
+          <div class="nav-pill">
+            <div class="nav-indicator"></div>
+            <button class="nav-item"><span class="glyph">⇅</span>Trade</button>
+            <button class="nav-item on"><span class="glyph">◔</span>Chart</button>
+            <button class="nav-item"><span class="glyph">◷</span>History</button>
+            <button class="nav-item"><span class="glyph">⋯</span>More</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Термінал · вкладка Chart (M3)</div>
+  </div>
+
 </div>
 
 <script>
-  // Mirrors the Compose glass pill: one capsule slides between slots.
-  const indicator = document.getElementById('indicator');
-  const items = Array.from(document.querySelectorAll('.nav-item'));
-  items.forEach((item, i) => {
-    item.addEventListener('click', () => {
-      items.forEach((el) => el.classList.remove('on'));
-      item.classList.add('on');
-      indicator.style.transform = `translateX(${i * 100}%)`;
-    });
+  // Each nav pill owns its indicator: one capsule slides between its slots.
+  document.querySelectorAll('.nav-pill').forEach((pill) => {
+    const indicator = pill.querySelector('.nav-indicator');
+    const items = Array.from(pill.querySelectorAll('.nav-item'));
+    const setActive = (index) => {
+      items.forEach((el, i) => el.classList.toggle('on', i === index));
+      if (indicator) indicator.style.transform = `translateX(${index * 100}%)`;
+    };
+    const initial = items.findIndex((el) => el.classList.contains('on'));
+    if (initial >= 0 && indicator) indicator.style.transform = `translateX(${initial * 100}%)`;
+    items.forEach((item, i) => item.addEventListener('click', () => setActive(i)));
   });
 
   // Mirrors the quote tick flash.
   const tick = document.getElementById('tick');
-  setInterval(() => {
-    tick.classList.remove('flash-up');
-    void tick.offsetWidth;
-    tick.classList.add('flash-up');
-  }, 2200);
+  if (tick) {
+    setInterval(() => {
+      tick.classList.remove('flash-up');
+      void tick.offsetWidth;
+      tick.classList.add('flash-up');
+    }, 2200);
+  }
+
+  // Mirrors the native CandleChart: same geometry (axis 52 px on the right,
+  // 22 px time axis), same colours, deterministic walk so the render is stable.
+  (function drawChart() {
+    const svg = document.getElementById('chart');
+    if (!svg) return;
+    const W = 340, H = 420, axisW = 52, timeH = 22;
+    const plotL = 0, plotR = W - axisW, plotT = 6, plotB = H - timeH;
+    let seed = 42;
+    const rnd = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const N = 42;
+    let last = 1.0690;
+    const candles = [];
+    for (let i = 0; i < N; i++) {
+      const open = last;
+      const close = open + (rnd() - 0.46) * 0.0016;
+      const high = Math.max(open, close) + rnd() * 0.0007;
+      const low = Math.min(open, close) - rnd() * 0.0007;
+      candles.push({ open, high, low, close });
+      last = close;
+    }
+    const hi = Math.max(...candles.map((c) => c.high));
+    const lo = Math.min(...candles.map((c) => c.low));
+    const span = hi - lo;
+    const top = hi + span * 0.08, bottom = lo - span * 0.08, range = top - bottom;
+    const yOf = (p) => plotT + ((top - p) / range) * (plotB - plotT);
+    const slot = (plotR - plotL) / N;
+    const bodyW = Math.min(9, Math.max(2, slot * 0.62));
+    const UP = '#2FB67A', DOWN = '#E5484D', GRID = 'rgba(255,255,255,.08)', DIM = '#5A5E67', FG = '#EDEEF0';
+    let out = '';
+
+    for (let i = 0; i <= 4; i++) {
+      const p = top - (range * i) / 4;
+      const y = yOf(p);
+      out += `<line x1="${plotL}" y1="${y}" x2="${plotR}" y2="${y}" stroke="${GRID}" stroke-width="1"/>`;
+      out += `<text x="${plotR + 6}" y="${y + 3}" fill="${DIM}" font-size="9" font-family="Inter, sans-serif">${p.toFixed(5)}</text>`;
+    }
+    out += `<line x1="${plotR}" y1="${plotT}" x2="${plotR}" y2="${plotB}" stroke="${GRID}" stroke-width="1"/>`;
+    out += `<line x1="${plotL}" y1="${plotB}" x2="${plotR}" y2="${plotB}" stroke="${GRID}" stroke-width="1"/>`;
+
+    candles.forEach((c, i) => {
+      const x = plotL + (i + 0.5) * slot;
+      const color = c.close >= c.open ? UP : DOWN;
+      out += `<line x1="${x}" y1="${yOf(c.high)}" x2="${x}" y2="${yOf(c.low)}" stroke="${color}" stroke-width="1.4"/>`;
+      const yTop = Math.min(yOf(c.open), yOf(c.close));
+      const h = Math.max(1, Math.abs(yOf(c.close) - yOf(c.open)));
+      out += `<rect x="${x - bodyW / 2}" y="${yTop}" width="${bodyW}" height="${h}" fill="${color}"/>`;
+    });
+
+    ['14:30', '15:00', '15:30'].forEach((label, i) => {
+      const x = plotL + (plotR - plotL) * [0.12, 0.5, 0.88][i];
+      out += `<text x="${x}" y="${plotB + 15}" text-anchor="middle" fill="${DIM}" font-size="9" font-family="Inter, sans-serif">${label}</text>`;
+    });
+
+    const lp = candles[N - 1].close;
+    const ly = yOf(lp);
+    out += `<line x1="${plotL}" y1="${ly}" x2="${plotR}" y2="${ly}" stroke="${FG}" stroke-opacity=".45" stroke-width="1" stroke-dasharray="6 5"/>`;
+    out += `<rect x="${plotR + 2}" y="${ly - 8}" width="${axisW - 4}" height="16" rx="3" fill="#E9EAEC"/>`;
+    out += `<text x="${plotR + 2 + (axisW - 4) / 2}" y="${ly + 3}" text-anchor="middle" fill="#0A0B0D" font-size="9" font-weight="600" font-family="Inter, sans-serif">${lp.toFixed(5)}</text>`;
+
+    svg.innerHTML = out;
+  })();
 </script>
 
 </body>

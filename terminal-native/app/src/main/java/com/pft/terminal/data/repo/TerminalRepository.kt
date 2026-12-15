@@ -5,6 +5,7 @@ import com.pft.terminal.data.cache.CachedSession
 import com.pft.terminal.data.cache.SnapshotCache
 import com.pft.terminal.data.dto.Book
 import com.pft.terminal.data.dto.BookEnvelope
+import com.pft.terminal.data.dto.CandlesResponse
 import com.pft.terminal.data.dto.Quote
 import com.pft.terminal.data.dto.QuotesResponse
 import com.pft.terminal.data.net.ApiException
@@ -140,6 +141,22 @@ class TerminalRepository(
             if (error.isUnauthorized) throw error
             fallback ?: throw error
         }
+    }
+
+    /**
+     * Candles are fetched on demand and not persisted: the server already keeps
+     * the authoritative tick history, and a stale chart is worse than a spinner.
+     */
+    suspend fun loadCandles(symbol: String, timeframe: String): CandlesResponse =
+        api.candles(symbol, timeframe)
+
+    suspend fun readFavourites(): Set<String> = cache.readFavourites()
+
+    suspend fun toggleFavourite(symbol: String): Set<String> {
+        val current = cache.readFavourites()
+        val next = if (symbol in current) current - symbol else current + symbol
+        cache.writeFavourites(next)
+        return next
     }
 
     /** True when a snapshot is old enough that it must not be shown as live. */
