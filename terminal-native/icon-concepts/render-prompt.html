@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>render</title>
+<style>
+
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_regular.ttf');font-weight:400}
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_medium.ttf');font-weight:500}
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_semibold.ttf');font-weight:600}
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_bold.ttf');font-weight:700}
+html,body{margin:0;padding:0;background:#0A0B0D}
+svg{display:block;width:512px;height:512px}
+</style>
+</head>
+<body>
+<script>
+const ICONS = {"a":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" width=\"512\" height=\"512\">\n  <defs><linearGradient id=\"bgD\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#111216\"/>\n      <stop offset=\"0.6\" stop-color=\"#0A0B0D\"/>\n      <stop offset=\"1\" stop-color=\"#0A0B0D\"/>\n    </linearGradient></defs>\n  <g transform=\"translate(256 256) scale(1.5) translate(-256 -256)\">\n      <rect width=\"512\" height=\"512\" fill=\"url(#bgD)\"/>\n      <path d=\"M190 182 L266 256 L190 330\" fill=\"none\" stroke=\"#EDEEF0\" stroke-width=\"36\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      <line x1=\"326\" y1=\"256\" x2=\"326\" y2=\"358\" stroke=\"#2FB67A\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <rect x=\"294\" y=\"280\" width=\"64\" height=\"54\" rx=\"15\" fill=\"#2FB67A\"/>\n  </g>\n</svg>","b":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" width=\"512\" height=\"512\">\n  <defs><linearGradient id=\"bgD\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#111216\"/>\n      <stop offset=\"0.6\" stop-color=\"#0A0B0D\"/>\n      <stop offset=\"1\" stop-color=\"#0A0B0D\"/>\n    </linearGradient></defs>\n  <g transform=\"translate(256 256) scale(1.5) translate(-256 -256)\">\n      <rect width=\"512\" height=\"512\" fill=\"url(#bgD)\"/>\n      <path d=\"M190 182 L266 256 L190 330\" fill=\"none\" stroke=\"#EDEEF0\" stroke-width=\"36\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      <rect x=\"292\" y=\"296\" width=\"68\" height=\"34\" rx=\"14\" fill=\"#EDEEF0\"/>\n      <line x1=\"356\" y1=\"164\" x2=\"356\" y2=\"240\" stroke=\"#2FB67A\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <rect x=\"340\" y=\"182\" width=\"32\" height=\"38\" rx=\"10\" fill=\"#2FB67A\"/>\n  </g>\n</svg>","c":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" width=\"512\" height=\"512\">\n  <defs><linearGradient id=\"bgD\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#111216\"/>\n      <stop offset=\"0.6\" stop-color=\"#0A0B0D\"/>\n      <stop offset=\"1\" stop-color=\"#0A0B0D\"/>\n    </linearGradient></defs>\n  <g transform=\"translate(256 256) scale(1.5) translate(-256 -256)\">\n      <rect width=\"512\" height=\"512\" fill=\"url(#bgD)\"/>\n      <path d=\"M190 182 L266 256 L190 330\" fill=\"none\" stroke=\"#EDEEF0\" stroke-width=\"36\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      <line x1=\"311\" y1=\"238\" x2=\"311\" y2=\"328\" stroke=\"#EDEEF0\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <rect x=\"296\" y=\"256\" width=\"30\" height=\"54\" rx=\"9\" fill=\"#EDEEF0\"/>\n      <line x1=\"355\" y1=\"194\" x2=\"355\" y2=\"300\" stroke=\"#2FB67A\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <rect x=\"338\" y=\"216\" width=\"34\" height=\"64\" rx=\"10\" fill=\"#2FB67A\"/>\n  </g>\n</svg>"};
+const v = new URLSearchParams(location.search).get('v') || 'a';
+document.body.innerHTML = ICONS[v] || '';
+</script>
+</body>
+</html>
