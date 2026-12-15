@@ -29,6 +29,7 @@ export const ANALYTICS_EVENTS = [
   'terminal_open_cta_click',
   'terminal_download_open',
   'terminal_download_android',
+  'terminal_download_native',
   'terminal_download_ios',
   'faq_contact_support',
   'nav_products_open',

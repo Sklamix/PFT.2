@@ -19,6 +19,8 @@ __v0_jsx-dev-runtime.ts
 # The published update artifact must ship with the deploy, otherwise
 # /downloads/pft-terminal.apk 404s and the in-app updater can never install.
 !public/downloads/pft-terminal.apk
+# The native (Compose) build offered in the site download menu.
+!public/downloads/pft-terminal-native.apk
 terminal-app/android/.gradle/
 terminal-app/android/app/build/
 terminal-native/.gradle/
