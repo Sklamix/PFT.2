@@ -79,3 +79,11 @@ test('product pages emit complete social metadata and structured data', () => {
   assert.match(seo, /\\u003c/, 'script payload must be escaped')
   assert.ok(!read('app/challenges/one-step/page.tsx').includes('3 minimum trading days'), 'description must fit 160 chars')
 })
+
+test("homepage hero stays short", () => {
+  const hero = read("components/hero.tsx")
+  assert.ok(hero.includes("Simulated evaluations. No time limits. Weekly payouts."))
+  for (const old of ["Institutional-grade", "HIGHLIGHTS", "No deadline to pass", "Built in-house"]) {
+    assert.ok(!hero.includes(old), `hero must not bring back: ${old}`)
+  }
+})
