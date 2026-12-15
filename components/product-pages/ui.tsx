@@ -56,12 +56,22 @@ export function ProductHero({
 }) {
   return (
     <section className="relative isolate overflow-hidden border-b border-white/10 bg-background">
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative editorial artwork, no layout shift by design */}
-      <img
-        src={image}
-        alt={imageAlt}
-        className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-full object-cover object-right opacity-55 sm:opacity-75"
-      />
+      <link rel="preload" as="image" href={image.replace(/\.webp$/, '-640.webp')} media="(max-width: 640px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={image.replace(/\.webp$/, '-1200.webp')} media="(min-width: 641px) and (max-width: 1200px)" />
+      <link rel="preload" as="image" href={image} media="(min-width: 1201px)" />
+      {/* LCP element. The repo disables next/image globally for the static APK
+          export, so serve hand-built WebP variants via <picture> instead of
+          shipping the 1536px original to a phone. */}
+      <picture className="pointer-events-none absolute inset-0 -z-10">
+        <source media="(max-width: 640px)" srcSet={image.replace(/\.webp$/, '-640.webp')} />
+        <source media="(max-width: 1200px)" srcSet={image.replace(/\.webp$/, '-1200.webp')} />
+        <img
+          src={image}
+          alt={imageAlt}
+          fetchPriority="high"
+          className="h-full w-full object-cover object-right opacity-55 sm:opacity-75"
+        />
+      </picture>
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/95 to-background/10"
@@ -184,19 +194,24 @@ export function RuleTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.join('|')} className="border-t border-white/5">
-                {row.map((cell, index) => (
-                  <td
-                    key={`${row[0]}-${index}`}
-                    className={cn(
-                      'px-4 py-3 align-top',
-                      index === 0
-                        ? 'font-medium text-slate-300'
-                        : 'font-mono tabular-nums text-slate-200',
-                    )}
-                  >
-                    {cell}
-                  </td>
-                ))}
+                {row.map((cell, index) =>
+                  index === 0 ? (
+                    <th
+                      key={`${row[0]}-${index}`}
+                      scope="row"
+                      className="px-4 py-3 text-left align-top font-medium text-slate-300"
+                    >
+                      {cell}
+                    </th>
+                  ) : (
+                    <td
+                      key={`${row[0]}-${index}`}
+                      className="px-4 py-3 align-top font-mono tabular-nums text-slate-200"
+                    >
+                      {cell}
+                    </td>
+                  ),
+                )}
               </tr>
             ))}
           </tbody>

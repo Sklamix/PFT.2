@@ -4,7 +4,6 @@ import { restrictedNamesByReason } from '@/lib/legal/restricted-jurisdictions'
 export const metadata = {
   title: 'AML / KYC Policy — Professional Funded Trader',
   description: 'Identity verification, sanctions screening and anti-money-laundering policy for PFT.',
-  robots: { index: false, follow: true },
 }
 
 const UPDATED = '4 December 2026'

@@ -3,7 +3,6 @@ import { LegalDocument } from '@/components/legal/legal-document'
 export const metadata = {
   title: 'Privacy Policy — Professional Funded Trader',
   description: 'How PFT collects, uses, stores and protects personal data.',
-  robots: { index: false, follow: true },
 }
 
 const UPDATED = '5 December 2026'

@@ -73,7 +73,7 @@ export function QuestionIndex({ query, onQueryChange, topic, onTopicChange }: Pr
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder="Search the answers…"
             aria-label="Search the answers"
-            className="h-12 w-full rounded-full border border-border bg-card/60 pl-11 pr-11 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="h-12 w-full rounded-full border border-border bg-card/60 pl-11 pr-11 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/40"
           />
           {query ? (
             <button

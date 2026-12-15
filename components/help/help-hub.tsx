@@ -66,7 +66,7 @@ export function HelpHub() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search answers, rules, payouts…"
                 aria-label="Search the help center"
-                className="h-11 w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
+                className="h-11 w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
               <button
                 type="submit"
@@ -126,7 +126,7 @@ export function HelpHub() {
 
           <div className="mt-10 grid gap-10 lg:grid-cols-[16rem_1fr] lg:gap-14">
             <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                 Topics
               </p>
               <ul className="mt-3 hidden flex-col gap-1 lg:flex">

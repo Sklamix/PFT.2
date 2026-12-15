@@ -26,7 +26,7 @@ export function BrandLogo({
         terminal ? 'items-start' : null,
         className,
       )}
-      aria-label="Professional Funded Trader home"
+      aria-label="PFT — Professional Funded Trader home"
     >
       {terminal ? (
         <span className="flex flex-col items-start gap-1">

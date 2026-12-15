@@ -134,7 +134,7 @@ const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD',
 
 function CellValue({ value }: { value: Cell }) {
   if (value === true) return <Check className="size-4 text-primary" aria-label="Yes" />
-  if (value === false) return <Minus className="size-4 text-slate-600" aria-label="No" />
+  if (value === false) return <Minus className="size-4 text-slate-400" aria-label="No" />
   return <span>{value}</span>
 }
 
@@ -182,7 +182,7 @@ export default async function ComparePage() {
             <h2 id="prices" className="text-lg font-semibold text-white">
               Price by account size
             </h2>
-            <p className="mt-1.5 text-sm text-slate-500">One-time fee. No subscription, no deposit.</p>
+            <p className="mt-1.5 text-sm text-slate-400">One-time fee. No subscription, no deposit.</p>
 
             <div className="mt-5 overflow-x-auto rounded-2xl border border-white/10">
               <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
@@ -221,7 +221,7 @@ export default async function ComparePage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-slate-400">
               Accounts above $25,000 are paused while we scale liquidity. The price is fixed to the order at the moment
               you buy — a later change does not affect an evaluation you already own.
             </p>
@@ -264,7 +264,7 @@ export default async function ComparePage() {
                           <th scope="row" className="px-4 py-3 text-left font-normal text-slate-400">
                             {row.label}
                             {row.note ? (
-                              <span className="mt-1 block text-[11px] leading-relaxed text-slate-600">{row.note}</span>
+                              <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">{row.note}</span>
                             ) : null}
                           </th>
                           <td className="px-4 py-3 text-slate-200">

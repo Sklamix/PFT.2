@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { PRICE_LIST } from '@/lib/pricing/price-list'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,14 @@ export async function GET(request: Request) {
     })
     return NextResponse.json({ challengeType: challengeType ?? 'ALL', prices })
   } catch (error) {
-    console.error('Failed to load challenge pricing', error)
-    return NextResponse.json({ error: 'Unable to load challenge pricing.' }, { status: 500 })
+    // A quota or network outage must not put a 500 in the browser console on
+    // every public page. The bundled list is the same seed the DB is built from.
+    console.warn('Challenge pricing DB unavailable; using bundled price list', error)
+    const fallback = PRICE_LIST.filter(
+      (row) =>
+        (!challengeType || row.challengeType === challengeType) &&
+        (challengeType === '1-STEP' ? row.dailyLossType === 4 : challengeType === '2-STEP' ? row.dailyLossType === 3 || row.dailyLossType === 5 : true),
+    ).map((row) => ({ ...row, updatedAt: null }))
+    return NextResponse.json({ challengeType: challengeType ?? 'ALL', prices: fallback, source: 'bundled' })
   }
 }

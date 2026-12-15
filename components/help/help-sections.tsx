@@ -95,8 +95,8 @@ export function HelpOnboarding() {
         {HELP_STEPS.map((step) => (
           <li key={step.n} className="cosmic-card group relative rounded-[1.25rem] p-6">
             <div className="flex items-start justify-between">
-              <span className="font-mono text-[11px] tracking-[0.2em] text-primary/80">{step.n}</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70">
+              <span className="font-mono text-[11px] tracking-[0.2em] text-highlight">{step.n}</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                 {step.title}
               </span>
             </div>
@@ -252,7 +252,7 @@ export function HelpAddons() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {ADDONS.map((addon) => (
             <li key={addon.title} className="rounded-xl border border-border/80 bg-card/30 p-4">
-              <addon.icon className="size-4 text-primary/80" aria-hidden="true" />
+              <addon.icon className="size-4 text-highlight" aria-hidden="true" />
               <h3 className="mt-3 text-sm font-semibold text-white">{addon.title}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{addon.body}</p>
             </li>
@@ -329,7 +329,7 @@ export function HelpRewards() {
       <div className="grid gap-4 md:grid-cols-3">
         {REWARD_CARDS.map((card) => (
           <div key={card.label} className="cosmic-card rounded-[1.25rem] p-6">
-            <card.icon className="size-4 text-primary/80" aria-hidden="true" />
+            <card.icon className="size-4 text-highlight" aria-hidden="true" />
             <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               {card.label}
             </p>
@@ -382,14 +382,14 @@ export function HelpConduct() {
             className="group rounded-[1.25rem] border border-border bg-card/35 p-6 transition-colors hover:border-primary/35 hover:bg-card/60"
           >
             <div className="flex items-center justify-between">
-              <Icon className="size-4 text-primary/80" aria-hidden="true" />
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground/70">
+              <Icon className="size-4 text-highlight" aria-hidden="true" />
+              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
                 {card.tag}
               </span>
             </div>
             <h3 className="mt-4 text-sm font-semibold text-white">{card.title}</h3>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{card.body}</p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-primary/80 transition-colors group-hover:text-highlight">
+            <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-highlight transition-colors group-hover:text-highlight">
               Read more
               <ArrowUpRight className="size-3" aria-hidden="true" />
             </span>
@@ -420,12 +420,12 @@ export function HelpKnowledge() {
             className="group relative overflow-hidden rounded-[1.25rem] border border-border bg-card/35 p-6 transition-colors hover:border-primary/35 hover:bg-card/60"
           >
             <BookOpen className="size-4 text-highlight/70" aria-hidden="true" />
-            <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground/70">
+            <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
               {card.tag}
             </p>
             <h3 className="mt-2 text-base font-semibold leading-snug text-white">{card.title}</h3>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{card.body}</p>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-medium text-primary/80 transition-colors group-hover:text-highlight">
+            <span className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-medium text-highlight transition-colors group-hover:text-highlight">
               Open
               <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
@@ -449,7 +449,7 @@ export function HelpSupport() {
       <div className="grid gap-4 md:grid-cols-3">
         {HELP_CHANNELS.map((channel) => (
           <div key={channel.id} className="cosmic-card flex flex-col rounded-[1.25rem] p-6">
-            <LifeBuoy className="size-4 text-primary/80" aria-hidden="true" />
+            <LifeBuoy className="size-4 text-highlight" aria-hidden="true" />
             <h3 className="mt-4 text-sm font-semibold text-white">{channel.label}</h3>
             <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
               {channel.meta}

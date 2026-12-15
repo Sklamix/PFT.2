@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { PFTIntroProvider } from '@/components/pft-intro/PFTIntroProvider'
 import { ConsentBanner } from '@/components/consent/consent-banner'
 import { isOpsHost } from '@/lib/admin/host-gate'
+import { appUrl } from '@/lib/app-url'
 import { CONSENT_COOKIE, hasOptionalConsent } from '@/lib/consent'
 import './globals.css'
 
@@ -13,6 +14,8 @@ const geistSans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
+  // Without this Next emits relative canonicals, which search tools reject.
+  metadataBase: new URL(appUrl()),
   title: 'Professional Funded Trader (PFT) — Trade up to $25K in Simulated Capital',
   description:
     'Get funded with Professional Funded Trader. 1-Step and 2-Step evaluations up to $25,000 per account, 80% profit split, no time limits, and weekly payouts on the PFT terminal.',

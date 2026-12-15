@@ -5,7 +5,6 @@ import { RULEBOOK_EFFECTIVE, RULEBOOK_VERSION } from '@/lib/rules/public-ruleboo
 export const metadata = {
   title: 'Terms of Service — Professional Funded Trader',
   description: 'Terms governing access to the PFT simulated trading evaluation platform.',
-  robots: { index: false, follow: true },
 }
 
 const UPDATED = '4 December 2026'

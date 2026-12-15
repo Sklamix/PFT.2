@@ -52,8 +52,8 @@ interface MetricRowProps {
 function MetricRow({ label, hint, value, subValue, muted }: MetricRowProps) {
   return (
     <div className="flex items-center justify-between gap-4 py-4">
-      <div className="flex items-center gap-1.5">
-        <dt className="text-sm text-slate-400">{label}</dt>
+      <dt className="flex items-center gap-1.5 text-sm text-slate-400">
+        <span>{label}</span>
         <Tooltip>
           <TooltipTrigger
             className="rounded text-slate-600 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -63,7 +63,7 @@ function MetricRow({ label, hint, value, subValue, muted }: MetricRowProps) {
           </TooltipTrigger>
           <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
-      </div>
+      </dt>
       <dd className="text-right">
         <span className={muted ? 'font-mono text-sm text-slate-500' : 'font-mono text-base font-semibold tabular-nums text-white'}>
           {value}
@@ -391,11 +391,12 @@ export function ChallengeCalculator({
                 />
                 {type === 'two-step' && (
                   <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-                    <span className="text-sm text-slate-400">
+                    <dt className="text-sm text-slate-400">
                       Daily loss limit
                       <span className="block text-[11px] text-slate-500">applies to Phase 1 and Phase 2</span>
-                    </span>
-                    <div className="flex gap-2" role="group" aria-label="Daily loss limit">
+                    </dt>
+                    <dd>
+                      <div className="flex gap-2" role="group" aria-label="Daily loss limit">
                       {([3, 5] as const).map((limit) => (
                         <button
                           key={limit}
@@ -414,12 +415,13 @@ export function ChallengeCalculator({
                             : formatPrice(pricing[`2-STEP-${size}-${limit}`])}
                         </button>
                       ))}
-                    </div>
+                      </div>
+                    </dd>
                   </div>
                 )}
                 <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <dt className="text-sm text-slate-400">Max overall drawdown</dt>
+                  <dt className="flex items-center gap-1.5 text-sm text-slate-400">
+                    <span>Max overall drawdown</span>
                     <Tooltip>
                       <TooltipTrigger
                         className="rounded text-slate-600 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -432,7 +434,7 @@ export function ChallengeCalculator({
                         up. Static stays fixed below your initial balance.
                       </TooltipContent>
                     </Tooltip>
-                  </div>
+                  </dt>
                   <dd className="flex items-center justify-between gap-4 sm:justify-end">
                     <SegmentedControl
                       label="Drawdown type"
