@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Launcher icon foreground: "ticker pair" prompt (concept 04C).
+
+    Drawn on the 108 dp adaptive layer with a 512-unit viewport so the paths
+    can be compared one-to-one with terminal-native/icon-concepts/04c-ticker-pair.svg.
+    Every shape sits inside the 66 dp safe circle; the launcher supplies the
+    graphite background and the mask.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Terminal chevron ">" -->
+    <path
+        android:pathData="M190,182 L266,256 L190,330"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFEDEEF0"
+        android:strokeWidth="36"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- White candle: wick, then body (30 x 54, corner 9) -->
+    <path
+        android:pathData="M311,238 L311,328"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFEDEEF0"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M305,256 H317 A9,9 0 0,1 326,265 V301 A9,9 0 0,1 317,310 H305 A9,9 0 0,1 296,301 V265 A9,9 0 0,1 305,256 Z"
+        android:fillColor="#FFEDEEF0" />
+
+    <!-- Green up candle: wick, then body (34 x 64, corner 10) -->
+    <path
+        android:pathData="M355,194 L355,300"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2FB67A"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M348,216 H362 A10,10 0 0,1 372,226 V270 A10,10 0 0,1 362,280 H348 A10,10 0 0,1 338,270 V226 A10,10 0 0,1 348,216 Z"
+        android:fillColor="#FF2FB67A" />
+</vector>

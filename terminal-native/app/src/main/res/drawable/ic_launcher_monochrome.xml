@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Monochrome layer for Android 13+ themed icons: same geometry as the
+    foreground, flattened to one colour. The system tints the alpha mask, so
+    the green candle and the white candle read as a pair of candles only.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <path
+        android:pathData="M190,182 L266,256 L190,330"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="36"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <path
+        android:pathData="M311,238 L311,328"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M305,256 H317 A9,9 0 0,1 326,265 V301 A9,9 0 0,1 317,310 H305 A9,9 0 0,1 296,301 V265 A9,9 0 0,1 305,256 Z"
+        android:fillColor="#FFFFFFFF" />
+
+    <path
+        android:pathData="M355,194 L355,300"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M348,216 H362 A10,10 0 0,1 372,226 V270 A10,10 0 0,1 362,280 H348 A10,10 0 0,1 338,270 V226 A10,10 0 0,1 348,216 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

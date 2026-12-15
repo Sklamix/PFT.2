@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Adaptive icon background: the same barely-there graphite lift the app uses
+    as its page backdrop (PftGradients.Backdrop) — #111216 at the top, settling
+    into #0A0B0D. No hue: the white and green of the glyphs carry the colour.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:type="linear"
+        android:startColor="#FF111216"
+        android:centerColor="#FF0A0B0D"
+        android:endColor="#FF0A0B0D"
+        android:centerY="0.6" />
+</shape>

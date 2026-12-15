@@ -71,6 +71,11 @@ The rules that keep the screens consistent:
   second glass pill that springs to the selected slot. Content runs under it
   on purpose (`Scaffold` reserves only the top inset; the list pads its own
   bottom), because glass with nothing behind it is just a panel.
+- **Launcher icon is the prompt, made trading** (concept 04C, "ticker pair"):
+  a white chevron with a white and a green candle, drawn in
+  `res/drawable/ic_launcher_foreground.xml` over the graphite backdrop. It
+  ships as an adaptive icon with a monochrome layer for Android 13+ themed
+  icons, plus legacy PNGs for API 24–25. Sources: `icon-concepts/04c-ticker-pair.*`.
 - **`design-preview.html`** is a static render of the same tokens — open it in a
   browser to review the look without installing the APK.
 
