@@ -152,6 +152,15 @@ private fun TerminalShell(repository: TerminalRepository) {
         quotesViewModel.start()
         chartViewModel.start()
     }
+    // TerminalShell leaves composition on sign-out or session expiry; the
+    // activity-scoped view models must drop their pollers and the previous
+    // account's state before the next sign-in starts them again.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            quotesViewModel.stop()
+            chartViewModel.stop()
+        }
+    }
     LaunchedEffect(quotesState.sessionExpired, chartState.sessionExpired) {
         if (quotesState.sessionExpired || chartState.sessionExpired) repository.forgetSession()
     }
@@ -195,10 +204,7 @@ private fun TerminalShell(repository: TerminalRepository) {
                         )
                         1 -> ChartScreen(
                             state = chartState,
-                            onSelectSymbol = chartViewModel::selectSymbol,
-                            onSelectTimeframe = chartViewModel::selectTimeframe,
-                            onToggleFavourite = chartViewModel::toggleFavourite,
-                            onRetry = chartViewModel::retry,
+                            viewModel = chartViewModel,
                         )
                         else -> Placeholder(TABS[index].label, TABS[index].milestone ?: "M4")
                     }

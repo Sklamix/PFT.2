@@ -1,7 +1,10 @@
 package com.pft.terminal.ui.chart
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,25 +18,50 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pft.terminal.core.axisTime
-import com.pft.terminal.core.price
+import com.pft.terminal.core.formatPrice
+import com.pft.terminal.core.instrument
+import com.pft.terminal.core.roundPrice
 import com.pft.terminal.data.dto.Candle
 import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftFont
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 private const val MIN_VISIBLE = 20
 private const val MAX_VISIBLE = 220
 private const val DEFAULT_VISIBLE = 60f
+
+/** Snapshot of the plot mapping, shared between the draw pass and the gesture detector. */
+private class ChartGeometry(
+    val top: Double,
+    val bottom: Double,
+    val plotLeft: Float,
+    val plotRight: Float,
+    val plotTop: Float,
+    val plotBottom: Float,
+    val plotH: Float,
+) {
+    val range: Double get() = (top - bottom).coerceAtLeast(1e-9)
+
+    fun yOf(price: Double): Float = plotTop + ((top - price) / range * plotH).toFloat()
+
+    fun priceAt(y: Float): Double = top - ((y - plotTop) / plotH).toDouble() * range
+}
+
+private class GeometryHolder(var value: ChartGeometry? = null)
 
 /**
  * Candlestick chart drawn on a plain Canvas — no WebView, no chart library.
@@ -44,25 +72,38 @@ private const val DEFAULT_VISIBLE = 60f
  * drawing step rounds to integers.
  *
  * Pinch zooms, horizontal drag pans, and the chart keeps following the live
- * edge until the user pans away from it.
+ * edge until the user pans away from it. Draggable [levels] (ticket SL/TP,
+ * pending entry, protection being edited) win the touch when the finger lands
+ * on them: the line follows the finger and reports the new price.
  */
 @Composable
 fun CandleChart(
     candles: List<Candle>,
     timeframeSeconds: Int,
     lastPrice: Double,
+    symbol: String,
+    levels: List<ChartLevel> = emptyList(),
+    onLevelDrag: (String, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val axisWidthPx = with(density) { 58.dp.toPx() }
     val timeAxisPx = with(density) { 22.dp.toPx() }
     val topPadPx = with(density) { 10.dp.toPx() }
+    val touchSlopPx = with(density) { 26.dp.toPx() }
     val textMeasurer = rememberTextMeasurer()
 
     var visibleCount by remember { mutableFloatStateOf(DEFAULT_VISIBLE) }
     var endIndex by remember { mutableFloatStateOf(0f) }
     var lastSeen by remember { mutableFloatStateOf(0f) }
     var initialised by remember { mutableStateOf(false) }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+
+    val geomHolder = remember { GeometryHolder() }
+    val latestLevels by rememberUpdatedState(levels)
+    val latestOnDrag by rememberUpdatedState(onLevelDrag)
+    val latestDecimals by rememberUpdatedState(instrument(symbol).priceDecimals)
+    val latestSymbol by rememberUpdatedState(symbol)
 
     val lastIndex = (candles.size - 1).coerceAtLeast(0).toFloat()
     val latestLast by rememberUpdatedState(lastIndex)
@@ -99,26 +140,77 @@ fun CandleChart(
         fontFamily = PftFont,
         fontFeatureSettings = "tnum",
     )
+    val levelLabelStyle = TextStyle(
+        color = PftColors.OnPrimary,
+        fontSize = 8.sp,
+        fontFamily = PftFont,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.5.sp,
+    )
 
     Canvas(
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    val plotW = (size.width - axisWidthPx).coerceAtLeast(1f)
-                    val slot = plotW / visibleCount.coerceAtLeast(1f)
-                    val maxIdx = latestLast
-                    val maxVis = (maxIdx + 1f).coerceAtMost(MAX_VISIBLE.toFloat()).coerceAtLeast(1f)
-                    val minVis = MIN_VISIBLE.toFloat().coerceAtMost(maxVis)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val geometry = geomHolder.value
+                    val hit = if (geometry != null) {
+                        latestLevels
+                            .filter { it.draggable && it.price.isFinite() }
+                            .map { level -> level to geometry.yOf(level.price) }
+                            .filter { (_, y) ->
+                                y >= geometry.plotTop - 4f && y <= geometry.plotBottom + 4f &&
+                                    abs(down.position.y - y) <= touchSlopPx
+                            }
+                            .minByOrNull { (_, y) -> abs(down.position.y - y) }
+                            ?.first
+                    } else {
+                        null
+                    }
 
-                    if (zoom != 1f) {
-                        visibleCount = (visibleCount / zoom).coerceIn(minVis, maxVis)
+                    if (hit != null && geometry != null) {
+                        // Drag the level against the scale frozen at touch-down, so
+                        // auto-scaling the range does not fight the finger.
+                        down.consume()
+                        draggingId = hit.id
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val price = roundPrice(
+                                geometry.priceAt(change.position.y),
+                                latestDecimals,
+                            ).coerceAtLeast(0.0000001)
+                            latestOnDrag(hit.id, price)
+                            change.consume()
+                        }
+                        draggingId = null
+                    } else {
+                        var active = true
+                        while (active) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.any { it.isConsumed }) break
+                            val zoom = event.calculateZoom()
+                            val pan = event.calculatePan()
+                            val plotW = (size.width - axisWidthPx).coerceAtLeast(1f)
+                            val maxIdx = latestLast
+                            val maxVis = (maxIdx + 1f).coerceAtMost(MAX_VISIBLE.toFloat()).coerceAtLeast(1f)
+                            val minVis = MIN_VISIBLE.toFloat().coerceAtMost(maxVis)
+                            val slot = plotW / visibleCount.coerceAtLeast(1f)
+
+                            if (zoom != 1f) {
+                                visibleCount = (visibleCount / zoom).coerceIn(minVis, maxVis)
+                            }
+                            if (pan.x != 0f) {
+                                endIndex -= pan.x / slot
+                            }
+                            val low = (visibleCount - 1f).coerceAtMost(maxIdx)
+                            endIndex = endIndex.coerceIn(low, maxIdx)
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            active = event.changes.any { it.pressed }
+                        }
                     }
-                    if (pan.x != 0f) {
-                        endIndex -= pan.x / slot
-                    }
-                    val low = (visibleCount - 1f).coerceAtMost(maxIdx)
-                    endIndex = endIndex.coerceIn(low, maxIdx)
                 }
             },
     ) {
@@ -143,23 +235,46 @@ fun CandleChart(
             if (candles[i].high > hi) hi = candles[i].high
             if (candles[i].low < lo) lo = candles[i].low
         }
+        val candleSpan = (hi - lo).let { if (it > 0.0) it else (hi * 0.001).coerceAtLeast(0.0001) }
+
+        // Levels near the visible candles stretch the range so previews stay on
+        // screen, but a level dragged far away is capped at one extra span so
+        // the candles never collapse into a flat line.
+        val loBand = lo - candleSpan
+        val hiBand = hi + candleSpan
+        val finiteLevels = levels.filter { it.price.isFinite() && it.price > 0.0 }
+        for (level in finiteLevels) {
+            if (level.price in loBand..hiBand) {
+                if (level.price > hi) hi = level.price
+                if (level.price < lo) lo = level.price
+            }
+        }
+
         val rawSpan = hi - lo
-        val span = if (rawSpan > 0.0) rawSpan else (hi * 0.001).coerceAtLeast(0.0001)
+        val span = if (rawSpan > 0.0) rawSpan else candleSpan
         val pad = span * 0.08
         val top = hi + pad
         val bottom = lo - pad
         val range = (top - bottom).coerceAtLeast(0.0000001)
-
-        fun yOf(priceValue: Double): Float =
-            plotTop + ((top - priceValue) / range * plotH).toFloat()
+        val geometry = ChartGeometry(
+            top = top,
+            bottom = bottom,
+            plotLeft = plotLeft,
+            plotRight = plotRight,
+            plotTop = plotTop,
+            plotBottom = plotBottom,
+            plotH = plotH,
+        )
+        geomHolder.value = geometry
+        fun yOf(priceValue: Double): Float = geometry.yOf(priceValue)
 
         // Horizontal grid + price labels on the right axis.
-        val levels = 4
-        for (i in 0..levels) {
-            val p = top - range * i / levels
+        val gridLevels = 4
+        for (i in 0..gridLevels) {
+            val p = top - range * i / gridLevels
             val y = yOf(p)
             drawLine(gridColor, Offset(plotLeft, y), Offset(plotRight, y), strokeWidth = 1f)
-            val layout = textMeasurer.measure(price(p), labelStyle)
+            val layout = textMeasurer.measure(formatPrice(latestSymbol, p), labelStyle)
             val ty = (y - layout.size.height / 2f).coerceIn(plotTop, plotBottom - layout.size.height)
             drawText(layout, topLeft = Offset(plotRight + 6.dp.toPx(), ty))
         }
@@ -198,6 +313,59 @@ fun CandleChart(
             drawText(layout, topLeft = Offset(tx, plotBottom + 5.dp.toPx()))
         }
 
+        // Price levels: passive book lines first, then the active previews, the
+        // one being dragged last so it sits above everything else.
+        val ordered = finiteLevels.sortedWith(
+            compareBy<ChartLevel> { it.id == draggingId }.thenBy { it.draggable },
+        )
+        for (level in ordered) {
+            val y = yOf(level.price)
+            if (y < plotTop - 2f || y > plotBottom + 2f) continue
+            val dragging = level.id == draggingId
+            drawLine(
+                color = level.color,
+                start = Offset(plotLeft, y),
+                end = Offset(plotRight, y),
+                strokeWidth = if (dragging) 2.5.dp.toPx() else 1.5.dp.toPx(),
+            )
+
+            // Label pill on the left edge of the plot ("SL", "TP", "LIMIT").
+            val labelLayout = textMeasurer.measure(level.label, levelLabelStyle)
+            val pillPadX = 4.dp.toPx()
+            val pillPadY = 2.dp.toPx()
+            val pillW = labelLayout.size.width + pillPadX * 2
+            val pillH = labelLayout.size.height + pillPadY * 2
+            val pillLeft = plotLeft + 3.dp.toPx()
+            val pillTop = (y - pillH / 2f).coerceIn(plotTop, plotBottom - pillH)
+            drawRoundRect(
+                color = level.color,
+                topLeft = Offset(pillLeft, pillTop),
+                size = Size(pillW, pillH),
+                cornerRadius = CornerRadius(3.dp.toPx()),
+            )
+            drawText(
+                labelLayout,
+                topLeft = Offset(pillLeft + pillPadX, pillTop + pillPadY),
+            )
+
+            // Price tag on the right axis.
+            val priceLayout = textMeasurer.measure(formatPrice(latestSymbol, level.price), tagStyle)
+            val tagLeft = plotRight + 2.dp.toPx()
+            val tagW = axisWidthPx - 4.dp.toPx()
+            val tagH = priceLayout.size.height + 4.dp.toPx()
+            val tagTop = (y - tagH / 2f).coerceIn(plotTop, plotBottom - tagH)
+            drawRoundRect(
+                color = level.color,
+                topLeft = Offset(tagLeft, tagTop),
+                size = Size(tagW, tagH),
+                cornerRadius = CornerRadius(3.dp.toPx()),
+            )
+            drawText(
+                priceLayout,
+                topLeft = Offset(tagLeft + (tagW - priceLayout.size.width) / 2f, tagTop + 2.dp.toPx()),
+            )
+        }
+
         // Live price line + tag.
         if (lastPrice > 0.0 && lastPrice in bottom..top) {
             val y = yOf(lastPrice)
@@ -208,7 +376,7 @@ fun CandleChart(
                 strokeWidth = 1f,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f),
             )
-            val layout = textMeasurer.measure(price(lastPrice), tagStyle)
+            val layout = textMeasurer.measure(formatPrice(latestSymbol, lastPrice), tagStyle)
             val tagLeft = plotRight + 2.dp.toPx()
             val tagW = axisWidthPx - 4.dp.toPx()
             val tagH = layout.size.height + 4.dp.toPx()

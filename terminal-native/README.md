@@ -4,8 +4,11 @@ The native replacement for the Capacitor WebView app in `../terminal-app/`.
 Architecture and milestones: `../docs/native-app-plan.md`.
 
 Status: **M1 + M3** — sign-in, live quotes, account header, offline cache,
-native candlestick chart (symbol search, favourites, timeframes, pan/zoom).
-Order ticket, history and settings are not here yet.
+native candlestick chart (symbol search, favourites, timeframes, pan/zoom) and
+trading from the chart: BUY/SELL bar, market and pending ticket (LIMIT / STOP /
+STOP_LIMIT), SL/TP preview lines draggable on the chart, position actions
+(close, partial close, modify SL/TP), pending order price edit/cancel, and bulk
+close/cancel. History and settings are not here yet.
 
 ## Build
 
@@ -85,6 +88,36 @@ Quotes and the account snapshot are cached in DataStore. When a poll fails the
 last snapshot stays on screen and the header shows `STALE HH:mm`. Orders are not
 queued offline — a queued order would fill at a price the trader never saw.
 
+## Trading from the chart
+
+The phone stays a thin client: every order, close and protection change goes to
+the same `/api/trading/*` endpoints the web terminal uses, with the bid/ask the
+ticket displayed attached as `quote` so the server can reject a stale fill.
+There is no offline queue.
+
+- **Trade bar** under the chart: SELL at bid, spread in points, BUY at ask,
+  plus equity/free-margin strip. Disabled when the account status is not
+  tradable or the server flags a valuation hold.
+- **Ticket** (`ui/chart/TicketPanel.kt`): side switch, Market / Limit / Stop /
+  Stop Limit, lots stepper + 0.01/0.10/0.50/1.00 presets, a linked USD margin
+  field, SL/TP cards with projected `$` result, risk % of equity, R:R, and the
+  "Preview SL/TP on chart" switch. The confirm button is pinned; the fields
+  scroll. Retries of the same ticket reuse one `Idempotency-Key`.
+- **Chart levels** (`ui/chart/CandleChart.kt`, `ChartTrading.kt`): SL orange,
+  TP green, pending entry blue (buy limit) / rose (sell limit) / amber (stop).
+  Dragging a level on the chart updates its field live; pinch zoom and pan
+  still work everywhere else. Passive SL/TP lines of open positions on the
+  symbol are drawn dimmed when no preview is active.
+- **Open book strip**: chips for positions and pending orders on the current
+  symbol; tap one for its panel. The overflow menu has close-all and
+  cancel-all.
+- **Position panel**: floating P&L, close (confirm), partial close by 25/50/75%
+  or lots, and SL/TP editing where the lines are draggable on the chart.
+- **Pending panel**: edit the entry price (draggable on the chart) or cancel.
+- Client-side previews (margin, pip value, SL/TP P&L, validation messages)
+  mirror `lib/constants/symbols.ts` and `lib/trading/validation.ts`; the server
+  remains the source of truth for every fill and rejection.
+
 ## Known gaps in M1
 
 - `quotes: []` is a valid server answer (market closed, e.g. weekends). The list
@@ -92,7 +125,7 @@ queued offline — a queued order would fill at a price the trader never saw.
 - The APK is ~20 MB because `material-icons-extended` is compiled in without R8
   shrinking. Enabling minification for release and dropping to the core icon set
   is part of M5.
-- No push, no in-app update, no order ticket yet.
+- No push, no in-app update; the History and More tabs are still placeholders.
 - A fresh local database has no tick history, so the chart shows "Building
   history" until the tick store fills — candles are aggregated server-side from
   live ticks, never synthesised on the client. Candle `time` is Unix **seconds**.

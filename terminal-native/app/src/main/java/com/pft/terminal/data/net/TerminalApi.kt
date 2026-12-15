@@ -1,13 +1,21 @@
 package com.pft.terminal.data.net
 
+import com.pft.terminal.data.dto.AccountActionRequest
 import com.pft.terminal.data.dto.AckResponse
 import com.pft.terminal.data.dto.BookEnvelope
+import com.pft.terminal.data.dto.CancelPendingRequest
 import com.pft.terminal.data.dto.CandlesResponse
+import com.pft.terminal.data.dto.CloseRequest
 import com.pft.terminal.data.dto.LoginRequest
 import com.pft.terminal.data.dto.LoginResponse
+import com.pft.terminal.data.dto.OrderRequest
+import com.pft.terminal.data.dto.PendingOrderModifyRequest
+import com.pft.terminal.data.dto.PendingOrderRequest
+import com.pft.terminal.data.dto.ProtectionRequest
 import com.pft.terminal.data.dto.QuotesResponse
 import com.pft.terminal.data.dto.ServersResponse
 import com.pft.terminal.data.dto.StepUpRequest
+import com.pft.terminal.data.dto.TradingEnvelope
 import kotlinx.serialization.json.Json
 
 /**
@@ -48,4 +56,66 @@ class TerminalApi(
 
     suspend fun candles(symbol: String, timeframe: String): CandlesResponse =
         client.get("/api/trading/candles?symbol=$symbol&timeframe=$timeframe", CandlesResponse.serializer())
+
+    // ------------------------------------------------------------------ trading
+
+    suspend fun placeOrder(request: OrderRequest, idempotencyKey: String): TradingEnvelope =
+        client.post(
+            "/api/trading/order",
+            json.encodeToString(OrderRequest.serializer(), request),
+            TradingEnvelope.serializer(),
+            mapOf("Idempotency-Key" to idempotencyKey),
+        )
+
+    suspend fun placePendingOrder(request: PendingOrderRequest, idempotencyKey: String): TradingEnvelope =
+        client.post(
+            "/api/trading/pending",
+            json.encodeToString(PendingOrderRequest.serializer(), request),
+            TradingEnvelope.serializer(),
+            mapOf("Idempotency-Key" to idempotencyKey),
+        )
+
+    suspend fun modifyPendingOrder(request: PendingOrderModifyRequest): TradingEnvelope =
+        client.patch(
+            "/api/trading/pending",
+            json.encodeToString(PendingOrderModifyRequest.serializer(), request),
+            TradingEnvelope.serializer(),
+        )
+
+    suspend fun cancelPendingOrder(request: CancelPendingRequest): TradingEnvelope =
+        client.delete(
+            "/api/trading/pending",
+            json.encodeToString(CancelPendingRequest.serializer(), request),
+            TradingEnvelope.serializer(),
+        )
+
+    suspend fun updateProtection(request: ProtectionRequest): TradingEnvelope =
+        client.patch(
+            "/api/trading/protection",
+            json.encodeToString(ProtectionRequest.serializer(), request),
+            TradingEnvelope.serializer(),
+        )
+
+    suspend fun closePosition(request: CloseRequest, idempotencyKey: String): TradingEnvelope =
+        client.post(
+            "/api/trading/close",
+            json.encodeToString(CloseRequest.serializer(), request),
+            TradingEnvelope.serializer(),
+            mapOf("Idempotency-Key" to idempotencyKey),
+        )
+
+    suspend fun closeAll(accountId: String, idempotencyKey: String): TradingEnvelope =
+        client.post(
+            "/api/trading/close-all",
+            json.encodeToString(AccountActionRequest.serializer(), AccountActionRequest(accountId)),
+            TradingEnvelope.serializer(),
+            mapOf("Idempotency-Key" to idempotencyKey),
+        )
+
+    suspend fun cancelAll(accountId: String): TradingEnvelope =
+        client.post(
+            "/api/trading/cancel-all",
+            json.encodeToString(AccountActionRequest.serializer(), AccountActionRequest(accountId)),
+            TradingEnvelope.serializer(),
+        )
 }

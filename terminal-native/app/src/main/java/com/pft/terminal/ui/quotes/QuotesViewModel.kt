@@ -47,12 +47,22 @@ class QuotesViewModel(private val repository: TerminalRepository) : ViewModel() 
 
     private val lastBid = mutableMapOf<String, Double>()
     private var started = false
+    private val jobs = mutableListOf<kotlinx.coroutines.Job>()
 
     fun start() {
         if (started) return
         started = true
-        viewModelScope.launch { pollQuotes() }
-        viewModelScope.launch { pollAccount() }
+        jobs += viewModelScope.launch { pollQuotes() }
+        jobs += viewModelScope.launch { pollAccount() }
+    }
+
+    /** Stops polling and drops the previous session's state (sign-out / expiry). */
+    fun stop() {
+        jobs.forEach { it.cancel() }
+        jobs.clear()
+        lastBid.clear()
+        started = false
+        _state.value = QuotesUiState()
     }
 
     private suspend fun pollQuotes() {

@@ -140,6 +140,11 @@ data class Position(
     val floatingPnl: Double = 0.0,
     val status: String = "",
     val openedAt: String? = null,
+    /** Snapshot of the lot size before partial closes; absent on legacy rows. */
+    val originalLots: Double? = null,
+    /** Lots still open after partial closes; falls back to `sizeLots`. */
+    val remainingLots: Double? = null,
+    val closedLots: Double? = null,
 )
 
 @Serializable
@@ -201,4 +206,108 @@ data class CandlesResponse(
      * live symbol with an empty store, or a custom timeframe). Not an error.
      */
     val collecting: Boolean = false,
+)
+
+// ------------------------------------------------------------------ trading
+
+/** The bid/ask pair the ticket displayed, sent so the server can reject a stale fill. */
+@Serializable
+data class QuotePayload(
+    val bid: Double,
+    val ask: Double,
+)
+
+/** `POST /api/trading/order` — market order. */
+@Serializable
+data class OrderRequest(
+    val accountId: String,
+    val symbol: String,
+    val side: String,
+    val orderType: String = "MARKET",
+    val lots: Double,
+    val stopLoss: Double? = null,
+    val takeProfit: Double? = null,
+    val quote: QuotePayload? = null,
+)
+
+/**
+ * `POST /api/trading/pending` — LIMIT, STOP or STOP_LIMIT. For STOP only
+ * `stopPrice` is needed (the server stores it as the fill price); for
+ * STOP_LIMIT both are required.
+ */
+@Serializable
+data class PendingOrderRequest(
+    val accountId: String,
+    val symbol: String,
+    val side: String,
+    val orderType: String,
+    val lots: Double,
+    val limitPrice: Double? = null,
+    val stopPrice: Double? = null,
+    val stopLoss: Double? = null,
+    val takeProfit: Double? = null,
+    val quote: QuotePayload? = null,
+)
+
+/** `DELETE /api/trading/pending`. */
+@Serializable
+data class CancelPendingRequest(
+    val accountId: String,
+    val pendingOrderId: String,
+)
+
+/** `PATCH /api/trading/pending` — only the entry price of a resting order can change. */
+@Serializable
+data class PendingOrderModifyRequest(
+    val accountId: String,
+    val pendingOrderId: String,
+    val limitPrice: Double? = null,
+    val stopPrice: Double? = null,
+    val quote: QuotePayload? = null,
+)
+
+/** `POST /api/trading/close-all` and `/cancel-all`. */
+@Serializable
+data class AccountActionRequest(
+    val accountId: String,
+)
+
+/**
+ * `PATCH /api/trading/protection`. Null (omitted on the wire, which the server
+ * reads as null) clears that level.
+ */
+@Serializable
+data class ProtectionRequest(
+    val positionId: String,
+    val stopLoss: Double? = null,
+    val takeProfit: Double? = null,
+    val quote: QuotePayload? = null,
+)
+
+/** `POST /api/trading/close`. `lots` omitted closes the whole position. */
+@Serializable
+data class CloseRequest(
+    val accountId: String,
+    val positionId: String,
+    val lots: Double? = null,
+    val quote: QuotePayload? = null,
+)
+
+/**
+ * Envelope shared by every trading mutation. Success bodies carry the fresh
+ * `book` plus the entity that was created/changed (`position`, `pendingOrder`,
+ * `trade`); the server strips its own `ok` flag on success.
+ */
+@Serializable
+data class TradingEnvelope(
+    val book: Book? = null,
+    val position: Position? = null,
+    val pendingOrder: PendingOrder? = null,
+    val trade: TradeHistory? = null,
+    val closed: Int? = null,
+    val cancelled: Int? = null,
+    val status: String? = null,
+    val remainingOpen: Int? = null,
+    val partial: Boolean? = null,
+    val error: String? = null,
 )

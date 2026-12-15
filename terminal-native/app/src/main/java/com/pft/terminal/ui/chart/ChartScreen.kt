@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,15 +22,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,9 +52,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pft.terminal.core.CANDLE_SYMBOLS
 import com.pft.terminal.core.CHART_TIMEFRAMES
-import com.pft.terminal.core.price
+import com.pft.terminal.core.Side
+import com.pft.terminal.core.canOpenExposure
+import com.pft.terminal.core.formatLots
+import com.pft.terminal.core.formatPrice
+import com.pft.terminal.core.instrument
+import com.pft.terminal.core.openLots
+import com.pft.terminal.core.pointSize
+import com.pft.terminal.core.signedMoney
 import com.pft.terminal.core.symbolCategory
 import com.pft.terminal.core.timeframeSeconds
+import com.pft.terminal.data.dto.PendingOrder
+import com.pft.terminal.data.dto.Position
 import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
@@ -58,28 +72,42 @@ import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftGradients
 import com.pft.terminal.ui.theme.PftShapes
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun ChartScreen(
     state: ChartUiState,
-    onSelectSymbol: (String) -> Unit,
-    onSelectTimeframe: (String) -> Unit,
-    onToggleFavourite: () -> Unit,
-    onRetry: () -> Unit,
+    viewModel: ChartViewModel,
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var closeIntent by remember { mutableStateOf<CloseIntent?>(null) }
+    var cancelOrder by remember { mutableStateOf<PendingOrder?>(null) }
+    var bulkAction by remember { mutableStateOf<BulkAction?>(null) }
+
+    val levels = remember(
+        state.symbol,
+        state.ticket,
+        state.protection,
+        state.pendingEdit,
+        state.positions,
+        state.pendingOrders,
+    ) {
+        allChartLevels(state)
+    }
 
     Box(
         Modifier
             .fillMaxSize()
             .background(PftGradients.Backdrop),
     ) {
-        // Bottom inset keeps the time axis clear of the floating glass tab bar.
+        // Bottom inset keeps the time axis and the trading dock clear of the
+        // floating glass tab bar.
         Column(Modifier.fillMaxSize().padding(bottom = 96.dp)) {
             ChartHeader(
                 state = state,
                 onOpenPicker = { pickerOpen = true },
-                onToggleFavourite = onToggleFavourite,
+                onToggleFavourite = viewModel::toggleFavourite,
             )
 
             LazyRow(
@@ -91,22 +119,19 @@ fun ChartScreen(
                         text = option.id,
                         color = PftColors.Primary,
                         selected = state.timeframe == option.id,
-                        modifier = Modifier.clickableNoRipple { onSelectTimeframe(option.id) },
+                        modifier = Modifier.clickableNoRipple { viewModel.selectTimeframe(option.id) },
                     )
                 }
             }
 
-            Box(Modifier.fillMaxSize().padding(top = 8.dp)) {
-                // One bar is not a chart: a fresh tick store returns a single
-                // candle for a wide timeframe, and a lone rectangle reads as a
-                // rendering bug. Show the explanation instead.
+            Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
                 val enough = state.candles.size >= 2
                 when {
                     !enough && state.error != null -> ChartMessage(
                         title = "Chart unavailable",
                         detail = state.error,
                         action = "Retry",
-                        onAction = onRetry,
+                        onAction = viewModel::retry,
                     )
                     !enough && state.loading -> ChartMessage(
                         title = "Loading candles",
@@ -122,13 +147,139 @@ fun ChartScreen(
                             candles = state.candles,
                             timeframeSeconds = timeframeSeconds(state.timeframe),
                             lastPrice = state.lastPrice,
+                            symbol = state.symbol,
+                            levels = levels,
+                            onLevelDrag = viewModel::dragLevel,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(start = 10.dp),
                         )
                     }
                 }
+
+                NoticeBanner(
+                    notice = state.notice,
+                    onDismiss = viewModel::clearNotice,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
             }
+
+            val activePosition = state.activePositionId?.let { id -> state.positions.firstOrNull { it.id == id } }
+            val protection = state.protection
+            val pendingEdit = state.pendingEdit
+            when {
+                state.ticket.open -> TicketPanel(
+                    state = state,
+                    viewModel = viewModel,
+                    modifier = Modifier.heightIn(max = 372.dp),
+                )
+                protection != null && activePosition != null -> ProtectionPanel(
+                    state = state,
+                    draft = protection,
+                    viewModel = viewModel,
+                    modifier = Modifier.heightIn(max = 360.dp),
+                )
+                pendingEdit != null -> PendingPanel(
+                    state = state,
+                    edit = pendingEdit,
+                    viewModel = viewModel,
+                    onRequestCancel = { cancelOrder = it },
+                    modifier = Modifier.heightIn(max = 320.dp),
+                )
+                activePosition != null -> PositionPanel(
+                    state = state,
+                    position = activePosition,
+                    viewModel = viewModel,
+                    onRequestClose = { position, lots -> closeIntent = CloseIntent(position, lots) },
+                    modifier = Modifier.heightIn(max = 380.dp),
+                )
+                else -> TradeDock(
+                    state = state,
+                    onOpenTicket = viewModel::openTicket,
+                    onOpenPosition = viewModel::openPosition,
+                    onOpenPending = viewModel::openPending,
+                    onBulk = { bulkAction = it },
+                )
+            }
+        }
+    }
+
+    closeIntent?.let { intent ->
+        val position = intent.position
+        val open = position.openLots()
+        val full = intent.lots == null
+        val closingLots = if (full) open else intent.lots ?: 0.0
+        ConfirmDialog(
+            title = if (full) "Close position?" else "Close ${formatLots(closingLots)} lots?",
+            body = buildString {
+                append("${position.side} ${formatLots(closingLots)} ${position.symbol}\n")
+                append("Floating P&L ${signedMoney(position.floatingPnl)}")
+                if (full) {
+                    append("\nCloses at the current market price.")
+                } else {
+                    append("\nCloses part of ${formatLots(open)} lots at the current market price.")
+                }
+            },
+            confirmLabel = if (full) "Close position" else "Close ${formatLots(closingLots)}",
+            confirmColor = PftColors.Down,
+            busy = state.busyPositionId == position.id,
+            onConfirm = {
+                viewModel.closePosition(position.id, intent.lots)
+                closeIntent = null
+            },
+            onDismiss = { closeIntent = null },
+        )
+    }
+
+    cancelOrder?.let { order ->
+        ConfirmDialog(
+            title = "Cancel pending order?",
+            body = "${order.side} ${formatLots(order.sizeLots)} ${order.symbol} · ${pendingKind(order.type).label} @ " +
+                formatPrice(
+                    order.symbol,
+                    if (pendingKind(order.type) == com.pft.terminal.core.OrderKind.STOP) {
+                        order.stopPrice ?: order.limitPrice
+                    } else {
+                        order.limitPrice
+                    },
+                ),
+            confirmLabel = "Cancel order",
+            confirmColor = PftColors.Down,
+            busy = state.busyPendingId == order.id,
+            onConfirm = {
+                viewModel.cancelPending(order.id)
+                cancelOrder = null
+            },
+            onDismiss = { cancelOrder = null },
+        )
+    }
+
+    bulkAction?.let { action ->
+        when (action) {
+            BulkAction.CloseAll -> ConfirmDialog(
+                title = "Close all positions?",
+                body = "Closes ${state.positions.size} open ${if (state.positions.size == 1) "position" else "positions"} at the current market price.",
+                confirmLabel = "Close all",
+                confirmColor = PftColors.Down,
+                busy = state.bulkBusy,
+                onConfirm = {
+                    viewModel.closeAllPositions()
+                    bulkAction = null
+                },
+                onDismiss = { bulkAction = null },
+            )
+            BulkAction.CancelAll -> ConfirmDialog(
+                title = "Cancel all pending orders?",
+                body = "Cancels ${state.pendingOrders.size} pending ${if (state.pendingOrders.size == 1) "order" else "orders"}.",
+                confirmLabel = "Cancel all",
+                confirmColor = PftColors.Down,
+                busy = state.bulkBusy,
+                onConfirm = {
+                    viewModel.cancelAllPending()
+                    bulkAction = null
+                },
+                onDismiss = { bulkAction = null },
+            )
         }
     }
 
@@ -137,7 +288,7 @@ fun ChartScreen(
             current = state.symbol,
             favourites = state.favourites,
             onPick = {
-                onSelectSymbol(it)
+                viewModel.selectSymbol(it)
                 pickerOpen = false
             },
             onDismiss = { pickerOpen = false },
@@ -204,11 +355,229 @@ private fun ChartHeader(
 
         if (state.lastPrice > 0.0) {
             Text(
-                price(state.lastPrice),
+                formatPrice(state.symbol, state.lastPrice),
                 style = NumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                 color = PftColors.Foreground,
             )
         }
+    }
+}
+
+/** Bottom trading area when no panel is open: account strip, book strip and BUY/SELL bar. */
+@Composable
+private fun TradeDock(
+    state: ChartUiState,
+    onOpenTicket: (Side) -> Unit,
+    onOpenPosition: (String) -> Unit,
+    onOpenPending: (String) -> Unit,
+    onBulk: (BulkAction) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        AccountStrip(state)
+        val positions = state.positions.filter { it.symbol == state.symbol }
+        val pendings = state.pendingOrders.filter { it.symbol == state.symbol }
+        if (positions.isNotEmpty() || pendings.isNotEmpty()) {
+            BookStrip(
+                state = state,
+                positions = positions,
+                pendings = pendings,
+                onOpenPosition = onOpenPosition,
+                onOpenPending = onOpenPending,
+                onBulk = onBulk,
+            )
+        }
+        TradeBar(state = state, onOpenTicket = onOpenTicket)
+    }
+}
+
+@Composable
+private fun BookStrip(
+    state: ChartUiState,
+    positions: List<Position>,
+    pendings: List<PendingOrder>,
+    onOpenPosition: (String) -> Unit,
+    onOpenPending: (String) -> Unit,
+    onBulk: (BulkAction) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Eyebrow("OPEN BOOK · ${state.symbol}", PftColors.Dim)
+            Spacer(Modifier.weight(1f))
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PftColors.SurfaceHigh)
+                        .clickableNoRipple { menuOpen = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.MoreHoriz,
+                        contentDescription = "Book actions",
+                        tint = PftColors.Muted,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "Close all positions (${state.positions.size})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (state.positions.isNotEmpty()) PftColors.Down else PftColors.Dim,
+                            )
+                        },
+                        enabled = state.positions.isNotEmpty() && !state.bulkBusy,
+                        onClick = {
+                            menuOpen = false
+                            onBulk(BulkAction.CloseAll)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "Cancel all pending (${state.pendingOrders.size})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (state.pendingOrders.isNotEmpty()) PftColors.Foreground else PftColors.Dim,
+                            )
+                        },
+                        enabled = state.pendingOrders.isNotEmpty() && !state.bulkBusy,
+                        onClick = {
+                            menuOpen = false
+                            onBulk(BulkAction.CancelAll)
+                        },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+        ) {
+            items(positions, key = { "pos-${it.id}" }) { position ->
+                PositionChip(position) { onOpenPosition(position.id) }
+            }
+            items(pendings, key = { "pend-${it.id}" }) { order ->
+                PendingChip(order) { onOpenPending(order.id) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TradeBar(
+    state: ChartUiState,
+    onOpenTicket: (Side) -> Unit,
+) {
+    val symbol = state.symbol
+    val ready = state.quoteReady()
+    val enabled = ready && canOpenExposure(state.account)
+    val spreadPoints = if (ready) (state.ask - state.bid).coerceAtLeast(0.0) / pointSize(symbol) else 0.0
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TradeSideButton(
+            label = "SELL",
+            price = if (state.bid > 0.0) formatPrice(symbol, state.bid) else "—",
+            color = PftColors.Sell,
+            enabled = enabled,
+            onClick = { onOpenTicket(Side.SELL) },
+            modifier = Modifier.weight(1f),
+        )
+        Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Eyebrow("SPREAD", PftColors.Dim)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                if (ready) String.format(Locale.US, if (spreadPoints >= 10.0) "%.0f" else "%.1f", spreadPoints) else "—",
+                style = NumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                color = PftColors.Muted,
+            )
+        }
+        TradeSideButton(
+            label = "BUY",
+            price = if (state.ask > 0.0) formatPrice(symbol, state.ask) else "—",
+            color = PftColors.Buy,
+            enabled = enabled,
+            onClick = { onOpenTicket(Side.BUY) },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun TradeSideButton(
+    label: String,
+    price: String,
+    color: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .height(54.dp)
+            .clip(PftShapes.Field)
+            .background(if (enabled) color else PftColors.SurfaceHigh)
+            .border(1.dp, if (enabled) Color.Transparent else PftColors.Border, PftShapes.Field)
+            .clickableNoRipple(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            label,
+            style = NumericStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp),
+            color = if (enabled) PftColors.OnPrimary.copy(alpha = 0.75f) else PftColors.Dim,
+        )
+        Spacer(Modifier.height(1.dp))
+        Text(
+            price,
+            style = NumericStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            color = if (enabled) PftColors.OnPrimary else PftColors.Dim,
+        )
+    }
+}
+
+/** Short-lived pill at the top of the chart for trade results and errors. */
+@Composable
+private fun NoticeBanner(
+    notice: TradeNotice?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (notice == null) return
+    LaunchedEffect(notice.id) {
+        delay(3200)
+        onDismiss()
+    }
+    Box(
+        modifier = modifier
+            .padding(top = 6.dp, start = 16.dp, end = 16.dp)
+            .clip(PftShapes.Pill)
+            .background(if (notice.error) PftColors.Down.copy(alpha = 0.94f) else PftColors.SurfaceHigh)
+            .border(
+                1.dp,
+                if (notice.error) Color.Transparent else PftColors.BorderStrong,
+                PftShapes.Pill,
+            )
+            .clickableNoRipple(onClick = onDismiss)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    ) {
+        Text(
+            notice.message,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = if (notice.error) Color.White else PftColors.Foreground,
+        )
     }
 }
 

@@ -40,10 +40,36 @@ class ApiClient(
         path: String,
         body: String,
         deserializer: DeserializationStrategy<T>,
+        headers: Map<String, String> = emptyMap(),
     ): T = execute(
         Request.Builder()
             .url(baseUrl + path)
             .post(body.toRequestBody(JSON_MEDIA))
+            .header("Origin", baseUrl)
+            .apply { headers.forEach { (name, value) -> header(name, value) } },
+        deserializer,
+    )
+
+    suspend fun <T> patch(
+        path: String,
+        body: String,
+        deserializer: DeserializationStrategy<T>,
+    ): T = execute(
+        Request.Builder()
+            .url(baseUrl + path)
+            .patch(body.toRequestBody(JSON_MEDIA))
+            .header("Origin", baseUrl),
+        deserializer,
+    )
+
+    suspend fun <T> delete(
+        path: String,
+        body: String,
+        deserializer: DeserializationStrategy<T>,
+    ): T = execute(
+        Request.Builder()
+            .url(baseUrl + path)
+            .delete(body.toRequestBody(JSON_MEDIA))
             .header("Origin", baseUrl),
         deserializer,
     )

@@ -6,14 +6,23 @@ import com.pft.terminal.data.cache.SnapshotCache
 import com.pft.terminal.data.dto.Book
 import com.pft.terminal.data.dto.BookEnvelope
 import com.pft.terminal.data.dto.CandlesResponse
+import com.pft.terminal.data.dto.CancelPendingRequest
+import com.pft.terminal.data.dto.CloseRequest
+import com.pft.terminal.data.dto.OrderRequest
+import com.pft.terminal.data.dto.PendingOrderModifyRequest
+import com.pft.terminal.data.dto.PendingOrderRequest
+import com.pft.terminal.data.dto.ProtectionRequest
 import com.pft.terminal.data.dto.Quote
+import com.pft.terminal.data.dto.QuotePayload
 import com.pft.terminal.data.dto.QuotesResponse
+import com.pft.terminal.data.dto.TradingEnvelope
 import com.pft.terminal.data.net.ApiException
 import com.pft.terminal.data.net.TerminalApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
+import java.util.UUID
 
 /** Result of a sign-in attempt: a session, a step-up challenge, or a failure. */
 sealed interface SignInOutcome {
@@ -150,6 +159,150 @@ class TerminalRepository(
     suspend fun loadCandles(symbol: String, timeframe: String): CandlesResponse =
         api.candles(symbol, timeframe)
 
+    // ------------------------------------------------------------------ trading
+    //
+    // Every mutation goes straight to the network. There is no offline queue on
+    // purpose: a queued order would fill at a price the trader never saw. The
+    // fresh book that the server returns with each mutation is written to the
+    // cache so the next cold start opens on the post-trade state, not the old one.
+
+    suspend fun cachedBook(): Book? {
+        val (text, _) = cache.readBook() ?: return null
+        return runCatching { json.decodeFromString(BookEnvelope.serializer(), text).book }.getOrNull()
+    }
+
+    suspend fun placeOrder(
+        symbol: String,
+        side: String,
+        lots: Double,
+        stopLoss: Double?,
+        takeProfit: Double?,
+        quote: QuotePayload?,
+        idempotencyKey: String = newIdempotencyKey(),
+    ): TradingEnvelope = rememberBook(
+        api.placeOrder(
+            OrderRequest(
+                accountId = requireAccountId(),
+                symbol = symbol,
+                side = side,
+                lots = lots,
+                stopLoss = stopLoss,
+                takeProfit = takeProfit,
+                quote = quote,
+            ),
+            idempotencyKey,
+        ),
+    )
+
+    suspend fun placePendingOrder(
+        symbol: String,
+        side: String,
+        orderType: String,
+        lots: Double,
+        limitPrice: Double?,
+        stopPrice: Double?,
+        stopLoss: Double?,
+        takeProfit: Double?,
+        quote: QuotePayload?,
+        idempotencyKey: String = newIdempotencyKey(),
+    ): TradingEnvelope = rememberBook(
+        api.placePendingOrder(
+            PendingOrderRequest(
+                accountId = requireAccountId(),
+                symbol = symbol,
+                side = side,
+                orderType = orderType,
+                lots = lots,
+                limitPrice = limitPrice,
+                stopPrice = stopPrice,
+                stopLoss = stopLoss,
+                takeProfit = takeProfit,
+                quote = quote,
+            ),
+            idempotencyKey,
+        ),
+    )
+
+    suspend fun modifyPendingOrder(
+        pendingOrderId: String,
+        limitPrice: Double?,
+        stopPrice: Double?,
+        quote: QuotePayload?,
+    ): TradingEnvelope = rememberBook(
+        api.modifyPendingOrder(
+            PendingOrderModifyRequest(
+                accountId = requireAccountId(),
+                pendingOrderId = pendingOrderId,
+                limitPrice = limitPrice,
+                stopPrice = stopPrice,
+                quote = quote,
+            ),
+        ),
+    )
+
+    suspend fun cancelPendingOrder(pendingOrderId: String): TradingEnvelope = rememberBook(
+        api.cancelPendingOrder(
+            CancelPendingRequest(accountId = requireAccountId(), pendingOrderId = pendingOrderId),
+        ),
+    )
+
+    /**
+     * Sends both levels every time: the server treats an absent field as "clear".
+     * Callers pass the untouched side's current value so only the edited level moves.
+     */
+    suspend fun updateProtection(
+        positionId: String,
+        stopLoss: Double?,
+        takeProfit: Double?,
+        quote: QuotePayload?,
+    ): TradingEnvelope = rememberBook(
+        api.updateProtection(
+            ProtectionRequest(
+                positionId = positionId,
+                stopLoss = stopLoss,
+                takeProfit = takeProfit,
+                quote = quote,
+            ),
+        ),
+    )
+
+    /** `lots = null` closes the whole position; a value closes that slice only. */
+    suspend fun closePosition(
+        positionId: String,
+        lots: Double?,
+        quote: QuotePayload?,
+    ): TradingEnvelope = rememberBook(
+        api.closePosition(
+            CloseRequest(
+                accountId = requireAccountId(),
+                positionId = positionId,
+                lots = lots,
+                quote = quote,
+            ),
+            newIdempotencyKey(),
+        ),
+    )
+
+    suspend fun closeAll(): TradingEnvelope =
+        rememberBook(api.closeAll(requireAccountId(), newIdempotencyKey()))
+
+    suspend fun cancelAll(): TradingEnvelope =
+        rememberBook(api.cancelAll(requireAccountId()))
+
+    private fun requireAccountId(): String =
+        _session.value?.accountId ?: throw ApiException(401, "Not signed in.")
+
+    private suspend fun rememberBook(envelope: TradingEnvelope): TradingEnvelope {
+        envelope.book?.let { book ->
+            val stored = BookEnvelope(ok = true, book = book)
+            cache.writeBook(
+                json.encodeToString(BookEnvelope.serializer(), stored),
+                System.currentTimeMillis(),
+            )
+        }
+        return envelope
+    }
+
     suspend fun readFavourites(): Set<String> = cache.readFavourites()
 
     suspend fun toggleFavourite(symbol: String): Set<String> {
@@ -163,3 +316,5 @@ class TerminalRepository(
     fun isStale(at: Long, now: Long = System.currentTimeMillis()): Boolean =
         now - at > Config.STALE_AFTER_MS
 }
+
+private fun newIdempotencyKey(): String = UUID.randomUUID().toString()
