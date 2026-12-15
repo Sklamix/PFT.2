@@ -62,3 +62,20 @@ test('product hero is a preloaded responsive image', () => {
     }
   }
 })
+
+test('product pages emit complete social metadata and structured data', () => {
+  for (const slug of ['one-step', 'two-step', 'frozen-backup']) {
+    const page = read(`app/challenges/${slug}/page.tsx`)
+    assert.ok(page.includes(`url: '/challenges/${slug}'`), `${slug} needs og:url`)
+    assert.match(page, /images: \[\{ url: '\/art\//, `${slug} needs og:image`)
+    assert.match(page, /twitter: \{ card: 'summary_large_image'/)
+    assert.ok(page.includes('<ProductSeoJsonLd'), `${slug} needs JSON-LD`)
+    assert.ok(page.includes('items={FAQ_ITEMS}'), `${slug} must share FAQ copy with the schema`)
+  }
+  const seo = read('components/product-pages/seo.tsx')
+  assert.match(seo, /'@type': 'Product'/)
+  assert.match(seo, /'@type': 'FAQPage'/)
+  assert.match(seo, /appUrl\(\)/)
+  assert.match(seo, /\\u003c/, 'script payload must be escaped')
+  assert.ok(!read('app/challenges/one-step/page.tsx').includes('3 minimum trading days'), 'description must fit 160 chars')
+})

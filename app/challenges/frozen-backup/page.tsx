@@ -19,6 +19,7 @@ import {
   Steps,
 } from '@/components/product-pages/ui'
 import { BackupStateMachine } from '@/components/product-pages/diagrams'
+import { ProductSeoJsonLd } from '@/components/product-pages/seo'
 
 export const metadata: Metadata = {
   title: 'Frozen Backup — a new category in prop trading | PFT',
@@ -28,11 +29,49 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Frozen Backup — a new category',
     description: 'You buy one challenge. A second account waits in reserve and activates automatically when you need it.',
+    url: '/challenges/frozen-backup',
     type: 'website',
+    images: [{ url: '/art/frozen-backup-hero.webp', width: 1536, height: 1024, alt: 'Ice-blue shield guarding a trading account' }],
   },
+  twitter: { card: 'summary_large_image', images: ['/art/frozen-backup-hero.webp'] },
 }
 
 const backupPct = Math.round(FROZEN_BACKUP_RATE * 100)
+
+const FAQ_ITEMS = [
+              {
+                q: 'When can I trade the backup?',
+                a: 'As soon as the primary stops early. Until then it stays frozen, which is exactly what keeps it outside the active allocation.'
+              },
+              {
+                q: 'What happens if I pass the primary?',
+                a: 'The primary continues to funded review and KYC, and the backup retires. Fee terms are published in rule 18.'
+              },
+              {
+                q: 'What phase does the activated backup start in?',
+                a: 'It is a fresh account on the same product, so a 1-Step backup starts its single phase and a 2-Step backup starts at Phase 1. The same published product rules apply.',
+              },
+              {
+                q: 'Does the backup pick up where I left off?',
+                a: 'It is a separate account on the same product — a clean balance and a clean start. Your original account stays as it is.'
+              },
+              {
+                q: 'Can I buy a reset on the backup after it activates?',
+                a: 'Yes. Once activated it is an ordinary account. A reset starts it at Phase 1, is limited to one per product in 30 days and is not offered for abuse-related closures.',
+              },
+              {
+                q: 'Can I add Frozen Backup later?',
+                a: 'It is chosen at checkout. If you want a second try after an early stop, a discounted reset may be available within two days — see rule 18.'
+              },
+              {
+                q: 'Does Frozen Backup work with static drawdown?',
+                a: 'It is independent of the drawdown mode. Both are add-ons on the same purchase; the backup follows the product rules of the primary.',
+              },
+              {
+                q: 'How are add-on fees handled?',
+                a: 'One-time and fixed at purchase, like the evaluation fee. The complete terms for optional add-ons are published in rule 18.'
+              },
+            ]
 
 export default function FrozenBackupPage() {
   return (
@@ -46,6 +85,13 @@ export default function FrozenBackupPage() {
       />
 
       <main>
+      <ProductSeoJsonLd
+        slug="frozen-backup"
+        name="Frozen Backup"
+        description="A frozen reserve account that activates when the primary evaluation stops early."
+        image="/art/frozen-backup-hero.webp"
+        faqs={FAQ_ITEMS}
+      />
         <ProductHero
           eyebrow="New category / Reserve account"
           badge="New in prop trading"
@@ -209,40 +255,7 @@ export default function FrozenBackupPage() {
 
         <Section id="faq" eyebrow="07 / Questions" title="Before you add it at checkout">
           <FaqList
-            items={[
-              {
-                q: 'When can I trade the backup?',
-                a: 'As soon as the primary stops early. Until then it stays frozen, which is exactly what keeps it outside the active allocation.'
-              },
-              {
-                q: 'What happens if I pass the primary?',
-                a: 'The primary continues to funded review and KYC, and the backup retires. Fee terms are published in rule 18.'
-              },
-              {
-                q: 'What phase does the activated backup start in?',
-                a: 'It is a fresh account on the same product, so a 1-Step backup starts its single phase and a 2-Step backup starts at Phase 1. The same published product rules apply.',
-              },
-              {
-                q: 'Does the backup pick up where I left off?',
-                a: 'It is a separate account on the same product — a clean balance and a clean start. Your original account stays as it is.'
-              },
-              {
-                q: 'Can I buy a reset on the backup after it activates?',
-                a: 'Yes. Once activated it is an ordinary account. A reset starts it at Phase 1, is limited to one per product in 30 days and is not offered for abuse-related closures.',
-              },
-              {
-                q: 'Can I add Frozen Backup later?',
-                a: 'It is chosen at checkout. If you want a second try after an early stop, a discounted reset may be available within two days — see rule 18.'
-              },
-              {
-                q: 'Does Frozen Backup work with static drawdown?',
-                a: 'It is independent of the drawdown mode. Both are add-ons on the same purchase; the backup follows the product rules of the primary.',
-              },
-              {
-                q: 'How are add-on fees handled?',
-                a: 'One-time and fixed at purchase, like the evaluation fee. The complete terms for optional add-ons are published in rule 18.'
-              },
-            ]}
+            items={FAQ_ITEMS}
           />
         </Section>
 

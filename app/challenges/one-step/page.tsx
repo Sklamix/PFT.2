@@ -20,20 +20,59 @@ import {
   Steps,
 } from '@/components/product-pages/ui'
 import { TrailingFloorChart } from '@/components/product-pages/diagrams'
+import { ProductSeoJsonLd } from '@/components/product-pages/seo'
 
 export const metadata: Metadata = {
   title: '1-Step Challenge — Professional Funded Trader',
   description:
-    'One phase, 10% target, 4% daily loss, 6% trailing drawdown, 3 minimum trading days and no time limit. Every rule, a worked drawdown example and the full pass sequence.',
+    'One phase, 10% target, 4% daily loss, 6% trailing drawdown, 3 trading days and no time limit. Every rule, a worked example and the full pass sequence.',
   alternates: { canonical: '/challenges/one-step' },
   openGraph: {
     title: 'PFT 1-Step Challenge',
     description: 'One phase to funded. The shortest route we sell, with the tightest drawdown.',
+    url: '/challenges/one-step',
     type: 'website',
+    images: [{ url: '/art/one-step-hero.webp', width: 1536, height: 1024, alt: 'Blue rising chart and a single platform' }],
   },
+  twitter: { card: 'summary_large_image', images: ['/art/one-step-hero.webp'] },
 }
 
 const rules = CHALLENGES['one-step']
+
+const FAQ_ITEMS = [
+              {
+                q: 'Can I hold a position overnight on a 1-Step evaluation?',
+                a: 'Yes. Weekday overnight holding is fully allowed — there is no daily cutoff. At the Friday 22:00 Europe/London close, positions settle operationally and your profit stays intact.',
+              },
+              {
+                q: 'Can I trade the news during the evaluation?',
+                a: 'Yes. News-window restrictions apply to funded accounts, not evaluations. A funded account may not open or increase a position five minutes before or after a high-impact event; closing and reducing are always allowed.',
+              },
+              {
+                q: 'Does the 10% target include losing days?',
+                a: 'The target is measured from the starting balance on closed profit and loss. Losing days reduce the balance you are measuring from, so they make the remaining climb longer.',
+              },
+              {
+                q: 'What happens if I hit the target with a position still open?',
+                a: 'New orders pause while the account is in close-only mode; you may close at any time. Risk limits stay active until the position is flat — see rule 6.'
+              },
+              {
+                q: 'Is a pass a guarantee of a payout?',
+                a: 'No. KYC is required before funded credentials, and payouts have their own conditions: three profitable days, consistency at or below 50%, no open positions and no active review.',
+              },
+              {
+                q: 'Can I use a robot, copier or signals?',
+                a: 'Copy trading, signals and third-party copiers are supported. Every copied trade counts toward the published limits; rule 14 explains how.'
+              },
+              {
+                q: 'How many accounts can I hold?',
+                a: 'Up to three active accounts and $200,000 of simulated capital in aggregate under one KYC profile. A frozen backup does not count until it activates.',
+              },
+              {
+                q: 'How is the fee structured?',
+                a: 'It is a one-time payment, fixed at the moment you buy. Optional add-ons are priced separately; the complete fee terms are published in rule 18.'
+              },
+            ]
 
 export default function OneStepPage() {
   return (
@@ -42,6 +81,13 @@ export default function OneStepPage() {
       <ProductSubnav label="1-Step Challenge" meta="10% target · 6% max drawdown · 3 trading days" />
 
       <main>
+      <ProductSeoJsonLd
+        slug="one-step"
+        name="1-Step Challenge"
+        description="One phase, 10% target, 4% daily loss and a 6% trailing drawdown."
+        image="/art/one-step-hero.webp"
+        faqs={FAQ_ITEMS}
+      />
         <ProductHero
           eyebrow="Evaluation 01 / Single phase"
           title="One phase. One rule set. Ten percent to funded."
@@ -237,40 +283,7 @@ export default function OneStepPage() {
 
         <Section id="faq" eyebrow="08 / Questions" title="The questions we get before someone buys">
           <FaqList
-            items={[
-              {
-                q: 'Can I hold a position overnight on a 1-Step evaluation?',
-                a: 'Yes. Weekday overnight holding is fully allowed — there is no daily cutoff. At the Friday 22:00 Europe/London close, positions settle operationally and your profit stays intact.',
-              },
-              {
-                q: 'Can I trade the news during the evaluation?',
-                a: 'Yes. News-window restrictions apply to funded accounts, not evaluations. A funded account may not open or increase a position five minutes before or after a high-impact event; closing and reducing are always allowed.',
-              },
-              {
-                q: 'Does the 10% target include losing days?',
-                a: 'The target is measured from the starting balance on closed profit and loss. Losing days reduce the balance you are measuring from, so they make the remaining climb longer.',
-              },
-              {
-                q: 'What happens if I hit the target with a position still open?',
-                a: 'New orders pause while the account is in close-only mode; you may close at any time. Risk limits stay active until the position is flat — see rule 6.'
-              },
-              {
-                q: 'Is a pass a guarantee of a payout?',
-                a: 'No. KYC is required before funded credentials, and payouts have their own conditions: three profitable days, consistency at or below 50%, no open positions and no active review.',
-              },
-              {
-                q: 'Can I use a robot, copier or signals?',
-                a: 'Copy trading, signals and third-party copiers are supported. Every copied trade counts toward the published limits; rule 14 explains how.'
-              },
-              {
-                q: 'How many accounts can I hold?',
-                a: 'Up to three active accounts and $200,000 of simulated capital in aggregate under one KYC profile. A frozen backup does not count until it activates.',
-              },
-              {
-                q: 'How is the fee structured?',
-                a: 'It is a one-time payment, fixed at the moment you buy. Optional add-ons are priced separately; the complete fee terms are published in rule 18.'
-              },
-            ]}
+            items={FAQ_ITEMS}
           />
         </Section>
 

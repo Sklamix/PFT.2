@@ -19,6 +19,7 @@ import {
   Steps,
 } from '@/components/product-pages/ui'
 import { ConsistencyBars, PhaseTimeline, TrailingFloorChart } from '@/components/product-pages/diagrams'
+import { ProductSeoJsonLd } from '@/components/product-pages/seo'
 
 export const metadata: Metadata = {
   title: '2-Step Evaluation — Professional Funded Trader',
@@ -28,11 +29,49 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'PFT 2-Step Evaluation',
     description: 'The classic two-stage route: more drawdown room, two targets, an 80/20 split on funded profit.',
+    url: '/challenges/two-step',
     type: 'website',
+    images: [{ url: '/art/two-step-hero.webp', width: 1536, height: 1024, alt: 'Two ascending glass platforms' }],
   },
+  twitter: { card: 'summary_large_image', images: ['/art/two-step-hero.webp'] },
 }
 
 const rules = CHALLENGES['two-step']
+
+const FAQ_ITEMS = [
+              {
+                q: 'Can I change the daily loss limit after purchase?',
+                a: 'No. You choose 3% or 5% at checkout and that choice applies to both phases and to the funded account.',
+              },
+              {
+                q: 'Does Phase 2 start from the Phase 1 ending balance?',
+                a: 'The published rule is that the target is measured from the account’s starting balance and must be reached on closed profit and loss. The 8% Phase 1 target and 5% Phase 2 target are the published figures for the two phases.',
+              },
+              {
+                q: 'Is there a time limit to finish the two phases?',
+                a: 'There is no deadline for passing. The activity reminder rhythm is published in rule 8.'
+              },
+              {
+                q: 'What is the profit split?',
+                a: '80% to you and 20% to PFT. A promotion or partner offer can change it, and the split is fixed at the moment you buy.',
+              },
+              {
+                q: 'Can I trade news during the evaluation?',
+                a: 'Yes, without restriction. The ±5 minute high-impact window applies to funded accounts only.',
+              },
+              {
+                q: 'Can I hold over the weekend?',
+                a: 'Weekday overnight holding is allowed. At the Friday 22:00 Europe/London close, positions and pending orders are settled operationally — your profit stays intact.'
+              },
+              {
+                q: 'What happens during the close-only window?',
+                a: 'New orders pause while you bring the final position flat. Risk limits remain active until the position is closed, then the published review begins.'
+              },
+              {
+                q: 'Does a payout reset my drawdown?',
+                a: 'No. A payout does not lower the floor, the high-water mark or the daily starting equity. Drawdown is measured on payout-adjusted equity.',
+              },
+            ]
 
 export default function TwoStepPage() {
   return (
@@ -41,6 +80,13 @@ export default function TwoStepPage() {
       <ProductSubnav label="2-Step Evaluation" meta="8% then 5% · 10% max drawdown · 4 days per phase" />
 
       <main>
+      <ProductSeoJsonLd
+        slug="two-step"
+        name="2-Step Evaluation"
+        description="Two phases, 8% then 5% targets, a 3% or 5% daily limit and a 10% trailing drawdown."
+        image="/art/two-step-hero.webp"
+        faqs={FAQ_ITEMS}
+      />
         <ProductHero
           eyebrow="Evaluation 02 / Two phases"
           title="Two phases. One destination. More room to trade."
@@ -249,40 +295,7 @@ export default function TwoStepPage() {
 
         <Section id="faq" eyebrow="09 / Questions" title="Before you buy a 2-Step">
           <FaqList
-            items={[
-              {
-                q: 'Can I change the daily loss limit after purchase?',
-                a: 'No. You choose 3% or 5% at checkout and that choice applies to both phases and to the funded account.',
-              },
-              {
-                q: 'Does Phase 2 start from the Phase 1 ending balance?',
-                a: 'The published rule is that the target is measured from the account’s starting balance and must be reached on closed profit and loss. The 8% Phase 1 target and 5% Phase 2 target are the published figures for the two phases.',
-              },
-              {
-                q: 'Is there a time limit to finish the two phases?',
-                a: 'There is no deadline for passing. The activity reminder rhythm is published in rule 8.'
-              },
-              {
-                q: 'What is the profit split?',
-                a: '80% to you and 20% to PFT. A promotion or partner offer can change it, and the split is fixed at the moment you buy.',
-              },
-              {
-                q: 'Can I trade news during the evaluation?',
-                a: 'Yes, without restriction. The ±5 minute high-impact window applies to funded accounts only.',
-              },
-              {
-                q: 'Can I hold over the weekend?',
-                a: 'Weekday overnight holding is allowed. At the Friday 22:00 Europe/London close, positions and pending orders are settled operationally — your profit stays intact.'
-              },
-              {
-                q: 'What happens during the close-only window?',
-                a: 'New orders pause while you bring the final position flat. Risk limits remain active until the position is closed, then the published review begins.'
-              },
-              {
-                q: 'Does a payout reset my drawdown?',
-                a: 'No. A payout does not lower the floor, the high-water mark or the daily starting equity. Drawdown is measured on payout-adjusted equity.',
-              },
-            ]}
+            items={FAQ_ITEMS}
           />
         </Section>
 
