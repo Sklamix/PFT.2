@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, MousePointerClick, Sparkles } from 'lucide-react'
+import { ArrowRight, CalendarClock, Clock, KeyRound, MousePointerClick, Sparkles } from 'lucide-react'
 
 import { HeroProofBar } from '@/components/home/hero-proof-bar'
 import { PlanetAdvantageCard } from '@/components/home/planet-advantage-card'
@@ -25,6 +25,12 @@ const HeroSpaceScene = dynamic(
     ),
   },
 )
+
+const HIGHLIGHTS = [
+  { icon: Clock, label: 'Zero time limits' },
+  { icon: KeyRound, label: 'Instant credentials' },
+  { icon: CalendarClock, label: 'Weekly payouts' },
+]
 
 const PLATFORMS = ['PFT Web Terminal']
 
@@ -276,8 +282,31 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] max-w-xl text-pretty text-[clamp(1rem,1.15vw,1.35rem)] leading-[1.6] text-muted-foreground xl:max-w-2xl">
-            Simulated evaluations. No time limits. Weekly payouts. Accounts {entryPriceLabel()}.
+          <p className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] max-w-xl text-pretty text-[clamp(1rem,1.15vw,1.35rem)] leading-[1.7] text-muted-foreground xl:max-w-2xl">
+            Institutional-grade evaluations for disciplined traders. Trade at your own pace, get credentials instantly,
+            and request a reward every 7 days. Accounts {entryPriceLabel()}.
+          </p>
+
+          <ul className="mt-[clamp(0.9rem,min(1.4vw,1.9vh),1.35rem)] hidden flex-wrap gap-2.5 sm:flex [@media(max-height:760px)]:hidden">
+            {HIGHLIGHTS.map(({ icon: Icon, label }) => (
+              <li
+                key={label}
+                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-[clamp(0.65rem,0.9vw,1rem)] py-[clamp(0.35rem,0.5vw,0.55rem)] text-[clamp(0.65rem,0.8vw,0.85rem)] text-foreground/85 backdrop-blur-md"
+              >
+                <Icon className="size-[clamp(0.8rem,1vw,1.05rem)] text-primary" aria-hidden="true" />
+                {label}
+              </li>
+            ))}
+          </ul>
+
+          {/* The three chips above are claims the rulebook qualifies. Saying so here, in one line,
+              is cheaper than answering it in support after a breach. */}
+          <p className="mt-2.5 hidden max-w-xl text-[11px] leading-relaxed text-slate-500 sm:block [@media(max-height:760px)]:hidden">
+            No deadline to pass — inactivity only: a warning at 60 days without a closed trade, closure at 90.
+            Payouts run every 7 days once three profitable days are met.{' '}
+            <a href="/rules" className="text-slate-400 underline-offset-4 transition hover:text-white hover:underline">
+              Rulebook §8, §17
+            </a>
           </p>
 
           <div data-hero-cta className="mt-[clamp(1.25rem,min(1.8vw,2.7vh),1.75rem)] flex flex-col gap-3 sm:flex-row">
@@ -301,9 +330,21 @@ export function Hero() {
             href="#terminal"
             className="home-button mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground transition hover:text-foreground"
           >
-            Explore the terminal
+            Built in-house — your chart, ticket and risk buffer in one window
             <ArrowRight className="size-3" aria-hidden="true" />
           </a>
+
+          <div className="mt-[clamp(1rem,min(1.4vw,1.8vh),1.4rem)] hidden flex-wrap items-center gap-x-5 gap-y-2 text-[clamp(0.65rem,0.75vw,0.82rem)] text-muted-foreground/85 lg:flex">
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="size-[clamp(0.8rem,1vw,1.05rem)] text-primary" />
+              80% profit split · weekly payouts
+            </span>
+            <span className="h-3 w-px bg-white/10" />
+            <span className="inline-flex items-center gap-1.5">
+              <MousePointerClick className="size-[clamp(0.8rem,1vw,1.05rem)] text-primary" />
+              Drag the planet · click a marker
+            </span>
+          </div>
 
           <div className="mt-3 flex justify-center sm:hidden">
             <a
