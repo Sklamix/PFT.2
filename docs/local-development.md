@@ -63,10 +63,13 @@ Both look like a broken database and neither is one:
 
 ## 2. What it actually is
 
-- A **separate PostgreSQL cluster** at `%USERPROFILE%\pft-localdb` on port
+- A **separate PostgreSQL cluster** at `%USERPROFILE%\pft-localdb2` on port
   **5433**, `trust` auth, database `pft`. It is not the Windows PostgreSQL
   service on 5432 and never writes to it. Deleting that folder removes every
-  trace.
+  trace. (The older `%USERPROFILE%\pft-localdb` was abandoned: after an
+  unclean shutdown a security product kept one data file locked, so recovery
+  failed with `Permission denied`. Override the location with
+  `PFT_LOCAL_DB_DIR`.)
 - Built with the PostgreSQL binaries already on the machine. `scripts/local-db.cjs`
   finds them automatically, or you can set `PFT_PG_BIN`.
 - `next dev` reads `.env.development.local` **before** `.env.local`, so the local

@@ -44,10 +44,15 @@ const ROOT = path.resolve(__dirname, '..')
 // %LOCALAPPDATA% is not usable on this machine: a security product kills every
 // PostgreSQL backend started from there (exit code 5 right after the first
 // connection). The profile root is not blocked, so the cluster lives there.
+//
+// `pft-localdb2`: after an unclean shutdown (the agent harness kills detached
+// process trees) a security product kept one data file of `pft-localdb` locked,
+// so crash recovery failed with "Permission denied" on every start. A fresh
+// cluster was initialised at `pft-localdb2`; override with PFT_LOCAL_DB_DIR.
 const LOCAL_DB_DIR =
   process.env.PFT_LOCAL_DB_DIR ||
   (process.platform === 'win32'
-    ? path.join(os.homedir(), 'pft-localdb')
+    ? path.join(os.homedir(), 'pft-localdb2')
     : path.join(os.homedir(), '.pft-localdb'))
 
 const DATA_DIR = path.join(LOCAL_DB_DIR, 'data')
