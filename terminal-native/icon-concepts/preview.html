@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PFT Terminal — icon concepts</title>
+<style>
+
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_regular.ttf');font-weight:400}
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_medium.ttf');font-weight:500}
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_semibold.ttf');font-weight:600}
+@font-face{font-family:'Inter';src:url('../app/src/main/res/font/inter_bold.ttf');font-weight:700}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#050607;color:#EDEEF0;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;padding:40px 48px 34px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin-bottom:26px}
+.eyebrow{font-size:10px;font-weight:600;letter-spacing:.18em;color:#8E929B;text-transform:uppercase}
+h1{margin:10px 0 8px;font-size:34px;font-weight:600;letter-spacing:-.025em;line-height:1.1}
+.sub{margin:0;font-size:13.5px;line-height:1.55;color:#8E929B;max-width:640px}
+.head .mark{flex:none;text-align:right;font-size:10.5px;line-height:1.7;color:#5A5E67}
+.head .mark b{display:block;color:#8E929B;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{display:flex;gap:26px;padding:24px;background:#0C0D10;border:1px solid rgba(255,255,255,.07);border-radius:24px}
+.stage{flex:none}
+.icon{overflow:hidden;line-height:0;flex:none}
+.icon svg{display:block;width:100%;height:100%}
+.circle{border-radius:50%}
+.sq{border-radius:23%}
+.lg{width:196px;height:196px}
+.sm{width:62px;height:62px}
+.xs{width:44px;height:44px}
+.meta{min-width:0;display:flex;flex-direction:column;padding-top:4px}
+h2{margin:8px 0 6px;font-size:20px;font-weight:600;letter-spacing:-.015em}
+p{margin:0;font-size:13px;line-height:1.55;color:#8E929B}
+.masks{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:16px}
+.tags{margin-left:auto;font-size:10px;font-weight:500;letter-spacing:.08em;color:#5A5E67;text-transform:uppercase;white-space:nowrap}
+.strip{display:flex;align-items:center;gap:30px;margin-top:20px;padding:14px 24px;background:#0C0D10;border:1px solid rgba(255,255,255,.07);border-radius:20px}
+.strip-item{display:flex;align-items:center;gap:10px;font-size:11.5px;color:#8E929B}
+.strip-note{margin-left:auto;font-size:10.5px;color:#5A5E67}
+</style>
+</head>
+<body>
+<header class="head">
+  <div>
+    <div class="eyebrow">PFT Terminal · launcher icon</div>
+    <h1>Four ways to read as a terminal</h1>
+    <p class="sub">Graphite base, white as the only accent, colour only where it carries meaning. Every glyph sits inside the 66 dp adaptive safe circle; previews are masked the way a launcher crops them.</p>
+  </div>
+  <div class="mark"><b>Palette</b>#0A0B0D graphite<br>#E9EAEC white<br>#2FB67A up</div>
+</header>
+<main class="grid">
+
+    <article class="card">
+      <div class="stage"><div class="icon sq lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.55" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgA)"/>
+      <rect x="148" y="148" width="216" height="216" rx="64" fill="#E9EAEC"/>
+      <text x="253" y="311" text-anchor="middle" font-family="Inter" font-weight="700" font-size="148" fill="#0A0B0D">P</text>
+  </g>
+</svg></div></div>
+      <div class="meta">
+        <div class="eyebrow">01 — MONOGRAM</div>
+        <h2>The P mark</h2>
+        <p>The white tile and graphite P from the sign-in screen. The safe read: it matches the first thing a trader sees when the app opens.</p>
+        <div class="masks">
+          <div class="icon circle sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.55" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgA)"/>
+      <rect x="148" y="148" width="216" height="216" rx="64" fill="#E9EAEC"/>
+      <text x="253" y="311" text-anchor="middle" font-family="Inter" font-weight="700" font-size="148" fill="#0A0B0D">P</text>
+  </g>
+</svg></div>
+          <div class="icon sq sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.55" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgA)"/>
+      <rect x="148" y="148" width="216" height="216" rx="64" fill="#E9EAEC"/>
+      <text x="253" y="311" text-anchor="middle" font-family="Inter" font-weight="700" font-size="148" fill="#0A0B0D">P</text>
+  </g>
+</svg></div>
+          <div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.55" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgA)"/>
+      <rect x="148" y="148" width="216" height="216" rx="64" fill="#E9EAEC"/>
+      <text x="253" y="311" text-anchor="middle" font-family="Inter" font-weight="700" font-size="148" fill="#0A0B0D">P</text>
+  </g>
+</svg></div>
+          <span class="tags">Graphite · White</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="stage"><div class="icon sq lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgB)"/>
+      <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+        <line x1="176" y1="104" x2="176" y2="404" stroke="#EDEEF0" stroke-width="8" stroke-linecap="round"/>
+        <rect x="154" y="136" width="44" height="240" rx="22" fill="#EDEEF0"/>
+        <rect x="193" y="153" width="162" height="110" rx="52" fill="none" stroke="#EDEEF0" stroke-width="34"/>
+        <line x1="274" y1="174" x2="274" y2="242" stroke="#2FB67A" stroke-width="8" stroke-linecap="round"/>
+        <rect x="252" y="184" width="44" height="50" rx="9" fill="#2FB67A"/>
+      </g>
+  </g>
+</svg></div></div>
+      <div class="meta">
+        <div class="eyebrow">02 — CANDLE P</div>
+        <h2>Price built into the letter</h2>
+        <p>The letter made of a candle body and wick; its counter holds one green up candle. Chart-native without drawing a literal chart.</p>
+        <div class="masks">
+          <div class="icon circle sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgB)"/>
+      <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+        <line x1="176" y1="104" x2="176" y2="404" stroke="#EDEEF0" stroke-width="8" stroke-linecap="round"/>
+        <rect x="154" y="136" width="44" height="240" rx="22" fill="#EDEEF0"/>
+        <rect x="193" y="153" width="162" height="110" rx="52" fill="none" stroke="#EDEEF0" stroke-width="34"/>
+        <line x1="274" y1="174" x2="274" y2="242" stroke="#2FB67A" stroke-width="8" stroke-linecap="round"/>
+        <rect x="252" y="184" width="44" height="50" rx="9" fill="#2FB67A"/>
+      </g>
+  </g>
+</svg></div>
+          <div class="icon sq sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgB)"/>
+      <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+        <line x1="176" y1="104" x2="176" y2="404" stroke="#EDEEF0" stroke-width="8" stroke-linecap="round"/>
+        <rect x="154" y="136" width="44" height="240" rx="22" fill="#EDEEF0"/>
+        <rect x="193" y="153" width="162" height="110" rx="52" fill="none" stroke="#EDEEF0" stroke-width="34"/>
+        <line x1="274" y1="174" x2="274" y2="242" stroke="#2FB67A" stroke-width="8" stroke-linecap="round"/>
+        <rect x="252" y="184" width="44" height="50" rx="9" fill="#2FB67A"/>
+      </g>
+  </g>
+</svg></div>
+          <div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgB)"/>
+      <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+        <line x1="176" y1="104" x2="176" y2="404" stroke="#EDEEF0" stroke-width="8" stroke-linecap="round"/>
+        <rect x="154" y="136" width="44" height="240" rx="22" fill="#EDEEF0"/>
+        <rect x="193" y="153" width="162" height="110" rx="52" fill="none" stroke="#EDEEF0" stroke-width="34"/>
+        <line x1="274" y1="174" x2="274" y2="242" stroke="#2FB67A" stroke-width="8" stroke-linecap="round"/>
+        <rect x="252" y="184" width="44" height="50" rx="9" fill="#2FB67A"/>
+      </g>
+  </g>
+</svg></div>
+          <span class="tags">Graphite · White · Up</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="stage"><div class="icon sq lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient>
+    <linearGradient id="glassC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#282B33"/>
+      <stop offset="0.5" stop-color="#1A1C21"/>
+      <stop offset="1" stop-color="#14161A"/>
+    </linearGradient>
+    <linearGradient id="rimC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgC)"/>
+      <rect x="126" y="196" width="260" height="120" rx="60" fill="url(#glassC)" stroke="url(#rimC)" stroke-width="3"/>
+      <polyline points="166,282 206,264 238,274 280,238 310,248 338,226" fill="none" stroke="#EDEEF0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="338" cy="226" r="14" fill="#2FB67A" stroke="#16181C" stroke-width="5"/>
+  </g>
+</svg></div></div>
+      <div class="meta">
+        <div class="eyebrow">03 — GLASS PILL</div>
+        <h2>The floating bar, reduced</h2>
+        <p>The Liquid Glass tab bar with one price line closing on a green dot. Ties the icon to the chart tab and the app’s signature surface.</p>
+        <div class="masks">
+          <div class="icon circle sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient>
+    <linearGradient id="glassC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#282B33"/>
+      <stop offset="0.5" stop-color="#1A1C21"/>
+      <stop offset="1" stop-color="#14161A"/>
+    </linearGradient>
+    <linearGradient id="rimC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgC)"/>
+      <rect x="126" y="196" width="260" height="120" rx="60" fill="url(#glassC)" stroke="url(#rimC)" stroke-width="3"/>
+      <polyline points="166,282 206,264 238,274 280,238 310,248 338,226" fill="none" stroke="#EDEEF0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="338" cy="226" r="14" fill="#2FB67A" stroke="#16181C" stroke-width="5"/>
+  </g>
+</svg></div>
+          <div class="icon sq sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient>
+    <linearGradient id="glassC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#282B33"/>
+      <stop offset="0.5" stop-color="#1A1C21"/>
+      <stop offset="1" stop-color="#14161A"/>
+    </linearGradient>
+    <linearGradient id="rimC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgC)"/>
+      <rect x="126" y="196" width="260" height="120" rx="60" fill="url(#glassC)" stroke="url(#rimC)" stroke-width="3"/>
+      <polyline points="166,282 206,264 238,274 280,238 310,248 338,226" fill="none" stroke="#EDEEF0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="338" cy="226" r="14" fill="#2FB67A" stroke="#16181C" stroke-width="5"/>
+  </g>
+</svg></div>
+          <div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient>
+    <linearGradient id="glassC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#282B33"/>
+      <stop offset="0.5" stop-color="#1A1C21"/>
+      <stop offset="1" stop-color="#14161A"/>
+    </linearGradient>
+    <linearGradient id="rimC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgC)"/>
+      <rect x="126" y="196" width="260" height="120" rx="60" fill="url(#glassC)" stroke="url(#rimC)" stroke-width="3"/>
+      <polyline points="166,282 206,264 238,274 280,238 310,248 338,226" fill="none" stroke="#EDEEF0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="338" cy="226" r="14" fill="#2FB67A" stroke="#16181C" stroke-width="5"/>
+  </g>
+</svg></div>
+          <span class="tags">Graphite · White · Up</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="stage"><div class="icon sq lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgD)"/>
+      <path d="M190 182 L266 256 L190 330" fill="none" stroke="#EDEEF0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="292" y="296" width="68" height="34" rx="14" fill="#EDEEF0"/>
+      <circle cx="356" cy="180" r="15" fill="#2FB67A"/>
+  </g>
+</svg></div></div>
+      <div class="meta">
+        <div class="eyebrow">04 — PROMPT</div>
+        <h2>Chevron, cursor, live dot</h2>
+        <p>A terminal chevron and cursor with one green live dot. The most literal reading of “terminal”, still flat and quiet.</p>
+        <div class="masks">
+          <div class="icon circle sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgD)"/>
+      <path d="M190 182 L266 256 L190 330" fill="none" stroke="#EDEEF0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="292" y="296" width="68" height="34" rx="14" fill="#EDEEF0"/>
+      <circle cx="356" cy="180" r="15" fill="#2FB67A"/>
+  </g>
+</svg></div>
+          <div class="icon sq sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgD)"/>
+      <path d="M190 182 L266 256 L190 330" fill="none" stroke="#EDEEF0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="292" y="296" width="68" height="34" rx="14" fill="#EDEEF0"/>
+      <circle cx="356" cy="180" r="15" fill="#2FB67A"/>
+  </g>
+</svg></div>
+          <div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgD)"/>
+      <path d="M190 182 L266 256 L190 330" fill="none" stroke="#EDEEF0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="292" y="296" width="68" height="34" rx="14" fill="#EDEEF0"/>
+      <circle cx="356" cy="180" r="15" fill="#2FB67A"/>
+  </g>
+</svg></div>
+          <span class="tags">Graphite · White · Up</span>
+        </div>
+      </div>
+    </article>
+</main>
+<footer class="strip">
+  <div class="strip-item"><div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.55" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgA)"/>
+      <rect x="148" y="148" width="216" height="216" rx="64" fill="#E9EAEC"/>
+      <text x="253" y="311" text-anchor="middle" font-family="Inter" font-weight="700" font-size="148" fill="#0A0B0D">P</text>
+  </g>
+</svg></div><span>Monogram</span></div>
+<div class="strip-item"><div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgB)"/>
+      <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+        <line x1="176" y1="104" x2="176" y2="404" stroke="#EDEEF0" stroke-width="8" stroke-linecap="round"/>
+        <rect x="154" y="136" width="44" height="240" rx="22" fill="#EDEEF0"/>
+        <rect x="193" y="153" width="162" height="110" rx="52" fill="none" stroke="#EDEEF0" stroke-width="34"/>
+        <line x1="274" y1="174" x2="274" y2="242" stroke="#2FB67A" stroke-width="8" stroke-linecap="round"/>
+        <rect x="252" y="184" width="44" height="50" rx="9" fill="#2FB67A"/>
+      </g>
+  </g>
+</svg></div><span>Candle P</span></div>
+<div class="strip-item"><div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101114"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient>
+    <linearGradient id="glassC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#282B33"/>
+      <stop offset="0.5" stop-color="#1A1C21"/>
+      <stop offset="1" stop-color="#14161A"/>
+    </linearGradient>
+    <linearGradient id="rimC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgC)"/>
+      <rect x="126" y="196" width="260" height="120" rx="60" fill="url(#glassC)" stroke="url(#rimC)" stroke-width="3"/>
+      <polyline points="166,282 206,264 238,274 280,238 310,248 338,226" fill="none" stroke="#EDEEF0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="338" cy="226" r="14" fill="#2FB67A" stroke="#16181C" stroke-width="5"/>
+  </g>
+</svg></div><span>Glass pill</span></div>
+<div class="strip-item"><div class="icon circle xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111216"/>
+      <stop offset="0.6" stop-color="#0A0B0D"/>
+      <stop offset="1" stop-color="#0A0B0D"/>
+    </linearGradient></defs>
+  <g transform="translate(256 256) scale(1.5) translate(-256 -256)">
+      <rect width="512" height="512" fill="url(#bgD)"/>
+      <path d="M190 182 L266 256 L190 330" fill="none" stroke="#EDEEF0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="292" y="296" width="68" height="34" rx="14" fill="#EDEEF0"/>
+      <circle cx="356" cy="180" r="15" fill="#2FB67A"/>
+  </g>
+</svg></div><span>Prompt</span></div>
+  <span class="strip-note">44 px · launcher scale</span>
+</footer>
+</body>
+</html>
