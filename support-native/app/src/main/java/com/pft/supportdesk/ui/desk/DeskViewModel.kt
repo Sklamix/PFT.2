@@ -40,6 +40,7 @@ import kotlinx.serialization.json.put
 import java.util.UUID
 
 enum class DeskView(val api: String, val label: String) {
+    AVAILABLE("available", "Available"),
     NEEDS_REPLY("needs_reply", "Needs reply"),
     MINE("mine", "Mine"),
     UNASSIGNED("unassigned", "Unassigned"),
@@ -70,7 +71,7 @@ data class DeskUiState(
     val user: StaffUser? = null,
     val restoring: Boolean = true,
     val route: DeskRoute = DeskRoute.QUEUE,
-    val view: DeskView = DeskView.NEEDS_REPLY,
+    val view: DeskView = DeskView.AVAILABLE,
     val query: String = "",
     val tickets: List<Ticket> = emptyList(),
     val total: Int = 0,
@@ -270,7 +271,7 @@ class DeskViewModel(
         watchJob = viewModelScope.launch {
             while (isActive) {
                 try {
-                    val page = repository.listTickets("needs_reply", 1, 25, "")
+                    val page = repository.listTickets("available", 1, 25, "")
                     handleWatch(page.items, page.total)
                 } catch (error: ApiException) {
                     if (error.status == 401) {
@@ -294,7 +295,7 @@ class DeskViewModel(
             mountedAt = now
             _state.update { state ->
                 var next = state.copy(needsReplyCount = total)
-                if (state.view == DeskView.NEEDS_REPLY && state.query.isBlank() && state.page == 1) {
+                if (state.view == DeskView.AVAILABLE && state.query.isBlank() && state.page == 1) {
                     next = next.copy(tickets = items, total = total)
                 }
                 next
@@ -312,7 +313,7 @@ class DeskViewModel(
         if (fresh.isEmpty()) {
             _state.update { state ->
                 var next = state.copy(needsReplyCount = total)
-                if (state.view == DeskView.NEEDS_REPLY && state.query.isBlank() && state.page == 1) {
+                if (state.view == DeskView.AVAILABLE && state.query.isBlank() && state.page == 1) {
                     next = next.copy(tickets = items, total = total)
                 }
                 next
@@ -334,7 +335,7 @@ class DeskViewModel(
                 unseen = state.unseen + fresh.size,
                 needsReplyCount = total,
             )
-            if (state.view == DeskView.NEEDS_REPLY && state.query.isBlank() && state.page == 1) {
+            if (state.view == DeskView.AVAILABLE && state.query.isBlank() && state.page == 1) {
                 next = next.copy(tickets = items, total = total)
             }
             next
@@ -537,6 +538,67 @@ class DeskViewModel(
         _state.update { state ->
             val next = if (state.draft.isBlank()) text else "${state.draft.trim()}\n\n$text"
             state.copy(draft = next, quickOpen = false)
+        }
+    }
+
+    /** True when this ticket is an order the signed-in agent owns. */
+    fun isAssignee(ticket: Ticket): Boolean =
+        ticket.assignedTo?.id?.isNotBlank() == true && ticket.assignedTo.id == _state.value.user?.userId
+
+    private fun refreshAfterOrderChange() {
+        val state = _state.value
+        loadList(state.page, state.view, state.query)
+    }
+
+    /** Accept an available order. The server decides the winner if two agents race. */
+    fun claimTicket(publicId: String) {
+        val current = _state.value
+        if (current.busyAction != null || current.user?.canWrite != true) return
+        _state.update { it.copy(busyAction = "Accepting", actionError = null, notice = null) }
+        viewModelScope.launch {
+            try {
+                repository.claimTicket(publicId)
+                _state.update { it.copy(busyAction = null) }
+                openTicket(publicId)
+                _state.update { it.copy(notice = "Order accepted — it is yours now") }
+                refreshAfterOrderChange()
+            } catch (error: ApiException) {
+                if (error.status == 401) {
+                    sessionExpired()
+                    return@launch
+                }
+                _state.update {
+                    it.copy(busyAction = null, actionError = errorText(error.status, error.message))
+                }
+            } catch (_: Exception) {
+                _state.update { it.copy(busyAction = null, actionError = "Network error. The order was not accepted.") }
+            }
+        }
+    }
+
+    /** Decline an order: it leaves this agent's queue and never alerts them again. */
+    fun declineTicket(publicId: String) {
+        val current = _state.value
+        if (current.busyAction != null || current.user?.canWrite != true) return
+        _state.update { it.copy(busyAction = "Declining", actionError = null, notice = null) }
+        viewModelScope.launch {
+            try {
+                repository.declineTicket(publicId)
+                _state.update { it.copy(busyAction = null, notice = "Order declined") }
+                if (_state.value.selectedId == publicId) closeTicket()
+                dismissAlert(publicId)
+                refreshAfterOrderChange()
+            } catch (error: ApiException) {
+                if (error.status == 401) {
+                    sessionExpired()
+                    return@launch
+                }
+                _state.update {
+                    it.copy(busyAction = null, actionError = errorText(error.status, error.message))
+                }
+            } catch (_: Exception) {
+                _state.update { it.copy(busyAction = null, actionError = "Network error. The order was not declined.") }
+            }
         }
     }
 

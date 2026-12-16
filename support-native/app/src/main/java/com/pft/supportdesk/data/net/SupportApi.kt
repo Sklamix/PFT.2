@@ -8,6 +8,7 @@ import com.pft.supportdesk.data.dto.AuditList
 import com.pft.supportdesk.data.dto.EscalationList
 import com.pft.supportdesk.data.dto.LoginResponse
 import com.pft.supportdesk.data.dto.MeResponse
+import com.pft.supportdesk.data.dto.OkResponse
 import com.pft.supportdesk.data.dto.PatchTicketResponse
 import com.pft.supportdesk.data.dto.SendMessageResponse
 import com.pft.supportdesk.data.dto.TicketDetail
@@ -105,6 +106,14 @@ class SupportApi(private val client: ApiClient, private val json: Json) {
             payload.toString(),
             PatchTicketResponse.serializer(),
         )
+
+    /** Accept an unassigned ticket as an order; only the winner gets the assignment. */
+    suspend fun claimTicket(publicId: String): PatchTicketResponse =
+        client.post("/api/admin/support/tickets/${enc(publicId)}/claim", "{}", PatchTicketResponse.serializer())
+
+    /** Decline an unassigned order so it never appears or pushes to this worker again. */
+    suspend fun declineTicket(publicId: String): OkResponse =
+        client.post("/api/admin/support/tickets/${enc(publicId)}/decline", "{}", OkResponse.serializer())
 
     suspend fun escalations(): EscalationList =
         client.get("/api/admin/support/escalations", EscalationList.serializer())

@@ -120,6 +120,8 @@ export type TicketSummary = {
   updatedAt: string
   resolvedAt: string | null
   closedAt: string | null
+  /** Set when an agent accepted the ticket; null while it is an available order. */
+  claimedAt?: string | null
   messageCount: number
 }
 

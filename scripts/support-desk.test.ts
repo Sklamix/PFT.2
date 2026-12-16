@@ -42,7 +42,8 @@ test('initials: two words, one word, email fallback', () => {
   assert.equal(initials('   ', 'x@pft.local'), 'X')
 })
 
-test('isDeskView accepts the five saved views only', () => {
+test('isDeskView accepts the six saved views only', () => {
+  assert.equal(isDeskView('available'), true)
   assert.equal(isDeskView('needs_reply'), true)
   assert.equal(isDeskView('mine'), true)
   assert.equal(isDeskView('pending'), false)

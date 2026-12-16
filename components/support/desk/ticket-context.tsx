@@ -57,7 +57,7 @@ export function TicketContext({
   ticket,
   brief,
   onInsertReply,
-  canWrite,
+  canAssign,
   onAssignMe,
   onUnassign,
   busy,
@@ -65,7 +65,7 @@ export function TicketContext({
   ticket: ContextTicket | null
   brief: SupportBrief | null
   onInsertReply: (text: string) => void
-  canWrite: boolean
+  canAssign: boolean
   onAssignMe: () => void
   onUnassign: () => void
   busy: boolean
@@ -142,7 +142,7 @@ export function TicketContext({
           </div>
         </dl>
 
-        {canWrite ? (
+        {canAssign ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             <Button variant="outline" size="xs" className="h-7 gap-1" disabled={busy} onClick={onAssignMe}>
               <UserCheck className="size-3.5" /> Assign to me

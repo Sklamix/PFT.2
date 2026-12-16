@@ -17,6 +17,11 @@ export type SupportPushEvent = {
   publicId: string
   kind: SupportPushEventKind
   subject?: string
+  /**
+   * Claimed orders notify only their assignee. Unassigned orders notify the
+   * available support pool minus workers who already declined the ticket.
+   */
+  assignedToId?: string | null
 }
 
 export function isWebPushConfigured() {
@@ -78,15 +83,28 @@ async function sendToSubscriptions(
 }
 
 /**
- * Notifies all support workers (role SUPPORT) about a trader event. Admins are
- * not notified: the admin desk is desktop-first, the PWA is the worker's tool.
- * Never throws.
+ * Notifies the relevant worker(s) about a trader event:
+ *  - claimed order → only its assignee;
+ *  - unassigned order → the SUPPORT pool minus workers who declined it.
+ * Payloads still carry only the reference and event kind. Never throws.
  */
 export async function notifySupport(event: SupportPushEvent): Promise<void> {
   try {
     if (!isWebPushConfigured()) return
+
+    let declinedBy: string[] = []
+    if (!event.assignedToId) {
+      const ticket = await prisma.supportTicket.findUnique({
+        where: { publicId: event.publicId },
+        select: { declinedByIds: true },
+      })
+      declinedBy = ticket?.declinedByIds ?? []
+    }
+
     const subscriptions = await prisma.pushSubscription.findMany({
-      where: { user: { role: 'SUPPORT' } },
+      where: event.assignedToId
+        ? { userId: event.assignedToId }
+        : { user: { role: 'SUPPORT' }, userId: { notIn: declinedBy } },
       select: { endpoint: true, p256dh: true, auth: true },
       take: 500,
     })

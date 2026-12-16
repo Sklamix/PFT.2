@@ -105,7 +105,8 @@ const STATUS_LABEL: Record<Status, string> = {
 const PAGE_SIZE = 25
 const MESSAGE_PAGE_SIZE = 50
 const QUEUE_POLL_MS = 15_000
-const WATCH_URL = `/api/admin/support/tickets?view=needs_reply&pageSize=25&sort=updated`
+// The watch poll follows the agent's available orders, not the whole desk.
+const WATCH_URL = `/api/admin/support/tickets?view=available&pageSize=25&sort=updated`
 
 function formatDate(iso: string) {
   const date = new Date(iso)
@@ -152,7 +153,7 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
   const canWrite = role === 'ADMIN' || role === 'SUPPORT'
   const isAdmin = role === 'ADMIN'
 
-  const [view, setView] = useState<DeskView>('needs_reply')
+  const [view, setView] = useState<DeskView>('available')
   const [query, setQuery] = useState('')
   // Deferred rather than a timer + state: typing stays responsive and the
   // queue request runs against the settled value without an extra effect.
@@ -254,7 +255,7 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
       if (!Array.isArray(record?.items)) return
       setWatchTickets(record.items)
       if (typeof record.total === 'number') setNeedsReplyCount(record.total)
-      if (view === 'needs_reply' && !debouncedQuery && page === 1) {
+      if (view === 'available' && !debouncedQuery && page === 1) {
         setTickets(record.items)
         if (typeof record.total === 'number') setTotal(record.total)
       }
@@ -367,6 +368,57 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
     [selectedId, busyAction, loadDetail, loadList, page, view, debouncedQuery],
   )
 
+  /** Accept an available order; the server decides the winner if two agents race. */
+  async function claimTicket(publicId: string) {
+    if (busyAction) return
+    setBusyAction('Accepting')
+    setActionError(null)
+    setNotice(null)
+    try {
+      const { status: code, data } = await api(
+        `/api/admin/support/tickets/${encodeURIComponent(publicId)}/claim`,
+        { method: 'POST' },
+      )
+      if (code !== 200) {
+        setActionError(errorText(code, data as { error?: string }))
+        return
+      }
+      dismiss(publicId)
+      openTicket(publicId)
+      setNotice('Order accepted — it is yours now')
+      void loadList(page, view, debouncedQuery)
+    } catch {
+      setActionError('Network error. The order was not accepted.')
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  async function declineTicket(publicId: string) {
+    if (busyAction) return
+    setBusyAction('Declining')
+    setActionError(null)
+    setNotice(null)
+    try {
+      const { status: code, data } = await api(
+        `/api/admin/support/tickets/${encodeURIComponent(publicId)}/decline`,
+        { method: 'POST' },
+      )
+      if (code !== 200) {
+        setActionError(errorText(code, data as { error?: string }))
+        return
+      }
+      dismiss(publicId)
+      if (selectedId === publicId) setSelectedId(null)
+      setNotice('Order declined')
+      void loadList(page, view, debouncedQuery)
+    } catch {
+      setActionError('Network error. The order was not declined.')
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
   async function sendReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!selectedId || sending || draft.trim().length === 0) return
@@ -472,6 +524,8 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const messagePages = detail ? Math.max(1, Math.ceil(detail.messages.total / detail.messages.pageSize)) : 1
   const closed = active?.status === 'CLOSED'
+  const isAssignee = Boolean(active?.assignedTo && active.assignedTo.id === userId)
+  const canReply = canWrite && isAssignee
   const brief = useMemo(() => findLatestBrief(detail?.messages.items ?? []), [detail?.messages.items])
 
   const contextTicket = detail?.ticket ?? null
@@ -679,7 +733,33 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
                   </Button>
                 </div>
 
-                {canWrite ? (
+                {canWrite && active && !active.assignedTo ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-warning/25 bg-warning/[0.06] px-2 py-1.5">
+                    <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">
+                      Available order — accept it to become the only agent who can reply to this trader.
+                    </span>
+                    <Button
+                      variant="default"
+                      size="xs"
+                      className="h-7 gap-1"
+                      disabled={busyAction !== null}
+                      onClick={() => void claimTicket(active.publicId)}
+                    >
+                      <CheckCheck className="size-3.5" /> Accept
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="h-7"
+                      disabled={busyAction !== null}
+                      onClick={() => void declineTicket(active.publicId)}
+                    >
+                      Decline
+                    </Button>
+                  </div>
+                ) : null}
+
+                {canReply && active ? (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <label className="sr-only" htmlFor="ticket-status">
                       Status
@@ -743,11 +823,15 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
                       {busyAction ? <span className="font-mono text-[10px] text-muted-foreground">{busyAction}…</span> : null}
                     </div>
                   </div>
-                ) : (
+                ) : canWrite && active?.assignedTo ? (
+                  <p className="mt-2 rounded-lg border border-warning/20 bg-warning/[0.06] px-2 py-1 text-[10px] text-warning">
+                    Assigned to {active.assignedTo.name || active.assignedTo.email} — read-only for you. Only the assignee can communicate with this trader.
+                  </p>
+                ) : !canWrite ? (
                   <p className="mt-2 rounded-lg border border-warning/20 bg-warning/[0.06] px-2 py-1 text-[10px] text-warning">
                     Read-only role: you can read tickets but not reply or change them.
                   </p>
-                )}
+                ) : null}
               </header>
 
               <div className="relative min-h-0 flex-1">
@@ -842,7 +926,7 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
                   </p>
                 ) : null}
 
-                {canWrite ? (
+                {canReply ? (
                   <form onSubmit={(event) => void sendReply(event)}>
                     <div className="rounded-xl border border-input bg-background/50 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
                       <label className="block">
@@ -930,7 +1014,7 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
           <TicketContext
             ticket={contextTicket}
             brief={brief}
-            canWrite={canWrite}
+            canAssign={canWrite && (isAdmin || !contextTicket?.assignedTo || contextTicket.assignedTo.id === userId)}
             busy={busyAction !== null}
             onInsertReply={(text) => {
               setDraft((current) => (current.trim() ? `${current.trim()}\n\n${text}` : text))
@@ -961,7 +1045,7 @@ export function SupportDesk({ role, userId }: { role: string; userId: string }) 
           <TicketContext
             ticket={contextTicket}
             brief={brief}
-            canWrite={canWrite}
+            canAssign={canWrite && (isAdmin || !contextTicket?.assignedTo || contextTicket.assignedTo.id === userId)}
             busy={busyAction !== null}
             onInsertReply={(text) => {
               setDraft((current) => (current.trim() ? `${current.trim()}\n\n${text}` : text))

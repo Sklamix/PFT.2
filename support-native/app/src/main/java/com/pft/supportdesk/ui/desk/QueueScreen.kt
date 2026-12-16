@@ -258,6 +258,8 @@ fun QueueScreen(state: DeskUiState, viewModel: DeskViewModel) {
                 alert = latest,
                 count = state.alerts.size,
                 onOpen = { viewModel.openTicket(latest.publicId) },
+                onAccept = { viewModel.claimTicket(latest.publicId) },
+                onDecline = { viewModel.declineTicket(latest.publicId) },
                 onDismiss = { viewModel.dismissAlert(latest.publicId) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -422,6 +424,8 @@ private fun NewTicketToast(
     alert: DeskAlert,
     count: Int,
     onOpen: () -> Unit,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -456,8 +460,16 @@ private fun NewTicketToast(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        TextButton(onClick = onOpen) { Text("Open", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-        IconButton(onClick = onDismiss) {
+        TextButton(onClick = onAccept, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+            Text("Accept", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+        TextButton(onClick = onDecline, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+            Text("Decline", fontSize = 11.sp, color = PftColors.Muted)
+        }
+        TextButton(onClick = onOpen, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+            Text("Open", fontSize = 11.sp)
+        }
+        IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
             Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = PftColors.Muted, modifier = Modifier.size(18.dp))
         }
     }
@@ -512,7 +524,19 @@ private fun AlertsDialog(state: DeskUiState, viewModel: DeskViewModel, onClose: 
                                     Text(alert.subject, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = PftColors.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(alert.trader, style = MaterialTheme.typography.bodySmall, color = PftColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                TextButton(onClick = { viewModel.dismissAlert(alert.publicId) }) {
+                                TextButton(
+                                    onClick = {
+                                        onClose()
+                                        viewModel.claimTicket(alert.publicId)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                ) {
+                                    Text("Accept", fontSize = 11.sp)
+                                }
+                                TextButton(
+                                    onClick = { viewModel.dismissAlert(alert.publicId) },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                ) {
                                     Text("Seen", fontSize = 11.sp)
                                 }
                             }

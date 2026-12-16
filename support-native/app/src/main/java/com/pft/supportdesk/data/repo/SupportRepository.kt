@@ -6,6 +6,7 @@ import com.pft.supportdesk.data.dto.AgentResponse
 import com.pft.supportdesk.data.dto.AuditList
 import com.pft.supportdesk.data.dto.EscalationList
 import com.pft.supportdesk.data.dto.LoginResponse
+import com.pft.supportdesk.data.dto.OkResponse
 import com.pft.supportdesk.data.dto.PatchTicketResponse
 import com.pft.supportdesk.data.dto.SendMessageResponse
 import com.pft.supportdesk.data.dto.StaffUser
@@ -64,6 +65,10 @@ class SupportRepository(
 
     suspend fun patchTicket(publicId: String, payload: JsonObject): PatchTicketResponse =
         api.patchTicket(publicId, payload)
+
+    suspend fun claimTicket(publicId: String): PatchTicketResponse = api.claimTicket(publicId)
+
+    suspend fun declineTicket(publicId: String): OkResponse = api.declineTicket(publicId)
 
     suspend fun escalations(): EscalationList = api.escalations()
 

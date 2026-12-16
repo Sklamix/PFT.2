@@ -708,6 +708,14 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
     file: 'demo-accounts.sql',
     postconditions: [columnExists('TradingAccount', 'isDemo')],
   },
+  {
+    file: 'support-ticket-claims.sql',
+    postconditions: [
+      columnExists('SupportTicket', 'declinedByIds'),
+      columnExists('SupportTicket', 'claimedAt'),
+      indexExists('SupportTicket_declinedByIds_idx'),
+    ],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

@@ -28,7 +28,7 @@ class NewTicketWorker(
         val last = store.lastCheckMs
 
         return try {
-            val page = repository.listTickets("needs_reply", 1, 25, "")
+            val page = repository.listTickets("available", 1, 25, "")
             if (last == 0L) {
                 // First run after install: remember the cursor, do not replay the backlog.
                 store.lastCheckMs = now

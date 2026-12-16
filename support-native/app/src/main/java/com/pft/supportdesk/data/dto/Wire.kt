@@ -43,6 +43,7 @@ data class Ticket(
     val updatedAt: String = "",
     val resolvedAt: String? = null,
     val closedAt: String? = null,
+    val claimedAt: String? = null,
     val messageCount: Int = 0,
     val trader: Trader = Trader(),
     val assignedTo: Assignee? = null,
@@ -90,6 +91,9 @@ data class SendMessageResponse(
 
 @Serializable
 data class PatchTicketResponse(val ticket: Ticket? = null)
+
+@Serializable
+data class OkResponse(val ok: Boolean = true, val duplicate: Boolean = false)
 
 @Serializable
 data class MeResponse(val user: StaffUser)

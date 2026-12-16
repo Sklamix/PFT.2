@@ -985,6 +985,10 @@ model SupportTicket {
   priority     SupportPriority @default(NORMAL)
   assignedToId String?
   assignedTo   User?           @relation("SupportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  /// Staff who declined this "order". A declined ticket is never offered or pushed to them again.
+  declinedByIds String[]       @default([])
+  /// When an agent accepted the ticket. Only the assignee may communicate from then on.
+  claimedAt    DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   resolvedAt   DateTime?

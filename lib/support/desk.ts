@@ -6,11 +6,12 @@
  * here touches the network or the database.
  */
 
-export type DeskView = 'needs_reply' | 'mine' | 'unassigned' | 'closed' | 'all'
+export type DeskView = 'available' | 'needs_reply' | 'mine' | 'unassigned' | 'closed' | 'all'
 
-export const DESK_VIEWS = ['needs_reply', 'mine', 'unassigned', 'closed', 'all'] as const
+export const DESK_VIEWS = ['available', 'needs_reply', 'mine', 'unassigned', 'closed', 'all'] as const
 
 export const DESK_VIEW_LABEL: Record<DeskView, string> = {
+  available: 'Available',
   needs_reply: 'Needs reply',
   mine: 'Mine',
   unassigned: 'Unassigned',

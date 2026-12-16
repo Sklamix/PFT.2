@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { recordActivity } from '@/lib/admin/activity'
 import type { DeskView } from './desk'
+import { canCommunicate, canDecline, claimBlockReason, claimErrorMessage } from './assignment'
 import { notifySupport } from './push'
 import {
   canTransition,
@@ -57,6 +58,7 @@ const SUMMARY_SELECT = {
   updatedAt: true,
   resolvedAt: true,
   closedAt: true,
+  claimedAt: true,
   _count: { select: { messages: true } },
 } as const
 
@@ -70,6 +72,7 @@ type SummaryRow = {
   updatedAt: Date
   resolvedAt: Date | null
   closedAt: Date | null
+  claimedAt: Date | null
   _count: { messages: number }
 }
 
@@ -84,6 +87,7 @@ function toSummary(row: SummaryRow): TicketSummary {
     updatedAt: row.updatedAt.toISOString(),
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     closedAt: row.closedAt?.toISOString() ?? null,
+    claimedAt: row.claimedAt?.toISOString() ?? null,
     messageCount: row._count.messages,
   }
 }
@@ -96,7 +100,16 @@ async function resolveTicket(ref: string) {
   if (!/^[A-Za-z0-9_-]{3,64}$/.test(ref)) return null
   return prisma.supportTicket.findFirst({
     where: { OR: [{ publicId: ref }, { id: ref }] },
-    select: { id: true, publicId: true, userId: true, status: true, subject: true, assignedToId: true },
+    select: {
+      id: true,
+      publicId: true,
+      userId: true,
+      status: true,
+      subject: true,
+      assignedToId: true,
+      declinedByIds: true,
+      claimedAt: true,
+    },
   })
 }
 
@@ -165,6 +178,8 @@ export async function createTicket(input: {
         publicId: ticket.publicId,
         kind: 'ticket.created',
         subject,
+        // A fresh order is unassigned; declined workers are filtered in notifySupport.
+        assignedToId: null,
       })
 
       return { ...toSummary(ticket), reused: false as const }
@@ -321,6 +336,8 @@ export async function addTraderMessage(input: {
     void notifySupport({
       publicId: found.publicId,
       kind: 'message.from_trader',
+      // A reply on a claimed order is only pushed to its assignee.
+      assignedToId: found.assignedToId,
     })
 
     return {
@@ -361,6 +378,92 @@ export async function addTraderMessage(input: {
 /* Staff                                                                       */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Accept an unassigned ticket as an "order".
+ *
+ * The guard is repeated in the UPDATE `where` clause: two agents tapping
+ * Accept at the same time must produce one winner and one 409, never two
+ * assignees. A worker who previously declined the ticket cannot accept it.
+ */
+export async function claimSupportTicket(input: {
+  ref: string
+  actorId: string
+  request: Request
+}) {
+  const found = await resolveTicket(input.ref)
+  if (!found) return { error: 'Ticket not found.' as const, status: 404 }
+
+  const blocked = claimBlockReason(found, input.actorId)
+  if (blocked) return { error: claimErrorMessage(blocked), status: 409 }
+
+  const claimedAt = new Date()
+  const applied = await prisma.supportTicket.updateMany({
+    where: {
+      id: found.id,
+      assignedToId: null,
+      NOT: { declinedByIds: { has: input.actorId } },
+      status: { notIn: ['RESOLVED', 'CLOSED'] },
+    },
+    data: {
+      assignedToId: input.actorId,
+      claimedAt,
+      status: 'IN_PROGRESS',
+      updatedAt: claimedAt,
+    },
+  })
+  if (applied.count === 0) {
+    return { error: 'This order was already taken. Refresh the queue.' as const, status: 409 }
+  }
+
+  void recordActivity({
+    actorId: input.actorId,
+    action: 'SUPPORT_TICKET_CLAIMED',
+    request: input.request,
+    metadata: { publicId: found.publicId },
+  })
+
+  const updated = await prisma.supportTicket.findUnique({
+    where: { id: found.id },
+    select: SUMMARY_SELECT,
+  })
+  if (!updated) return { error: 'Ticket not found.' as const, status: 404 }
+  return { ok: true as const, ticket: toSummary(updated) }
+}
+
+/**
+ * Decline an unassigned ticket. The worker is added to `declinedByIds`, so the
+ * ticket leaves their available queue and never pushes to them again.
+ */
+export async function declineSupportTicket(input: {
+  ref: string
+  actorId: string
+  request: Request
+}) {
+  const found = await resolveTicket(input.ref)
+  if (!found) return { error: 'Ticket not found.' as const, status: 404 }
+  if (!canDecline(found, input.actorId)) {
+    return { error: 'This order is no longer available to decline.' as const, status: 409 }
+  }
+
+  const applied = await prisma.supportTicket.updateMany({
+    where: {
+      id: found.id,
+      assignedToId: null,
+      NOT: { declinedByIds: { has: input.actorId } },
+    },
+    data: { declinedByIds: { push: input.actorId } },
+  })
+  if (applied.count === 0) return { ok: true as const, duplicate: true as const }
+
+  void recordActivity({
+    actorId: input.actorId,
+    action: 'SUPPORT_TICKET_DECLINED',
+    request: input.request,
+    metadata: { publicId: found.publicId },
+  })
+  return { ok: true as const, duplicate: false as const }
+}
+
 export async function listStaffTickets(options: {
   page: number
   pageSize: number
@@ -381,9 +484,22 @@ export async function listStaffTickets(options: {
   const openStatuses: SupportStatus[] = ['OPEN', 'WAITING_FOR_STAFF']
   const closedStatuses: SupportStatus[] = ['RESOLVED', 'CLOSED']
 
+  const viewer = options.viewerId ?? '__none__'
+  const availableWhere: Prisma.SupportTicketWhereInput = {
+    assignedToId: null,
+    NOT: { declinedByIds: { has: viewer } },
+    status: { in: openStatuses },
+  }
+
   const viewWhere: Prisma.SupportTicketWhereInput =
-    options.view === 'needs_reply'
-      ? { status: { in: openStatuses } }
+    options.view === 'available'
+      ? availableWhere
+      : options.view === 'needs_reply'
+        ? {
+            status: { in: openStatuses },
+            // An agent sees the open pool minus what they declined, plus their own orders.
+            OR: [availableWhere, { assignedToId: viewer }],
+          }
       : options.view === 'closed'
         ? { status: { in: closedStatuses } }
         : options.view === 'unassigned'
@@ -516,6 +632,14 @@ export async function addStaffMessage(input: {
   if (found.status === 'CLOSED') {
     return { error: 'This ticket is closed. Reopen it before replying.' as const, status: 409 }
   }
+  // Exclusivity is enforced server-side: accepting an order is the only way to
+  // communicate with its trader. Admins cannot bypass this; they may reassign.
+  if (!canCommunicate(found, input.actorId)) {
+    return {
+      error: 'This order is assigned to another agent. Accept an available order instead.',
+      status: 403,
+    } as const
+  }
 
   const body = cleanText(input.body, {
     min: SUPPORT_LIMITS.bodyMin,
@@ -627,6 +751,20 @@ export async function updateStaffTicket(input: {
   const found = await resolveTicket(input.ref)
   if (!found) return { error: 'Ticket not found.' as const, status: 404 }
 
+  // An accepted order belongs to one agent. Only the assignee may change its
+  // state; an admin may reassign it but still cannot edit someone else's order.
+  const assignedToOther = found.assignedToId !== null && found.assignedToId !== input.actorId
+  const wantsStateChange = Boolean(input.status || input.priority)
+  if (assignedToOther && wantsStateChange) {
+    return {
+      error: 'This order is assigned to another agent. It is read-only for you.',
+      status: 403,
+    } as const
+  }
+  if (assignedToOther && input.assign && input.actorRole !== 'ADMIN') {
+    return { error: 'Only an admin can reassign another agent’s order.' as const, status: 403 }
+  }
+
   const data: Prisma.SupportTicketUncheckedUpdateManyInput = {}
   const audit: { action: string; metadata: Record<string, unknown> }[] = []
 
@@ -672,6 +810,9 @@ export async function updateStaffTicket(input: {
       }
     }
     data.assignedToId = target
+    data.claimedAt = target ? new Date() : null
+    // Releasing an order returns it to the available pool.
+    if (!target && found.status === 'IN_PROGRESS' && !input.status) data.status = 'WAITING_FOR_STAFF'
     audit.push({
       action: 'SUPPORT_TICKET_ASSIGNED',
       metadata: { publicId: found.publicId, assignedToId: target },

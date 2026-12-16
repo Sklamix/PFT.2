@@ -30,6 +30,28 @@ launches.
   background; a 15-minute WorkManager check for new tickets while the app is
   closed. The first snapshot never alerts on the backlog.
 
+## Orders workflow (claim / decline)
+
+A new ticket is an **order** in the shared `Available` pool — not a broadcast
+assignment. An agent opens it and either **Accept** or **Decline**:
+
+- Accept claims the order atomically: `assignedToId` and `claimedAt` are set,
+  status becomes `IN_PROGRESS`, and only that agent may reply or change state.
+  Other staff still see the ticket read-only, with a banner naming its owner.
+- Decline records the agent in `SupportTicket.declinedByIds`. The order leaves
+  that agent's `Available` queue and never pushes to them again, but remains
+  available to everyone else.
+- Alerts (in-app and background) follow the `available` view, so a declined
+  order stops notifying the agent who declined it. A trader reply on a claimed
+  order is pushed only to its assignee.
+- Admins can reassign an order, but cannot reply on someone else's behalf;
+  exclusivity is enforced server-side in `lib/support/service.ts`, not just in
+  the clients.
+
+Required DB migration: `prisma/sql/support-ticket-claims.sql`
+(`declinedByIds TEXT[]`, `claimedAt TIMESTAMP(3)`, GIN index). It is registered
+in the production migration manifest and bootstrap allowlist.
+
 ## Build
 
 ```bash

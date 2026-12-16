@@ -94,6 +94,8 @@ fun TicketScreen(state: DeskUiState, viewModel: DeskViewModel) {
     val detail = state.detail
     val active = detail?.ticket ?: state.tickets.firstOrNull { it.publicId == state.selectedId }
     val canWrite = state.user?.canWrite == true
+    val isAssignee = active != null && viewModel.isAssignee(active)
+    val canReply = canWrite && isAssignee
     val closed = active?.status == "CLOSED"
 
     var statusMenu by remember { mutableStateOf(false) }
@@ -169,8 +171,52 @@ fun TicketScreen(state: DeskUiState, viewModel: DeskViewModel) {
             )
         }
 
-        // Status and priority controls
-        if (canWrite && active != null) {
+        // An unclaimed ticket is an order: accept or decline before replying.
+        if (canWrite && active != null && active.assignedTo == null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .panel(fill = PftColors.Amber.copy(alpha = 0.08f), border = PftColors.Amber.copy(alpha = 0.35f))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Eyebrow("AVAILABLE ORDER", PftColors.Amber)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Accept to become the only agent who can reply to this trader.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PftColors.Muted,
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                Button(
+                    onClick = { viewModel.claimTicket(active.publicId) },
+                    enabled = state.busyAction == null,
+                    shape = PftShapes.Pill,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(34.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PftColors.Primary,
+                        contentColor = PftColors.OnPrimary,
+                    ),
+                ) {
+                    Text("Accept", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(
+                    onClick = { viewModel.declineTicket(active.publicId) },
+                    enabled = state.busyAction == null,
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                ) {
+                    Text("Decline", fontSize = 11.sp, color = PftColors.Muted)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
+        // Status and priority controls (only for the assignee)
+        if (canReply) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -275,6 +321,20 @@ fun TicketScreen(state: DeskUiState, viewModel: DeskViewModel) {
             Spacer(Modifier.height(6.dp))
         }
 
+        if (!canReply && active != null && active.assignedTo != null) {
+            Text(
+                "Assigned to ${active.assignedTo.name?.takeIf { it.isNotBlank() } ?: active.assignedTo.email} — you can read this order but cannot communicate with the trader.",
+                style = MaterialTheme.typography.bodySmall,
+                color = PftColors.Amber,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .panel(fill = PftColors.Amber.copy(alpha = 0.07f), border = PftColors.Amber.copy(alpha = 0.25f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+
         if (!canWrite) {
             Text(
                 "Read-only role: you can read tickets but not reply or change them.",
@@ -282,7 +342,7 @@ fun TicketScreen(state: DeskUiState, viewModel: DeskViewModel) {
                 color = PftColors.Amber,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
                     .panel(fill = PftColors.Amber.copy(alpha = 0.07f), border = PftColors.Amber.copy(alpha = 0.25f))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
@@ -390,8 +450,8 @@ fun TicketScreen(state: DeskUiState, viewModel: DeskViewModel) {
             }
         }
 
-        // Composer
-        if (canWrite) {
+        // Composer — only the assignee can communicate with the trader.
+        if (canReply) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -554,7 +614,7 @@ fun TicketScreen(state: DeskUiState, viewModel: DeskViewModel) {
                 Fact("Opened", formatDate(active.createdAt))
                 Spacer(Modifier.height(10.dp))
                 Fact("Assignee", active.assignedTo?.let { it.name?.takeIf { n -> n.isNotBlank() } ?: it.email } ?: "Unassigned")
-                if (canWrite) {
+                if (canWrite && (active.assignedTo == null || isAssignee)) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
