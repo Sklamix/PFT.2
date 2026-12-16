@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Search
@@ -83,8 +85,15 @@ private fun categoryOf(symbol: String): String {
 fun QuotesScreen(
     state: QuotesUiState,
     traderName: String?,
+    signedIn: Boolean,
     onSignOut: () -> Unit,
+    onOpenLogin: () -> Unit,
+    onOpenChart: () -> Unit,
 ) {
+    if (!signedIn) {
+        GuestTradeScreen(onOpenLogin = onOpenLogin, onOpenChart = onOpenChart)
+        return
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("All") }
 
@@ -183,6 +192,161 @@ fun QuotesScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * The Trade tab for a signed-out visitor. Quotes and orders need a trader
+ * session, so the guest gets an honest preview card with the two things that
+ * are actually available: the public live chart and the sign-in tab.
+ */
+@Composable
+private fun GuestTradeScreen(
+    onOpenLogin: () -> Unit,
+    onOpenChart: () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PftGradients.Backdrop),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Eyebrow("PFT TERMINAL", PftColors.Dim)
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        "Market terminal",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PftColors.Foreground,
+                    )
+                }
+                Chip("GUEST", PftColors.Amber)
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .panel(shape = PftShapes.Card, fill = PftColors.Surface, border = PftColors.BorderStrong)
+                    .padding(20.dp),
+            ) {
+                Eyebrow("PREVIEW MODE", PftColors.Dim)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "The market is already open.",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = PftColors.Foreground,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Browse the live chart without signing in. Sign in with your trading login to unlock live quotes, your account, positions and orders.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PftColors.Muted,
+                )
+                Spacer(Modifier.height(18.dp))
+                GuestButton(
+                    text = "Sign in",
+                    primary = true,
+                    onClick = onOpenLogin,
+                )
+                Spacer(Modifier.height(8.dp))
+                GuestButton(
+                    text = "Open live chart",
+                    primary = false,
+                    onClick = onOpenChart,
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .panel(shape = PftShapes.Tile, fill = PftColors.Surface, border = PftColors.Border)
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+            ) {
+                GuestFeature("Live chart", "44 symbols · 6 timeframes · pan & zoom")
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(PftColors.Border),
+                )
+                GuestFeature("Order ticket", "Market and pending orders with SL/TP preview")
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(PftColors.Border),
+                )
+                GuestFeature("Risk guards", "Daily loss and trailing drawdown at a glance")
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestFeature(title: String, detail: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(PftColors.Primary.copy(alpha = 0.7f)),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(
+                title,
+                style = NumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                color = PftColors.Foreground,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                color = PftColors.Muted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuestButton(
+    text: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(PftShapes.Field)
+            .background(if (primary) PftColors.Primary else PftColors.SurfaceHigh)
+            .border(1.dp, if (primary) Color.Transparent else PftColors.BorderStrong, PftShapes.Field)
+            .clickableNoRipple(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+            ),
+            color = if (primary) PftColors.OnPrimary else PftColors.Foreground,
+        )
     }
 }
 

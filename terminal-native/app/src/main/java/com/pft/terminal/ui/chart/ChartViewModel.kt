@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -107,6 +108,8 @@ data class ChartUiState(
     val sessionExpired: Boolean = false,
     val favourites: Set<String> = emptySet(),
     // ------------------------------------------------------------------ trading
+    /** True when a trader session exists; the chart itself works without one. */
+    val signedIn: Boolean = false,
     val bid: Double = 0.0,
     val ask: Double = 0.0,
     val account: AccountView? = null,
@@ -148,13 +151,51 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
     fun start() {
         if (started) return
         started = true
+        _state.value = _state.value.copy(signedIn = repository.session.value != null)
         backgroundJobs += viewModelScope.launch {
             val favourites = runCatching { repository.readFavourites() }.getOrDefault(emptySet())
             _state.value = _state.value.copy(favourites = favourites)
         }
         backgroundJobs += viewModelScope.launch {
+            if (repository.session.value == null) return@launch
             val book = runCatching { repository.cachedBook() }.getOrNull() ?: return@launch
             applyBook(book)
+        }
+        // The chart is public; quotes and the book exist only while signed in.
+        backgroundJobs += viewModelScope.launch {
+            repository.session.collect { session ->
+                val signedIn = session != null
+                val current = _state.value
+                if (signedIn == current.signedIn) return@collect
+                if (signedIn) {
+                    _state.value = current.copy(signedIn = true, sessionExpired = false)
+                    // Do not wait for the next 5 s book tick after sign-in.
+                    refreshAccount()
+                } else {
+                    _state.value = current.copy(
+                        signedIn = false,
+                        // The expiry flag already did its job (the session was
+                        // forgotten); clearing it here keeps the next sign-in clean.
+                        sessionExpired = false,
+                        bid = 0.0,
+                        ask = 0.0,
+                        account = null,
+                        positions = emptyList(),
+                        pendingOrders = emptyList(),
+                        ticket = TicketState(
+                            lotsText = current.ticket.lotsText,
+                            preview = current.ticket.preview,
+                        ),
+                        activePositionId = null,
+                        pendingEdit = null,
+                        protection = null,
+                        submitting = false,
+                        busyPositionId = null,
+                        busyPendingId = null,
+                        bulkBusy = false,
+                    )
+                }
+            }
         }
         restart()
         backgroundJobs += viewModelScope.launch { pollQuotes() }
@@ -241,9 +282,7 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
             } catch (error: ApiException) {
                 if (error.isUnauthorized) {
                     _state.value = _state.value.copy(sessionExpired = true)
-                    return
-                }
-                if (_state.value.symbol == symbol && _state.value.timeframe == timeframe) {
+                } else if (_state.value.symbol == symbol && _state.value.timeframe == timeframe) {
                     _state.value = _state.value.copy(loading = false, error = error.message)
                 }
             }
@@ -253,20 +292,21 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     private suspend fun pollQuotes() {
         while (currentCoroutineContext().isActive) {
-            try {
-                val snapshot = repository.loadQuotes()
-                latestQuotes = snapshot.quotes
-                val symbol = _state.value.symbol
-                val quote = snapshot.quotes.firstOrNull { it.symbol == symbol }
-                if (quote != null && _state.value.symbol == symbol) {
-                    _state.value = _state.value.copy(bid = quote.bid, ask = quote.ask)
+            if (_state.value.signedIn) {
+                try {
+                    val snapshot = repository.loadQuotes()
+                    latestQuotes = snapshot.quotes
+                    val symbol = _state.value.symbol
+                    val quote = snapshot.quotes.firstOrNull { it.symbol == symbol }
+                    if (quote != null && _state.value.symbol == symbol && _state.value.signedIn) {
+                        _state.value = _state.value.copy(bid = quote.bid, ask = quote.ask)
+                    }
+                } catch (error: ApiException) {
+                    if (error.isUnauthorized) {
+                        _state.value = _state.value.copy(sessionExpired = true)
+                    }
+                    // Keep the last quote; the candle poll owns the chart error banner.
                 }
-            } catch (error: ApiException) {
-                if (error.isUnauthorized) {
-                    _state.value = _state.value.copy(sessionExpired = true)
-                    return
-                }
-                // Keep the last quote; the candle poll owns the chart error banner.
             }
             delay(Config.QUOTE_POLL_MS)
         }
@@ -274,13 +314,14 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     private suspend fun pollAccount() {
         while (currentCoroutineContext().isActive) {
-            try {
-                val snapshot = repository.loadAccount()
-                applyBook(snapshot.book)
-            } catch (error: ApiException) {
-                if (error.isUnauthorized) {
-                    _state.value = _state.value.copy(sessionExpired = true)
-                    return
+            if (_state.value.signedIn) {
+                try {
+                    val snapshot = repository.loadAccount()
+                    applyBook(snapshot.book)
+                } catch (error: ApiException) {
+                    if (error.isUnauthorized) {
+                        _state.value = _state.value.copy(sessionExpired = true)
+                    }
                 }
             }
             delay(Config.ACCOUNT_POLL_MS)
@@ -288,6 +329,7 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
     }
 
     private fun refreshAccount() {
+        if (!_state.value.signedIn) return
         viewModelScope.launch {
             try {
                 applyBook(repository.loadAccount().book)
@@ -299,7 +341,7 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     private fun applyBook(book: Book) {
         // A late response for a session that was already closed must not repopulate the book.
-        if (!started) return
+        if (!started || !_state.value.signedIn) return
         val current = _state.value
         val positions = book.positions.filter { it.status.isEmpty() || it.status == "OPEN" }
         val pending = book.pendingOrders.filter { it.status.isEmpty() || it.status == "PENDING" }

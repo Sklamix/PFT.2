@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,7 +59,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pft.terminal.data.dto.AccountView
 import com.pft.terminal.data.repo.TerminalRepository
+import com.pft.terminal.ui.account.AccountScreen
 import com.pft.terminal.ui.chart.ChartScreen
 import com.pft.terminal.ui.chart.ChartViewModel
 import com.pft.terminal.ui.components.Chip
@@ -66,6 +69,7 @@ import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
 import com.pft.terminal.ui.components.panel
 import com.pft.terminal.ui.login.LoginScreen
+import com.pft.terminal.ui.login.LoginUiState
 import com.pft.terminal.ui.login.LoginViewModel
 import com.pft.terminal.ui.quotes.QuotesScreen
 import com.pft.terminal.ui.quotes.QuotesViewModel
@@ -81,20 +85,25 @@ private val TABS = listOf(
     Tab("Trade", Icons.Filled.SwapVert, null),
     Tab("Chart", Icons.Filled.ShowChart, null),
     Tab("History", Icons.Filled.History, "M4"),
-    Tab("More", Icons.Filled.MoreHoriz, "M4"),
+    Tab("Account", Icons.Filled.Person, null),
 )
 
-private enum class Stage { Splash, Login, Shell }
+private const val TRADE_TAB = 0
+private const val CHART_TAB = 1
+private const val ACCOUNT_TAB = 3
+
+private enum class Stage { Splash, Shell }
 
 /**
- * Root of the native app: a session gate, then the four-tab terminal shell.
+ * Root of the native app: a short splash while the stored session is read,
+ * then the terminal shell straight away.
  *
- * The session lives in the repository, not in the activity, so a configuration
- * change (rotation, theme) never re-runs sign-in and never loses the account.
+ * There is no login gate: a visitor lands on the live chart and can look
+ * around the terminal as a guest. Signing in lives in the Account tab, and a
+ * restored session simply unlocks quotes, the book and trading from the start.
  */
 @Composable
 fun AppRoot(repository: TerminalRepository) {
-    val session by repository.session.collectAsState()
     var restored by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -102,14 +111,10 @@ fun AppRoot(repository: TerminalRepository) {
         restored = true
     }
 
-    val stage = when {
-        !restored -> Stage.Splash
-        session == null -> Stage.Login
-        else -> Stage.Shell
-    }
+    val stage = if (!restored) Stage.Splash else Stage.Shell
 
-    // Splash -> login -> terminal is a cross-fade, not a cut: the shell should
-    // feel like it settles in after the session is confirmed.
+    // Splash -> terminal is a cross-fade, not a cut: the shell should feel like
+    // it settles in after the stored session is read.
     AnimatedContent(
         targetState = stage,
         transitionSpec = {
@@ -119,20 +124,6 @@ fun AppRoot(repository: TerminalRepository) {
     ) { current ->
         when (current) {
             Stage.Splash -> Splash()
-            Stage.Login -> {
-                val viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(repository))
-                val state by viewModel.state.collectAsState()
-                LoginScreen(
-                    state = state,
-                    onServer = viewModel::setServer,
-                    onLogin = viewModel::setLogin,
-                    onPassword = viewModel::setPassword,
-                    onSubmit = viewModel::submit,
-                    onStepUpCode = viewModel::setStepUpCode,
-                    onStepUpSubmit = viewModel::submitStepUp,
-                    onStepUpCancel = viewModel::cancelStepUp,
-                )
-            }
             Stage.Shell -> TerminalShell(repository)
         }
     }
@@ -145,24 +136,34 @@ private fun TerminalShell(repository: TerminalRepository) {
     val quotesState by quotesViewModel.state.collectAsState()
     val chartViewModel: ChartViewModel = viewModel(factory = ChartViewModel.Factory(repository))
     val chartState by chartViewModel.state.collectAsState()
+    val loginViewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(repository))
+    val loginState by loginViewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // A visitor lands on the live chart; a signed-in trader lands on the quotes.
+    var tab by rememberSaveable { mutableIntStateOf(if (session == null) CHART_TAB else TRADE_TAB) }
+    var lastAccountId by remember { mutableStateOf(session?.accountId) }
 
     LaunchedEffect(Unit) {
-        quotesViewModel.start()
+        // The chart poll runs for guests too: candles are public.
         chartViewModel.start()
     }
-    // TerminalShell leaves composition on sign-out or session expiry; the
-    // activity-scoped view models must drop their pollers and the previous
-    // account's state before the next sign-in starts them again.
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    LaunchedEffect(session?.accountId) {
+        if (session != null) quotesViewModel.start() else quotesViewModel.stop()
+        val id = session?.accountId
+        // A fresh sign-in jumps to the Trade tab; a restored session is already there.
+        if (id != null && lastAccountId == null) tab = TRADE_TAB
+        lastAccountId = id
+    }
+    LaunchedEffect(quotesState.sessionExpired, chartState.sessionExpired) {
+        if (quotesState.sessionExpired || chartState.sessionExpired) repository.forgetSession()
+    }
+    // The view models are activity-scoped; drop their pollers and the previous
+    // account's state when the shell leaves composition.
+    DisposableEffect(Unit) {
         onDispose {
             quotesViewModel.stop()
             chartViewModel.stop()
         }
-    }
-    LaunchedEffect(quotesState.sessionExpired, chartState.sessionExpired) {
-        if (quotesState.sessionExpired || chartState.sessionExpired) repository.forgetSession()
     }
 
     Box(
@@ -197,20 +198,57 @@ private fun TerminalShell(repository: TerminalRepository) {
                     label = "tab",
                 ) { index ->
                     when (index) {
-                        0 -> QuotesScreen(
+                        TRADE_TAB -> QuotesScreen(
                             state = quotesState,
                             traderName = session?.traderName,
+                            signedIn = session != null,
                             onSignOut = { scope.launch { repository.signOut() } },
+                            onOpenLogin = { tab = ACCOUNT_TAB },
+                            onOpenChart = { tab = CHART_TAB },
                         )
-                        1 -> ChartScreen(
+                        CHART_TAB -> ChartScreen(
                             state = chartState,
                             viewModel = chartViewModel,
+                            onOpenLogin = { tab = ACCOUNT_TAB },
+                        )
+                        ACCOUNT_TAB -> AccountTab(
+                            signedIn = session != null,
+                            traderName = session?.traderName,
+                            account = quotesState.account,
+                            loginState = loginState,
+                            loginViewModel = loginViewModel,
+                            onSignOut = { scope.launch { repository.signOut() } },
                         )
                         else -> Placeholder(TABS[index].label, TABS[index].milestone ?: "M4")
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AccountTab(
+    signedIn: Boolean,
+    traderName: String?,
+    account: AccountView?,
+    loginState: LoginUiState,
+    loginViewModel: LoginViewModel,
+    onSignOut: () -> Unit,
+) {
+    if (signedIn) {
+        AccountScreen(traderName = traderName, account = account, onSignOut = onSignOut)
+    } else {
+        LoginScreen(
+            state = loginState,
+            onServer = loginViewModel::setServer,
+            onLogin = loginViewModel::setLogin,
+            onPassword = loginViewModel::setPassword,
+            onSubmit = loginViewModel::submit,
+            onStepUpCode = loginViewModel::setStepUpCode,
+            onStepUpSubmit = loginViewModel::submitStepUp,
+            onStepUpCancel = loginViewModel::cancelStepUp,
+        )
     }
 }
 

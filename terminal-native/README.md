@@ -8,7 +8,8 @@ native candlestick chart (symbol search, favourites, timeframes, pan/zoom) and
 trading from the chart: BUY/SELL bar, market and pending ticket (LIMIT / STOP /
 STOP_LIMIT), SL/TP preview lines draggable on the chart, position actions
 (close, partial close, modify SL/TP), pending order price edit/cancel, and bulk
-close/cancel. History and settings are not here yet.
+close/cancel. The app opens straight into the terminal: guests land on the live
+chart and sign in from the **Account** tab. History is not here yet.
 
 ## Build
 
@@ -38,6 +39,16 @@ Debug builds use the `com.pft.terminal.debug` application id, so they install
 **alongside** the WebView app instead of replacing it.
 
 ## Sign in
+
+There is no login gate. The app opens into the terminal shell: a visitor lands
+on the Chart tab, which reads the public candles endpoint and stays fully
+interactive (symbols, timeframes, pan/zoom, favourites). Quotes, the account
+book and trading need a trader session, so in guest mode the Trade tab shows a
+preview card and the chart's trade dock offers a "Sign in" button; both jump to
+the **Account** tab, where the login form lives. Once signed in, the Account tab
+shows the trader, the active account and a sign-out button, and the app jumps to
+the Trade tab. Session expiry drops the shell back to guest mode without a
+separate screen.
 
 The native app uses the terminal login, not the website login:
 

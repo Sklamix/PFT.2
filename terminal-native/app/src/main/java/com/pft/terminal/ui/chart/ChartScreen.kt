@@ -79,6 +79,7 @@ import java.util.Locale
 fun ChartScreen(
     state: ChartUiState,
     viewModel: ChartViewModel,
+    onOpenLogin: () -> Unit = {},
 ) {
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var closeIntent by remember { mutableStateOf<CloseIntent?>(null) }
@@ -199,6 +200,7 @@ fun ChartScreen(
                     onOpenPosition = viewModel::openPosition,
                     onOpenPending = viewModel::openPending,
                     onBulk = { bulkAction = it },
+                    onOpenLogin = onOpenLogin,
                 )
             }
         }
@@ -371,22 +373,56 @@ private fun TradeDock(
     onOpenPosition: (String) -> Unit,
     onOpenPending: (String) -> Unit,
     onBulk: (BulkAction) -> Unit,
+    onOpenLogin: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        AccountStrip(state)
-        val positions = state.positions.filter { it.symbol == state.symbol }
-        val pendings = state.pendingOrders.filter { it.symbol == state.symbol }
-        if (positions.isNotEmpty() || pendings.isNotEmpty()) {
-            BookStrip(
-                state = state,
-                positions = positions,
-                pendings = pendings,
-                onOpenPosition = onOpenPosition,
-                onOpenPending = onOpenPending,
-                onBulk = onBulk,
+        if (!state.signedIn) {
+            // Guests get the live chart; quotes and orders need a trader session.
+            GuestTradeDock(onOpenLogin = onOpenLogin)
+        } else {
+            AccountStrip(state)
+            val positions = state.positions.filter { it.symbol == state.symbol }
+            val pendings = state.pendingOrders.filter { it.symbol == state.symbol }
+            if (positions.isNotEmpty() || pendings.isNotEmpty()) {
+                BookStrip(
+                    state = state,
+                    positions = positions,
+                    pendings = pendings,
+                    onOpenPosition = onOpenPosition,
+                    onOpenPending = onOpenPending,
+                    onBulk = onBulk,
+                )
+            }
+            TradeBar(state = state, onOpenTicket = onOpenTicket)
+        }
+    }
+}
+
+@Composable
+private fun GuestTradeDock(onOpenLogin: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .panel(PftShapes.Tile, PftColors.Surface, PftColors.BorderStrong)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Eyebrow("VIEW-ONLY MODE", PftColors.Dim)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "Sign in to see quotes and trade",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = PftColors.Foreground,
             )
         }
-        TradeBar(state = state, onOpenTicket = onOpenTicket)
+        Spacer(Modifier.width(10.dp))
+        TradeButton(
+            text = "Sign in",
+            color = PftColors.Primary,
+            onClick = onOpenLogin,
+        )
     }
 }
 

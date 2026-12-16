@@ -79,10 +79,10 @@ fun LoginScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(horizontal = 22.dp, vertical = 28.dp),
+                .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 116.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(8.dp))
 
             Box(
                 Modifier

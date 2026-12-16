@@ -71,7 +71,14 @@ class LoginViewModel(private val repository: TerminalRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 when (val outcome = repository.signIn(current.login, current.server, current.password)) {
-                    is SignInOutcome.Success -> _state.value = _state.value.copy(busy = false)
+                    is SignInOutcome.Success -> _state.value = _state.value.copy(
+                        busy = false,
+                        // Never keep the password in memory after a successful sign-in.
+                        password = "",
+                        error = null,
+                        stepUpEmail = null,
+                        stepUpCode = "",
+                    )
                     is SignInOutcome.NeedsStepUp -> _state.value = _state.value.copy(
                         busy = false,
                         stepUpEmail = outcome.email,
@@ -98,7 +105,13 @@ class LoginViewModel(private val repository: TerminalRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 repository.completeStepUp(email, current.stepUpCode)
-                _state.value = _state.value.copy(busy = false)
+                _state.value = _state.value.copy(
+                    busy = false,
+                    password = "",
+                    error = null,
+                    stepUpEmail = null,
+                    stepUpCode = "",
+                )
             } catch (error: ApiException) {
                 _state.value = _state.value.copy(busy = false, error = error.message)
             } catch (error: Exception) {
