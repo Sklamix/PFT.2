@@ -65,10 +65,12 @@ navy surfaces, electric blue primary, cyan highlight. Colour is information:
 amber for needs-reply / waiting, green for resolved, red for urgent, cyan for AI.
 Inter is bundled in `res/font`; numbers use tabular figures.
 
-Launcher icon: the speech bubble with a blue check and cyan unread dot
-(`icon-concepts/app-icon.svg`). Four alternative AI-generated concepts are in
-`icon-concepts/01-chat-p.png` … `04-reply-bolt.png`; picking one is a matter of
-replacing the adaptive layers + legacy mipmaps.
+Launcher icon: the chosen concept **01-chat-p** — white speech bubble, blue
+`P` and cyan unread dot. The shipped file is
+`icon-concepts/01-chat-p-clean.png` (white corners removed, navy gradient to
+the edge). It feeds the adaptive layers in `res/drawable-nodpi/` and the legacy
+mipmaps in `res/mipmap-*`. The original four concepts are kept in
+`icon-concepts/01-chat-p.png` … `04-reply-bolt.png`.
 
 ## New-ticket alerts: what works where
 
@@ -88,10 +90,12 @@ project. Until then the 15-minute WorkManager check is the background floor.
 
 `icon-concepts/` holds four separate images to choose from:
 
-1. `01-chat-p.png` — speech bubble + P monogram + cyan unread dot.
+1. `01-chat-p.png` — speech bubble + P monogram + cyan unread dot — **chosen**;
+   the corner-cleaned version `01-chat-p-clean.png` is the shipped icon.
 2. `02-headset-check.png` — headset that reads as a bubble, check in the centre.
 3. `03-ticket-stack.png` — stacked ticket cards with a check and cyan pill.
 4. `04-reply-bolt.png` — outlined bubble with a reply bolt and red unread dot.
 
-`app-icon.svg` is the current built-in mark; `make-android-icons.cjs` rasterises
-the legacy mipmaps with headless Chrome.
+`app-icon.svg` is the earlier built-in mark (bubble + check), kept as a source
+reference; `make-android-icons.cjs` rasterises a concept's SVG via headless
+Chrome if a different concept is chosen.
