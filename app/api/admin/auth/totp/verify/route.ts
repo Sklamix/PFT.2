@@ -5,6 +5,7 @@ import {
   signSession,
 } from '@/lib/admin/auth'
 import { recordActivity } from '@/lib/admin/activity'
+import { publicOriginBlock } from '@/lib/admin/public-origin'
 import { jsonError, safeError } from '@/lib/admin/http'
 import { prisma } from '@/lib/prisma'
 import { consumeSecondFactor } from '@/lib/admin/totp-store'
@@ -46,6 +47,8 @@ async function releaseQuietly(
 }
 
 export async function POST(request: Request) {
+  const blocked = await publicOriginBlock()
+  if (blocked) return blocked
   try {
     const pending = await getPendingAuth()
     if (!pending) {

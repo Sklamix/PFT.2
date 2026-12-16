@@ -8,6 +8,7 @@ import {
   pendingCookieName,
   pendingCookieNames,
 } from '@/lib/admin/constants'
+import { publicOriginBlock } from '@/lib/admin/public-origin'
 import type { AdminSession, Role } from '@/lib/admin/types'
 
 export { ADMIN_COOKIE }
@@ -318,6 +319,10 @@ export async function getAdminSession(): Promise<AdminSession | null> {
 }
 
 export async function requireStaff() {
+  // The public origin never serves the desk, even if OPS_HOST was never set.
+  const blocked = await publicOriginBlock()
+  if (blocked) return { session: null, error: blocked }
+
   const session = await getAdminSession()
   if (!session) {
     return { session: null, error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }

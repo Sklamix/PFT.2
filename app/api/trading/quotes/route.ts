@@ -1,12 +1,25 @@
 import { NextResponse } from 'next/server'
+import { enforceRequestRateLimit } from '@/lib/security/request-rate-limit'
 import { requireTrader } from '@/lib/trader/auth'
 import { getQuoteSnapshots } from '@/lib/trading/market-quotes'
 
 export const dynamic = 'force-dynamic'
 
+// The terminal polls every 2s (30/min). Leave headroom for retries and tab
+// switches, but cap a runaway client before it burns the Fluid CPU budget.
+const QUOTES_LIMIT = 45
+const QUOTES_WINDOW_MS = 60_000
+
 export async function GET() {
-  const { error } = await requireTrader()
+  const { session, error } = await requireTrader()
   if (error) return error
+
+  const limited = await enforceRequestRateLimit({
+    key: `trading:quotes:${session.sub}`,
+    limit: QUOTES_LIMIT,
+    windowMs: QUOTES_WINDOW_MS,
+  })
+  if (limited) return limited
 
   try {
     const quotes = await getQuoteSnapshots()

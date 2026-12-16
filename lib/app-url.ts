@@ -23,7 +23,7 @@
  * cross-environment, for recipients).
  */
 
-const DEFAULT_APP_URL = 'https://professionalfundedtrader.com'
+export const DEFAULT_APP_URL = 'https://professionalfundedtrader.com'
 const DEV_APP_URL = 'http://localhost:3000'
 
 function trimTrailingSlashes(value: string): string {
@@ -50,6 +50,17 @@ function configuredAppUrl(): string | null {
     )
   }
   return trimTrailingSlashes(unquoted)
+}
+
+/**
+ * Canonical public host, used by the admin-origin guard. Unlike `appUrl()` this
+ * never resolves to a preview URL: a preview deployment must not accidentally
+ * unblock the public domain, and the public domain must stay blocked even when
+ * `NEXT_PUBLIC_APP_URL` is unset.
+ */
+export function publicHost(): string {
+  const configured = configuredAppUrl()
+  return new URL(configured ?? DEFAULT_APP_URL).hostname.toLowerCase().replace(/\.$/, '')
 }
 
 function isProductionRuntime(): boolean {

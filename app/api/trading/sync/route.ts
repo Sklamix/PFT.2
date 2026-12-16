@@ -2,10 +2,16 @@ import { TERMINAL_SYMBOLS } from '@/lib/constants/symbols'
 import { readAccount, syncAccount } from '@/lib/trading/engine'
 import { handleError, readJson, respond } from '@/lib/trading/http'
 import { ValidationError } from '@/lib/trading/validation'
+import { enforceRequestRateLimit } from '@/lib/security/request-rate-limit'
 import { authorizeAccount } from '@/lib/trader/guard'
 import { getCloseQuotes } from '@/lib/trading/market-quotes'
 
 export const dynamic = 'force-dynamic'
+
+// Sync runs risk checks and can write to the account book; cap it well above
+// normal UI activity but far below the burst seen on 05.12.
+const SYNC_LIMIT = 15
+const SYNC_WINDOW_MS = 60_000
 
 /**
  * Risk-monitor heartbeat: marks open positions, fires SL/TP and enforces breach rules.
@@ -19,8 +25,15 @@ export async function POST(request: Request) {
     const body = (await readJson(request)) as { accountId?: unknown; quotes?: unknown } | null
     const accountId = typeof body?.accountId === 'string' ? body.accountId.trim() : ''
     if (!accountId) throw new ValidationError('accountId is required')
-    const { error } = await authorizeAccount(accountId)
+    const { session, error } = await authorizeAccount(accountId)
     if (error) return error
+
+    const limited = await enforceRequestRateLimit({
+      key: `trading:sync:${session.sub}`,
+      limit: SYNC_LIMIT,
+      windowMs: SYNC_WINDOW_MS,
+    })
+    if (limited) return limited
 
     const priceSet = await getCloseQuotes(TERMINAL_SYMBOLS)
     if (Object.keys(priceSet.quotes).length === 0) {

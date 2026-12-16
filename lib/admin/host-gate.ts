@@ -17,6 +17,19 @@ export function normaliseHost(value: string | null | undefined): string {
     .replace(/\.$/, '')
 }
 
+/**
+ * Is this the public marketing host? Exact match only: `ops.example.com` is a
+ * different host and must never be caught by a suffix comparison.
+ *
+ * Pure and side-effect free so the deny rule can be tested without a request.
+ */
+export function isPublicAdminHost(host: string | null | undefined, publicHost: string): boolean {
+  const actual = normaliseHost(host)
+  const expected = normaliseHost(publicHost)
+  if (!actual || !expected) return false
+  return actual === expected || actual === `www.${expected}`
+}
+
 export type OpsHostInput = {
   host: string | null | undefined
   configuredOpsHost: string | null | undefined

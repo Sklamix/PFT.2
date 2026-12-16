@@ -8,6 +8,7 @@ import {
   hashPassword,
 } from '@/lib/admin/auth'
 import { recordActivity } from '@/lib/admin/activity'
+import { publicOriginBlock } from '@/lib/admin/public-origin'
 import { jsonError, safeError } from '@/lib/admin/http'
 import { adminRepo } from '@/lib/admin/repository'
 import { readLoginTotpState } from '@/lib/admin/totp-store'
@@ -70,6 +71,8 @@ async function releaseQuietly(
  * half-authenticated visitor cannot reach a single admin screen or API.
  */
 export async function POST(request: Request) {
+  const blocked = await publicOriginBlock()
+  if (blocked) return blocked
   try {
     const { email, password } = (await request.json()) as { email?: string; password?: string }
     if (!email || !password) return jsonError('Email and password are required')
