@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws everything; the platform theme only needs to get out of the
+         way and match the desk background so there is no white flash on start. -->
+    <style name="Theme.PftSupport" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#070B16</item>
+        <item name="android:statusBarColor">#070B16</item>
+        <item name="android:navigationBarColor">#070B16</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

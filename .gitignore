@@ -28,6 +28,13 @@ terminal-native/build/
 terminal-native/app/build/
 terminal-native/local.properties
 
+# Native support desk (Compose) build outputs
+support-native/.gradle/
+support-native/.kotlin/
+support-native/build/
+support-native/app/build/
+support-native/local.properties
+
 # Common ignores
 node_modules
 .next/
