@@ -124,7 +124,76 @@ data class AccountView(
     val drawdownMode: String = "",
     val breachReason: String? = null,
     val activeSiblingDisplayId: String? = null,
+    /** Free demo challenge: simulated funds, never payout-eligible. */
+    val isDemo: Boolean = false,
     val valuation: Valuation = Valuation(),
+)
+
+/** One account row from `/api/auth/me` (the signed-in trader's account list). */
+@Serializable
+data class TraderAccount(
+    val id: String,
+    val displayId: String = "",
+    val status: String = "",
+    val planSize: Int = 0,
+    val isDemo: Boolean = false,
+)
+
+@Serializable
+data class MeResponse(
+    val trader: Trader? = null,
+    val accounts: List<TraderAccount> = emptyList(),
+    val lastActiveAccountId: String? = null,
+)
+
+// ------------------------------------------------------------------ demo accounts
+
+@Serializable
+data class DemoSizeOption(
+    val size: Int,
+    val label: String = "",
+)
+
+@Serializable
+data class DemoChallengeOption(
+    val id: String,
+    val label: String = "",
+    val profitTargetPct: Double = 0.0,
+    val phase2TargetPct: Double? = null,
+    val dailyDrawdownPct: Double = 0.0,
+    val overallDrawdownPct: Double = 0.0,
+    val minTradingDays: Int = 0,
+)
+
+@Serializable
+data class DemoModeOption(
+    val id: String,
+    val label: String = "",
+)
+
+/** `GET /api/accounts/demo` — server-authored options plus current demo usage. */
+@Serializable
+data class DemoPlansResponse(
+    val sizes: List<DemoSizeOption> = emptyList(),
+    val challengeTypes: List<DemoChallengeOption> = emptyList(),
+    val drawdownModes: List<DemoModeOption> = emptyList(),
+    val limit: Int = 0,
+    val active: Int = 0,
+    val error: String? = null,
+)
+
+/** `POST /api/accounts/demo` — server validates size, type, mode and the demo cap. */
+@Serializable
+data class DemoAccountRequest(
+    val planSize: Int,
+    val challengeType: String,
+    val drawdownMode: String,
+)
+
+@Serializable
+data class DemoAccountResponse(
+    val account: TraderAccount? = null,
+    val error: String? = null,
 )
 
 @Serializable

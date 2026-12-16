@@ -15,7 +15,7 @@ const KYC_SELECT = {
   challengeStatus: true,
 } satisfies Prisma.UserSelect
 
-const ACCOUNT_GATE_SELECT = { status: true, phase: true } satisfies Prisma.TradingAccountSelect
+const ACCOUNT_GATE_SELECT = { status: true, phase: true, isDemo: true } satisfies Prisma.TradingAccountSelect
 
 type GateAccount = Prisma.TradingAccountGetPayload<{ select: typeof ACCOUNT_GATE_SELECT }>
 
@@ -27,13 +27,15 @@ const lastDiditPoll = new Map<string, number>()
 /**
  * The aggregate is stored on User.challengeStatus for admin reporting, but it is
  * always re-derived from TradingAccount so account overrides cannot leave it stale.
+ * Demo accounts are excluded: simulated passes must never unlock real KYC.
  */
 function challengeStatusFromAccounts(accounts: readonly GateAccount[]): ChallengeStatus {
-  if (accounts.some((account) => account.phase === 'FUNDED' || account.status === 'FUNDED' || account.status === 'PASSED')) {
+  const real = accounts.filter((account) => !account.isDemo)
+  if (real.some((account) => account.phase === 'FUNDED' || account.status === 'FUNDED' || account.status === 'PASSED')) {
     return 'PASSED'
   }
-  if (accounts.some((account) => account.status === 'BREACHED_DAILY' || account.status === 'BREACHED_MAX' || account.status === 'BREACHED')) {
-    if (!accounts.some((account) => account.status === 'ACTIVE' || account.status === 'PASSED_PHASE_1' || account.status === 'PASSED_PHASE_2')) {
+  if (real.some((account) => account.status === 'BREACHED_DAILY' || account.status === 'BREACHED_MAX' || account.status === 'BREACHED')) {
+    if (!real.some((account) => account.status === 'ACTIVE' || account.status === 'PASSED_PHASE_1' || account.status === 'PASSED_PHASE_2')) {
       return 'FAILED'
     }
   }
@@ -50,10 +52,11 @@ export async function resolveChallengeStatus(userId: string): Promise<ChallengeS
 
 /** Pure form used by both the status aggregate and the KYC eligibility gate. */
 export function kycEligibilityFromAccounts(accounts: readonly GateAccount[]): KycEligibility {
+  const real = accounts.filter((account) => !account.isDemo)
   return {
     // Gate on phase, never on status: status becomes FUNDED only AFTER KYC approval.
-    funded: accounts.some((account) => account.phase === 'FUNDED'),
-    challengePassed: challengeStatusFromAccounts(accounts) === 'PASSED',
+    funded: real.some((account) => account.phase === 'FUNDED'),
+    challengePassed: challengeStatusFromAccounts(real) === 'PASSED',
   }
 }
 

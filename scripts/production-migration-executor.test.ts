@@ -66,6 +66,7 @@ const EXECUTION_MARKERS: ReadonlyArray<readonly [string, string]> = [
   ['checkout-preferences.sql', 'ADD COLUMN IF NOT EXISTS "preferFrozenBackup"'],
   ['checkout-currency-preference.sql', 'ADD COLUMN IF NOT EXISTS "preferredPayCurrency"'],
   ['admin-totp.sql', 'ADD COLUMN IF NOT EXISTS "totpSecretCipher"'],
+  ['demo-accounts.sql', 'ADD COLUMN IF NOT EXISTS "isDemo"'],
   ['commission-backfill.sql', 'SET "commissionConfigured" = true'],
   ['btcusd-instrument.sql', "'inst-btcusd'"],
 ]
@@ -122,6 +123,7 @@ function conditionOwner(sql: string): string | null {
   if (sql.includes('preferFrozenBackup')) return 'checkout-preferences.sql'
   if (sql.includes('preferredPayCurrency')) return 'checkout-currency-preference.sql'
   if (sql.includes('totpSecretCipher') || sql.includes('totpRecoveryCodeHashes')) return 'admin-totp.sql'
+  if (sql.includes("column_name='isDemo'")) return 'demo-accounts.sql'
   if (sql.includes('PromoOffer')) return 'promo-offers.sql'
   // Data-only migrations: their conditions read rows, so they can only hold
   // after that migration's own body has run. Both must be matched before the
@@ -331,6 +333,7 @@ test('the production manifest carries the P1 migrations, the later additions and
       'checkout-preferences.sql',
       'checkout-currency-preference.sql',
       'admin-totp.sql',
+      'demo-accounts.sql',
     ],
   )
   for (const migration of PRODUCTION_MIGRATIONS) {

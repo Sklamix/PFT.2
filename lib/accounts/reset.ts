@@ -59,6 +59,8 @@ export type ResetDiscountInput = {
   updatedAt: Date
   /** Manual fraud finding on the trader, when the caller has it loaded. */
   abuseFlagged?: boolean
+  /** Demo accounts are free and cannot be reset through the paid reset flow. */
+  isDemo?: boolean
 }
 
 export type ResetDiscount = {
@@ -72,6 +74,14 @@ export type ResetDiscount = {
 export function resetDiscount(account: ResetDiscountInput, now: Date = new Date()): ResetDiscount {
   if (account.abuseFlagged) {
     return { eligible: false, reason: ABUSE_RESET_MESSAGE, discountPct: 0, discountValidUntil: null }
+  }
+  if (account.isDemo) {
+    return {
+      eligible: false,
+      reason: 'Demo accounts cannot be reset. Create a new demo account instead.',
+      discountPct: 0,
+      discountValidUntil: null,
+    }
   }
   const breached = ['BREACHED', 'BREACHED_DAILY', 'BREACHED_MAX'].includes(account.status)
   const tradable = ['ACTIVE', 'FUNDED'].includes(account.status)
@@ -102,6 +112,7 @@ export async function getResetEligibility(accountId: string, db: Db = prisma): P
       userId: true,
       status: true,
       isFrozenBackup: true,
+      isDemo: true,
       planSize: true,
       challengeType: true,
       drawdownMode: true,
@@ -117,6 +128,9 @@ export async function getResetEligibility(accountId: string, db: Db = prisma): P
   // condition should ever make a reset look available to an abuser.
   if (account.user.abuseFlaggedAt) {
     throw new ResetError(ABUSE_RESET_MESSAGE, 'abuse')
+  }
+  if (account.isDemo) {
+    throw new ResetError('Demo accounts cannot be reset. Create a new demo account instead.', 'not_breached')
   }
   if (account.user.archivedAt != null) {
     throw new ResetError('Reset is not available for an archived trader.', 'risk')

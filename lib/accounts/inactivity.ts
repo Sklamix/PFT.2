@@ -21,7 +21,8 @@ export async function scanInactiveAccounts(quotes: Quotes, now = new Date()): Pr
   const accounts = await prisma.tradingAccount.findMany({
     // Archived accounts are frozen history: an inactivity breach must never
     // overwrite their state even if a status transition ever left one stale.
-    where: { status: { in: ['ACTIVE', 'FUNDED'] }, archivedAt: null },
+    // Demo accounts are free practice and never warn/close for inactivity.
+    where: { status: { in: ['ACTIVE', 'FUNDED'] }, archivedAt: null, isDemo: false },
     select: {
       id: true,
       displayId: true,

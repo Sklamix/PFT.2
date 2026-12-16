@@ -546,6 +546,14 @@ fun AccountStrip(state: ChartUiState, modifier: Modifier = Modifier) {
             style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
             color = PftColors.Foreground,
         )
+        if (account?.isDemo == true) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "DEMO",
+                style = NumericStyle.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
+                color = PftColors.Amber,
+            )
+        }
         Spacer(Modifier.weight(1f))
         if (account != null && !canOpenExposure(account)) {
             Text(

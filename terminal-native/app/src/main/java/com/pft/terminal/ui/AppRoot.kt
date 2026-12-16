@@ -62,6 +62,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pft.terminal.data.dto.AccountView
 import com.pft.terminal.data.repo.TerminalRepository
 import com.pft.terminal.ui.account.AccountScreen
+import com.pft.terminal.ui.account.AccountUiState
+import com.pft.terminal.ui.account.AccountViewModel
 import com.pft.terminal.ui.chart.ChartScreen
 import com.pft.terminal.ui.chart.ChartViewModel
 import com.pft.terminal.ui.components.Chip
@@ -138,6 +140,8 @@ private fun TerminalShell(repository: TerminalRepository) {
     val chartState by chartViewModel.state.collectAsState()
     val loginViewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(repository))
     val loginState by loginViewModel.state.collectAsState()
+    val accountViewModel: AccountViewModel = viewModel(factory = AccountViewModel.Factory(repository))
+    val accountState by accountViewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
     // A visitor lands on the live chart; a signed-in trader lands on the quotes.
     var tab by rememberSaveable { mutableIntStateOf(if (session == null) CHART_TAB else TRADE_TAB) }
@@ -148,14 +152,27 @@ private fun TerminalShell(repository: TerminalRepository) {
         chartViewModel.start()
     }
     LaunchedEffect(session?.accountId) {
-        if (session != null) quotesViewModel.start() else quotesViewModel.stop()
         val id = session?.accountId
+        if (session != null) {
+            // A switch between accounts keeps the pollers alive but drops the
+            // previous account's book immediately; a fresh sign-in starts them.
+            if (lastAccountId != null && lastAccountId != id) quotesViewModel.onAccountChanged()
+            quotesViewModel.start()
+        } else {
+            quotesViewModel.stop()
+        }
         // A fresh sign-in jumps to the Trade tab; a restored session is already there.
         if (id != null && lastAccountId == null) tab = TRADE_TAB
         lastAccountId = id
     }
-    LaunchedEffect(quotesState.sessionExpired, chartState.sessionExpired) {
-        if (quotesState.sessionExpired || chartState.sessionExpired) repository.forgetSession()
+    LaunchedEffect(
+        quotesState.sessionExpired,
+        chartState.sessionExpired,
+        accountState.sessionExpired,
+    ) {
+        if (quotesState.sessionExpired || chartState.sessionExpired || accountState.sessionExpired) {
+            repository.forgetSession()
+        }
     }
     // The view models are activity-scoped; drop their pollers and the previous
     // account's state when the shell leaves composition.
@@ -214,9 +231,21 @@ private fun TerminalShell(repository: TerminalRepository) {
                         ACCOUNT_TAB -> AccountTab(
                             signedIn = session != null,
                             traderName = session?.traderName,
+                            currentAccountId = session?.accountId,
                             account = quotesState.account,
+                            accountState = accountState,
                             loginState = loginState,
                             loginViewModel = loginViewModel,
+                            onRefreshAccounts = accountViewModel::refresh,
+                            onSelectSize = accountViewModel::selectSize,
+                            onSelectType = accountViewModel::selectType,
+                            onSelectMode = accountViewModel::selectMode,
+                            onCreateDemo = {
+                                accountViewModel.createDemo { tab = TRADE_TAB }
+                            },
+                            onSwitchAccount = { id ->
+                                accountViewModel.switchAccount(id) { tab = TRADE_TAB }
+                            },
                             onSignOut = { scope.launch { repository.signOut() } },
                         )
                         else -> Placeholder(TABS[index].label, TABS[index].milestone ?: "M4")
@@ -231,13 +260,33 @@ private fun TerminalShell(repository: TerminalRepository) {
 private fun AccountTab(
     signedIn: Boolean,
     traderName: String?,
+    currentAccountId: String?,
     account: AccountView?,
+    accountState: AccountUiState,
     loginState: LoginUiState,
     loginViewModel: LoginViewModel,
+    onRefreshAccounts: () -> Unit,
+    onSelectSize: (Int) -> Unit,
+    onSelectType: (String) -> Unit,
+    onSelectMode: (String) -> Unit,
+    onCreateDemo: () -> Unit,
+    onSwitchAccount: (String) -> Unit,
     onSignOut: () -> Unit,
 ) {
     if (signedIn) {
-        AccountScreen(traderName = traderName, account = account, onSignOut = onSignOut)
+        AccountScreen(
+            traderName = traderName,
+            currentAccountId = currentAccountId,
+            account = account,
+            state = accountState,
+            onRefresh = onRefreshAccounts,
+            onSelectSize = onSelectSize,
+            onSelectType = onSelectType,
+            onSelectMode = onSelectMode,
+            onCreateDemo = onCreateDemo,
+            onSwitchAccount = onSwitchAccount,
+            onSignOut = onSignOut,
+        )
     } else {
         // Opening the tab retries the server list if the first attempt failed
         // (e.g. the app was launched before the network was ready).

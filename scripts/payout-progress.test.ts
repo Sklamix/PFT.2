@@ -41,8 +41,8 @@ test('every purchased account gets its own progress entry', () => {
   const panel = source('components/dashboard/payout-progress.tsx')
 
   assert.match(readModel, /progress: PayoutProgress\[\]/)
-  // One entry per account, not only the funded ones.
-  assert.match(readModel, /const progress: PayoutProgress\[\] = accounts\.map/)
+  // One entry per account, not only the funded ones (demo accounts have no payout path).
+  assert.match(readModel, /const progress: PayoutProgress\[\] = payoutAccounts\.map/)
   assert.match(readModel, /return \{\s*payouts: payoutRows[\s\S]*?progress,\s*\}/)
 
   assert.match(panel, /entries\.map\(\(entry\) => \(\s*<AccountPayoutProgressCard/)

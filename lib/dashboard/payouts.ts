@@ -96,6 +96,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
       planSize: true,
       status: true,
       phase: true,
+      isDemo: true,
       equity: true,
       currentEquity: true,
       initialBalance: true,
@@ -114,7 +115,10 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     take: 50,
   })
 
-  const accountIds = accounts.map((account) => account.id)
+  // Demo accounts run on simulated funds: they have no payout path and never
+  // appear in payout eligibility, progress or certificate projections.
+  const payoutAccounts = accounts.filter((account) => !account.isDemo)
+  const accountIds = payoutAccounts.map((account) => account.id)
   // Funding resets the account row in place. The first trade on that row can belong to
   // the evaluation, so the payout window starts at the funding audit marker instead.
   const fundingMarkers = await prisma.auditLog.findMany({
@@ -159,7 +163,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
   // formula) and the eligibility timer (7-calendar-day blocks).
   const now = new Date()
   const fundedAccounts: FundedAccountSummary[] = []
-  for (const account of accounts.filter((item) => item.status === 'FUNDED')) {
+  for (const account of payoutAccounts.filter((item) => item.status === 'FUNDED')) {
     const own = payouts.filter((payout) => payout.accountId === account.id)
     const paid = own
       .filter((payout) => payout.status === 'DISBURSED' || payout.status === 'MANUALLY_PAID')
@@ -213,7 +217,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     where: { id: userId },
     select: { kycStatus: true, riskFlaggedAt: true, abuseFlaggedAt: true },
   })
-  const fundedIds = accounts.filter((item) => item.status === 'FUNDED').map((item) => item.id)
+  const fundedIds = payoutAccounts.filter((item) => item.status === 'FUNDED').map((item) => item.id)
   const earliestFunding = fundedIds
     .map((id) => fundingTimeByAccount.get(id))
     .filter((value): value is Date => Boolean(value))
@@ -259,7 +263,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     holdsByAccount.set(accountId, { reason: hold.active ? hold.reason : null, news: Boolean(news) })
   }
 
-  const progress: PayoutProgress[] = accounts.map((account) => {
+  const progress: PayoutProgress[] = payoutAccounts.map((account) => {
     const own = payouts.filter((payout) => payout.accountId === account.id)
     const funded = fundedAccounts.find((item) => item.id === account.id) ?? null
     const holds = holdsByAccount.get(account.id) ?? { reason: null, news: false }
@@ -318,7 +322,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     })
   })
 
-  const allAccounts: AccountOption[] = accounts.map((account) => {
+  const allAccounts: AccountOption[] = payoutAccounts.map((account) => {
     const equity = Number(account.equity) || Number(account.currentEquity) || Number(account.currentBalance)
     return {
       id: account.id,
@@ -339,7 +343,7 @@ export async function getPayoutsData(userId: string): Promise<PayoutsData> {
     }
   })
 
-  const certificates: CertificateCard[] = accounts
+  const certificates: CertificateCard[] = payoutAccounts
     .filter((account) => account.status === 'FUNDED' || account.status.startsWith('PASSED'))
     .map((account) => {
       const kind: CertificateCard['kind'] =

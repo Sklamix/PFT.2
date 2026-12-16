@@ -98,6 +98,7 @@ const ALLOWED_SQL_FILES = [
   'checkout-preferences.sql',
   'checkout-currency-preference.sql',
   'admin-totp.sql',
+  'demo-accounts.sql',
 ]
 
 /**

@@ -373,6 +373,10 @@ private fun TopBar(
                 color = PftColors.Foreground,
             )
         }
+        if (account?.isDemo == true) {
+            Chip("DEMO", PftColors.Amber)
+            Spacer(Modifier.width(8.dp))
+        }
         if (stale && at > 0) {
             Chip("STALE ${clockTime(at)}", PftColors.Amber)
             Spacer(Modifier.width(8.dp))
@@ -398,7 +402,11 @@ private fun EquityCard(account: AccountView?) {
             .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("EQUITY", PftColors.Muted, Modifier.weight(1f))
+            Eyebrow(
+                if (account?.isDemo == true) "EQUITY · DEMO" else "EQUITY",
+                if (account?.isDemo == true) PftColors.Amber else PftColors.Muted,
+                Modifier.weight(1f),
+            )
             Box(
                 Modifier
                     .clip(PftShapes.Pill)

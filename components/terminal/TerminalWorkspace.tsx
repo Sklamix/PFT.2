@@ -376,7 +376,7 @@ function formatDate(value: Date) {
 
 interface TraderMe {
   trader: { sub: string; email: string; name: string }
-  accounts: { id: string; displayId: string; status: string; planSize: number }[]
+  accounts: { id: string; displayId: string; status: string; planSize: number; isDemo?: boolean }[]
   lastActiveAccountId: string | null
   timeZone?: string | null
 }
@@ -413,7 +413,7 @@ function AccountBar({
               >
                 {trader.accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.displayId} · {account.status.replace(/_/g, ' ').toLowerCase()}
+                    {account.isDemo ? 'DEMO · ' : ''}{account.displayId} · {account.status.replace(/_/g, ' ').toLowerCase()}
                   </option>
                 ))}
               </select>

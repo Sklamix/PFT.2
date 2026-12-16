@@ -2,8 +2,10 @@ import type { Prisma } from '@prisma/client'
 
 export const MAX_ACTIVE_ACCOUNTS = 3
 export const MAX_AGGREGATE_ALLOCATION = 200_000
+/** Free demo accounts have their own cap and never consume real allocation limits. */
+export const MAX_ACTIVE_DEMO_ACCOUNTS = 3
 
-const ACTIVE_STATUSES = ['ACTIVE', 'FUNDED', 'PASSED', 'PASSED_PHASE_1', 'PASSED_PHASE_2'] as const
+export const ACTIVE_STATUSES = ['ACTIVE', 'FUNDED', 'PASSED', 'PASSED_PHASE_1', 'PASSED_PHASE_2'] as const
 
 export class AccountLimitError extends Error {
   constructor(
@@ -56,6 +58,9 @@ export async function getAccountUsage(
     where: {
       userId: { in: relatedUserIds },
       status: { in: [...ACTIVE_STATUSES] },
+      // Demo accounts are free simulated challenges: they never consume the paid
+      // account count or allocation limits.
+      isDemo: false,
     },
     select: { planSize: true },
   })
@@ -65,6 +70,16 @@ export async function getAccountUsage(
     allocation: accounts.reduce((sum, account) => sum + account.planSize, 0),
     relatedUserIds,
   }
+}
+
+/** Number of active/funded/passed demo accounts owned by the trader. */
+export async function getActiveDemoAccountCount(
+  tx: Pick<Prisma.TransactionClient, 'tradingAccount'>,
+  userId: string,
+): Promise<number> {
+  return tx.tradingAccount.count({
+    where: { userId, isDemo: true, status: { in: [...ACTIVE_STATUSES] } },
+  })
 }
 
 export async function checkAccountLimits(

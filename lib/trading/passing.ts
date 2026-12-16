@@ -4,6 +4,7 @@ import { CHALLENGES } from '@/lib/challenges'
 import { toDecimal } from '@/lib/finance/money'
 import { countUnresolvedFxReconciliations, unresolvedFxGate } from '@/lib/finance/fx-gate'
 import { berlinDayKey as dayKey, challengeKey, isTargetLockedState } from './target-lock'
+import { fundPassedAccount } from './funding'
 
 export type PassingResult =
   | { status: 'noop'; reason: string }
@@ -116,6 +117,7 @@ export async function evaluateAccountPassing(
         profitTarget: true,
         tradingDaysCount: true,
         createdAt: true,
+        isDemo: true,
       },
     })
     if (!account) return { status: 'noop', reason: 'account_not_found' }
@@ -192,6 +194,15 @@ export async function evaluateAccountPassing(
         },
       })
       await expireLinkedBackups(tx, account.id)
+      if (account.isDemo) {
+        // Demo challenges skip the real-money KYC gate and become funded at once,
+        // so the trader can experience the full Challenge → Funded lifecycle.
+        await fundPassedAccount(
+          account.id,
+          { trigger: 'demo_pass', reason: 'Demo challenge passed: funded automatically' },
+          tx,
+        )
+      }
       return { status: 'passed', phase: 'ONE_STEP' }
     }
 
@@ -279,6 +290,13 @@ export async function evaluateAccountPassing(
       },
     })
     await expireLinkedBackups(tx, account.id)
+    if (account.isDemo) {
+      await fundPassedAccount(
+        account.id,
+        { trigger: 'demo_pass', reason: 'Demo challenge passed: funded automatically' },
+        tx,
+      )
+    }
     return { status: 'passed', phase: 'TWO_STEP' }
   }
   return existingTx ? run(existingTx) : prisma.$transaction(run)
@@ -361,6 +379,7 @@ export async function canFundAccount(accountId: string) {
     select: {
       phase: true,
       status: true,
+      isDemo: true,
       user: { select: { kycStatus: true } },
     },
   })
@@ -368,7 +387,7 @@ export async function canFundAccount(accountId: string) {
   if (account.phase !== 'FUNDED' || (account.status !== 'PASSED' && account.status !== 'PASSED_PHASE_2')) {
     return { ok: false as const, reason: 'account_not_passed' }
   }
-  if (account.user.kycStatus !== 'APPROVED') {
+  if (!account.isDemo && account.user.kycStatus !== 'APPROVED') {
     return { ok: false as const, reason: 'kyc_not_approved' }
   }
   const fxGate = unresolvedFxGate(

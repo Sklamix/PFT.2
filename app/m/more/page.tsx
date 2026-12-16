@@ -145,7 +145,14 @@ export default function MobileMorePage() {
                   item.id === activeAccountId ? 'border-primary text-primary' : 'border-border'
                 }`}
               >
-                <span>{item.displayId}</span>
+                <span className="flex items-center gap-2">
+                  {item.displayId}
+                  {item.isDemo ? (
+                    <span className="rounded border border-amber-500/40 px-1.5 py-0.5 font-mono text-[10px] uppercase text-amber-300">
+                      Demo
+                    </span>
+                  ) : null}
+                </span>
                 <span className="text-xs text-muted-foreground">{item.status}</span>
               </button>
             ))}

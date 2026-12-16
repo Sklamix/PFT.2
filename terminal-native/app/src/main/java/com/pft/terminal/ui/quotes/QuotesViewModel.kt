@@ -48,21 +48,36 @@ class QuotesViewModel(private val repository: TerminalRepository) : ViewModel() 
     private val lastBid = mutableMapOf<String, Double>()
     private var started = false
     private val jobs = mutableListOf<kotlinx.coroutines.Job>()
+    private var accountJob: kotlinx.coroutines.Job? = null
 
     fun start() {
         if (started) return
         started = true
         jobs += viewModelScope.launch { pollQuotes() }
-        jobs += viewModelScope.launch { pollAccount() }
+        accountJob = viewModelScope.launch { pollAccount() }
     }
 
     /** Stops polling and drops the previous session's state (sign-out / expiry). */
     fun stop() {
         jobs.forEach { it.cancel() }
         jobs.clear()
+        accountJob?.cancel()
+        accountJob = null
         lastBid.clear()
         started = false
         _state.value = QuotesUiState()
+    }
+
+    /**
+     * The trader switched accounts: drop the previous account's book at once and
+     * re-read it without waiting for the next poll tick. Quotes stay on screen —
+     * they are the same for every account.
+     */
+    fun onAccountChanged() {
+        if (!started) return
+        _state.value = _state.value.copy(account = null, sessionExpired = false)
+        accountJob?.cancel()
+        accountJob = viewModelScope.launch { pollAccount() }
     }
 
     private suspend fun pollQuotes() {

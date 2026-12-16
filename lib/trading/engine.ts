@@ -87,6 +87,7 @@ type Working = {
   withdrawnProfit: number
   leverage: number
   drawdownMode: string
+  isDemo: boolean
   archivedAt: Date | null
   maxDailyLoss: number
   maxTrailingDrawdown: number
@@ -150,6 +151,7 @@ function load(tx: BookTx): Working {
     withdrawnProfit: account.withdrawnProfit,
     leverage: parseLeverage(account.leverage),
     drawdownMode: account.drawdownMode,
+    isDemo: account.isDemo,
     archivedAt: account.archivedAt ?? null,
     maxDailyLoss: account.maxDailyLoss > 0 ? account.maxDailyLoss : DEFAULT_MAX_DAILY_LOSS,
     maxTrailingDrawdown: account.maxTrailingDrawdown > 0 ? account.maxTrailingDrawdown : DEFAULT_MAX_TRAILING_DRAWDOWN,
@@ -907,6 +909,7 @@ async function payload(w: Working, metrics: RiskMetrics): Promise<BookPayload> {
     userId: w.tx.account.userId,
     status: w.status,
     breachReason: w.breachReason,
+    isDemo: w.isDemo,
     activeSiblingAccountId: sibling?.id ?? null,
     activeSiblingDisplayId: sibling?.displayId ?? null,
     leverage: w.leverage,

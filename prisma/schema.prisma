@@ -305,6 +305,8 @@ model TradingAccount {
   mt5Server            String
   /** Optional trader-facing alias shown instead of the system displayId. */
   customName           String?
+  /** Free demo challenge: full evaluation/funding rules on simulated funds, never payout-eligible. */
+  isDemo               Boolean        @default(false)
   planSize             Int
   challengeType        ChallengeType
   phase                AccountPhase

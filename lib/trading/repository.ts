@@ -26,6 +26,8 @@ export type AccountRow = {
   archivedAt: Date | null
   leverage: string
   drawdownMode: string
+  /** Free demo challenge: simulated funds, never payout-eligible. */
+  isDemo: boolean
   breachReason: string | null
   initialBalance: number
   currentBalance: number
@@ -827,6 +829,8 @@ function prismaBook(tx: Tx, account: AccountRow, positions: Position[], pendingO
           userId: account.userId,
           id: { notIn: [accountId, standby.id] },
           status: { in: ['ACTIVE', 'FUNDED', 'PASSED', 'PASSED_PHASE_1', 'PASSED_PHASE_2'] },
+          // Demo accounts never consume real allocation limits.
+          isDemo: false,
         },
         select: { planSize: true },
       })
@@ -910,6 +914,7 @@ async function withPrismaBook<T>(accountId: string, fn: (book: BookTx) => Promis
         archivedAt: row.archivedAt,
         leverage: row.leverage,
         drawdownMode: row.drawdownMode,
+        isDemo: row.isDemo,
         breachReason: row.breachReason,
         initialBalance: Number(row.initialBalance),
         currentBalance: Number(row.currentBalance),
@@ -990,6 +995,7 @@ function mockAccount(id: string, status: string, offsetMs: number): MockAccount 
     archivedAt: null,
     leverage: '1:100',
     drawdownMode: 'trailing',
+    isDemo: true,
     breachReason: null,
     initialBalance: 100_000,
     currentBalance: 100_000,

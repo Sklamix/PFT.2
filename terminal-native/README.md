@@ -4,12 +4,15 @@ The native replacement for the Capacitor WebView app in `../terminal-app/`.
 Architecture and milestones: `../docs/native-app-plan.md`.
 
 Status: **M1 + M3** — sign-in, live quotes, account header, offline cache,
-native candlestick chart (symbol search, favourites, timeframes, pan/zoom) and
+native candlestick chart (symbol search, favourites, timeframes, pan/zoom),
 trading from the chart: BUY/SELL bar, market and pending ticket (LIMIT / STOP /
 STOP_LIMIT), SL/TP preview lines draggable on the chart, position actions
-(close, partial close, modify SL/TP), pending order price edit/cancel, and bulk
-close/cancel. The app opens straight into the terminal: guests land on the live
-chart and sign in from the **Account** tab. History is not here yet.
+(close, partial close, modify SL/TP), pending order price edit/cancel, bulk
+close/cancel, and free **demo challenge accounts** created from the Account tab
+(pick size, 1-Step/2-Step and drawdown mode; switch between accounts; demo
+accounts carry a DEMO badge and are funded on pass). The app opens straight into
+the terminal: guests land on the live chart and sign in from the **Account**
+tab. History is not here yet.
 
 ## Build
 
@@ -63,6 +66,31 @@ cached locally so the picker opens populated, refreshes when the Account tab is
 opened, and offers Retry plus manual entry if the request fails. The last chosen
 server is remembered across launches. The list matches the accounts that exist
 in the database.
+
+## Demo accounts
+
+The Account tab is also the account switcher and the demo builder. The phone
+computes none of it: `GET /api/accounts/demo` returns the available sizes,
+challenge types, drawdown modes and the trader's demo usage (`active / limit`);
+`POST /api/accounts/demo` validates the selection server-side and provisions a
+real Challenge row on the trading server with `isDemo: true`. The app only sends
+`{ planSize, challengeType, drawdownMode }` and renders the server's answer.
+
+- A demo account is a full Challenge (1-Step or 2-Step, trailing or static
+  drawdown, same sizes as paid tiers) on simulated funds. It trades through the
+  same engine and can be passed to **Funded** like a paid account — funding is
+  automatic on pass, without a KYC gate.
+- Demo money can never be withdrawn: payouts are refused server-side with
+  `DEMO_ACCOUNT`, and demo accounts are excluded from payout progress,
+  certificates, KYC gates, public funded stats and paid allocation limits.
+- Up to 3 active demo accounts per trader. Active, passed and funded demo
+  accounts count toward the cap; a breached demo account leaves the active
+  count and frees a slot. Switching to another account drops the previous book
+  from memory and cache, and the choice is persisted with
+  `POST /api/terminal/active-account`.
+- Demo accounts show an amber `DEMO` tag in the account list, the Trade header
+  (`EQUITY · DEMO`), the chart's equity strip and the Account card, with a note
+  that simulated funds are not withdrawable.
 
 ## Design
 

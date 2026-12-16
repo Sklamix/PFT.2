@@ -34,7 +34,7 @@
     "test:ai-coaching": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/ai-coaching.test.ts",
     "test:sidebar-collapsed": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/sidebar-collapsed.test.ts",
     "test:promo-offers": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/promo-offers.test.ts",
-  "test:rule-proximity": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/rule-proximity.test.ts",
+    "test:rule-proximity": "node scripts/run-db-free-tests.cjs --experimental-test-module-mocks --import tsx --test scripts/rule-proximity.test.ts",
     "test:ai-grounding": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/rulebook-access.test.ts scripts/ai-grounding.test.ts scripts/ai-claim-guard.test.ts scripts/ai-prompt-grounding.test.ts scripts/ai-support-grounding.test.ts scripts/ai-grounding-fixtures.test.ts scripts/ai-language.test.ts scripts/ai-chat-turns.test.ts",
     "test:ai-typos": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/ai-typos.test.ts",
     "test:groq-provider": "node scripts/run-db-free-tests.cjs --import tsx --test scripts/groq-provider.test.ts",
@@ -114,7 +114,8 @@
     "db:push:prod": "node scripts/db-push.cjs --prod",
     "db:push:raw": "prisma db push",
     "db:backup:prod": "node scripts/db-backup.cjs --prod",
-    "db:migrate:prod": "node scripts/db-migrate-prod.cjs"
+    "db:migrate:prod": "node scripts/db-migrate-prod.cjs",
+    "test:demo": "node --experimental-transform-types --import ./scripts/ts-resolve.mjs --test scripts/demo-accounts.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

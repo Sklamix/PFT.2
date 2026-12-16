@@ -274,6 +274,11 @@ export function OverviewCockpit() {
                   >
                     <ShieldCheck className="size-[13px]" style={{ color: BLUE }} strokeWidth={1.75} aria-hidden="true" />
                     <span>{selected.primaryLabel}</span>
+                    {selected.isDemo ? (
+                      <span className="rounded-full border border-amber-500/40 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-amber-300">
+                        Demo
+                      </span>
+                    ) : null}
                     <span className="text-[11px] font-normal text-[#8FA3C4]">({phaseLabel(selected)})</span>
                     <ChevronDown className="size-3 text-[#8FA3C4]" aria-hidden="true" />
                   </DropdownMenuTrigger>
@@ -291,6 +296,11 @@ export function OverviewCockpit() {
                               {account.primaryLabel}
                               {account.customName?.trim() ? (
                                 <span className="font-mono text-[10px] font-normal text-slate-500">#{account.displayId}</span>
+                              ) : null}
+                              {account.isDemo ? (
+                                <span className="rounded border border-amber-500/40 px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-amber-300">
+                                  Demo
+                                </span>
                               ) : null}
                             </span>
                             <span className="flex items-center gap-2 text-[11px] text-[#8FA3C4]">

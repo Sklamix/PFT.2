@@ -58,6 +58,14 @@ class SnapshotCache(private val context: Context) {
         }
     }
 
+    /** Drops the cached account book only (used when switching accounts). */
+    suspend fun clearBook() {
+        context.snapshotStore.edit { prefs ->
+            prefs.remove(Keys.BOOK_JSON)
+            prefs.remove(Keys.BOOK_AT)
+        }
+    }
+
     suspend fun readQuotes(): Pair<String, Long>? {
         val prefs = context.snapshotStore.data.first()
         val json = prefs[Keys.QUOTES_JSON] ?: return null

@@ -8,6 +8,9 @@ import com.pft.terminal.data.dto.BookEnvelope
 import com.pft.terminal.data.dto.CandlesResponse
 import com.pft.terminal.data.dto.CancelPendingRequest
 import com.pft.terminal.data.dto.CloseRequest
+import com.pft.terminal.data.dto.DemoAccountRequest
+import com.pft.terminal.data.dto.DemoPlansResponse
+import com.pft.terminal.data.dto.MeResponse
 import com.pft.terminal.data.dto.OrderRequest
 import com.pft.terminal.data.dto.PendingOrderModifyRequest
 import com.pft.terminal.data.dto.PendingOrderRequest
@@ -15,6 +18,7 @@ import com.pft.terminal.data.dto.ProtectionRequest
 import com.pft.terminal.data.dto.Quote
 import com.pft.terminal.data.dto.QuotePayload
 import com.pft.terminal.data.dto.QuotesResponse
+import com.pft.terminal.data.dto.TraderAccount
 import com.pft.terminal.data.dto.TradingEnvelope
 import com.pft.terminal.data.net.ApiException
 import com.pft.terminal.data.net.TerminalApi
@@ -126,6 +130,52 @@ class TerminalRepository(
         _session.value = null
     }
 
+    // ------------------------------------------------------------------ accounts
+    //
+    // The account list, demo plans and demo creation all come from the server:
+    // the phone never decides which sizes exist, what the rules are, or whether
+    // the demo cap is reached. The app only renders the server's answer.
+
+    suspend fun loadAccounts(): MeResponse = api.me()
+
+    suspend fun loadDemoPlans(): DemoPlansResponse = api.demoPlans()
+
+    suspend fun createDemoAccount(
+        planSize: Int,
+        challengeType: String,
+        drawdownMode: String,
+    ): TraderAccount {
+        val response = api.createDemoAccount(
+            DemoAccountRequest(
+                planSize = planSize,
+                challengeType = challengeType,
+                drawdownMode = drawdownMode,
+            ),
+        )
+        return response.account
+            ?: throw ApiException(0, response.error ?: "The demo account could not be created.")
+    }
+
+    /**
+     * Switches the live trading account: the cached book of the old account is
+     * dropped, the session is repointed and the choice is persisted server-side
+     * so the next launch opens on the same account.
+     */
+    suspend fun switchAccount(accountId: String, displayId: String?) {
+        val current = _session.value ?: throw ApiException(401, "Not signed in.")
+        if (current.accountId == accountId) return
+        cache.clearBook()
+        val next = current.copy(
+            accountId = accountId,
+            displayId = displayId?.takeIf { it.isNotBlank() } ?: current.displayId,
+        )
+        cache.writeSession(next)
+        _session.value = next
+        // Losing the persisted preference is not fatal: the switch already took
+        // effect locally and the next switch will try again.
+        runCatching { api.setActiveAccount(accountId) }
+    }
+
     suspend fun loadQuotes(): QuotesSnapshot {
         val cached = cache.readQuotes()
         val fallback = cached?.let { (jsonText, at) ->
@@ -157,6 +207,9 @@ class TerminalRepository(
         }
         return try {
             val envelope = api.account(accountId)
+            // A response for an account the trader already switched away from
+            // must not be cached or shown as the current book.
+            if (_session.value?.accountId != accountId) throw ApiException(0, "Account switched.")
             if (envelope.ok && envelope.book != null) {
                 val at = System.currentTimeMillis()
                 cache.writeBook(json.encodeToString(BookEnvelope.serializer(), envelope), at)
@@ -166,6 +219,7 @@ class TerminalRepository(
             }
         } catch (error: ApiException) {
             if (error.isUnauthorized) throw error
+            if (_session.value?.accountId != accountId) throw ApiException(0, "Account switched.")
             fallback ?: throw error
         }
     }
@@ -311,7 +365,9 @@ class TerminalRepository(
         _session.value?.accountId ?: throw ApiException(401, "Not signed in.")
 
     private suspend fun rememberBook(envelope: TradingEnvelope): TradingEnvelope {
-        envelope.book?.let { book ->
+        val book = envelope.book
+        // Only cache a book that belongs to the account that is still selected.
+        if (book != null && book.account.id == _session.value?.accountId) {
             val stored = BookEnvelope(ok = true, book = book)
             cache.writeBook(
                 json.encodeToString(BookEnvelope.serializer(), stored),

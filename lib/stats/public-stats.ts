@@ -109,7 +109,10 @@ async function ensureStatsRow() {
  */
 async function listPublicCertificates(): Promise<PublicCertificate[]> {
   const rows = await prisma.certificate.findMany({
-    where: { status: 'VERIFIED' },
+    where: {
+      status: 'VERIFIED',
+      OR: [{ accountId: null }, { account: { isDemo: false } }],
+    },
     orderBy: { issuedAt: 'desc' },
     take: PUBLIC_CERTIFICATE_LIMIT,
     select: {
@@ -325,7 +328,7 @@ export async function recalculatePlatformStats() {
     }),
     prisma.payoutProof.groupBy({ by: ['countryCode'] }),
     prisma.tradingAccount.count({
-      where: { OR: [{ phase: 'FUNDED' }, { status: 'FUNDED' }] },
+      where: { isDemo: false, OR: [{ phase: 'FUNDED' }, { status: 'FUNDED' }] },
     }),
   ])
 

@@ -18,6 +18,7 @@ export type OverviewAccount = {
   phase: string
   status: string
   challengeType: string
+  isDemo: boolean
   equity: number
   balance: number
   startingBalance: number
@@ -104,6 +105,7 @@ export async function getTraderOverview(userId: string): Promise<OverviewData> {
       phase: account.phase,
       status: account.status,
       challengeType: account.challengeType,
+      isDemo: account.isDemo,
       equity: round2(equity),
       balance: round2(balance),
       startingBalance: round2(startingBalance),

@@ -13,6 +13,7 @@ import { PAYOUT_EXECUTION_POLICIES } from '@/lib/admin/payout-execution'
 
 const ELIGIBILITY_STATUS: Record<PayoutEligibilityCode, number> = {
   ACCOUNT_NOT_FOUND: 404,
+  DEMO_ACCOUNT: 403,
   KYC_REQUIRED: 403,
   NO_TRADES: 400,
   PAYOUT_TOO_EARLY: 400,
@@ -130,6 +131,7 @@ export async function POST(request: Request) {
           userId: true,
           status: true,
           archivedAt: true,
+          isDemo: true,
           riskReviewAt: true,
           initialBalance: true,
           startingBalance: true,
@@ -146,6 +148,8 @@ export async function POST(request: Request) {
       })
       if (!account) return { error: 'FUNDED_ACCOUNT_NOT_FOUND' as const }
       if (account.archivedAt != null) return { error: 'FUNDED_ACCOUNT_NOT_FOUND' as const }
+      // Demo money is simulated: it can never leave the platform.
+      if (account.isDemo) return { error: 'DEMO_ACCOUNT' as const }
 
       // D8: ANY inactivity-closure claim — live or stale — blocks new payouts. A stale
       // claim is resolved only by the closure worker (takeover/finalize/release) or the
@@ -257,6 +261,7 @@ export async function POST(request: Request) {
           id: account.id,
           userId: session.sub,
           status: 'FUNDED',
+          isDemo: false,
           reservedPayoutAmount: account.reservedPayoutAmount,
           currentBalance: account.currentBalance,
           currentEquity: account.currentEquity,
@@ -328,6 +333,12 @@ export async function POST(request: Request) {
         return NextResponse.json(
           { error: 'This account is being closed for inactivity. Payout requests are unavailable.' },
           { status: 409 },
+        )
+      }
+      if (payout.error === 'DEMO_ACCOUNT') {
+        return NextResponse.json(
+          { error: 'Demo accounts use simulated funds and cannot request payouts.', code: 'DEMO_ACCOUNT' },
+          { status: 403 },
         )
       }
       if (payout.error === 'FUNDED_ACCOUNT_NOT_FOUND') {

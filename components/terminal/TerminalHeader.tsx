@@ -73,6 +73,15 @@ export function TerminalHeader() {
             </div>
           </div>
           <StatusChip status={account ? account.status : '—'} />
+          {account?.isDemo ? (
+            <span
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-amber-300"
+              title="Demo account: simulated funds, payouts are not available."
+            >
+              <span className="size-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+              DEMO · SIMULATED
+            </span>
+          ) : null}
           <span
             className={cn(
               'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em]',

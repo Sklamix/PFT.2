@@ -1,6 +1,13 @@
 import { randomInt } from 'crypto'
 import type { Prisma } from '@prisma/client'
-import { accountLimitError, checkAccountLimits, lockAllocationCluster } from '@/lib/accounts/limits'
+import {
+  AccountLimitError,
+  MAX_ACTIVE_DEMO_ACCOUNTS,
+  accountLimitError,
+  checkAccountLimits,
+  getActiveDemoAccountCount,
+  lockAllocationCluster,
+} from '@/lib/accounts/limits'
 import { CHALLENGES, type ChallengeType as PlanChallengeType, type DrawdownMode } from '@/lib/challenges'
 import { tryEnsureRiskEquityBaseline } from '@/lib/risk-equity/baseline'
 
@@ -70,14 +77,25 @@ export function planFromOrderPayload(payload: Prisma.JsonValue | null): Challeng
   }
 }
 
-function accountData(userId: string, plan: ChallengePlan, standby: boolean, primaryId?: string) {
+function accountData(
+  userId: string,
+  plan: ChallengePlan,
+  standby: boolean,
+  primaryId?: string,
+  isDemo = false,
+) {
   const rules = CHALLENGES[plan.challengeType]
   const size = plan.planSize
   return {
     userId,
-    displayId: `PFT-${Math.round(size / 1000)}K-${randomInt(10_000, 100_000)}`,
-    mt5Login: `51${randomInt(10_000_000, 100_000_000)}`,
+    displayId: isDemo
+      ? `PFT-DEMO-${Math.round(size / 1000)}K-${randomInt(10_000, 100_000)}`
+      : `PFT-${Math.round(size / 1000)}K-${randomInt(10_000, 100_000)}`,
+    // Paid credentials keep the 51 prefix; demo logins use 52 so a demo row is
+    // recognisable from its credentials while still resolving on the same server.
+    mt5Login: `${isDemo ? '52' : '51'}${randomInt(10_000_000, 100_000_000)}`,
     mt5Server: process.env.PFT_TRADING_SERVER || DEFAULT_TRADING_SERVER,
+    isDemo,
     planSize: size,
     challengeType: plan.challengeType === 'one-step' ? ('ONE_STEP' as const) : ('TWO_STEP' as const),
     phase: 'PHASE_1' as const,
@@ -114,10 +132,18 @@ const SELECT = { id: true, displayId: true, mt5Login: true, mt5Server: true, sta
 /** Creates the paid challenge account (plus the frozen standby add-on) inside the caller's transaction. */
 export async function provisionChallengeAccounts(
   tx: Prisma.TransactionClient,
-  input: { userId: string; orderId: string; providerOrderId: string; plan: ChallengePlan },
+  input: {
+    userId: string
+    orderId: string
+    providerOrderId: string
+    plan: ChallengePlan
+    /** Free demo challenge: no allocation limits, own active-account cap, never payout-eligible. */
+    isDemo?: boolean
+  },
   /** Admin grants skip the retail per-trader allocation caps (the grant itself is audited). */
   options?: { skipAllocationLimit?: boolean },
 ): Promise<ProvisionResult> {
+  const isDemo = input.isDemo === true
   // Same lock order as user archival (User → TradingAccount). Holding the user row
   // makes account creation and archive serializable: a concurrent archive either
   // sees this account or this transaction sees `archivedAt` and refuses.
@@ -130,7 +156,18 @@ export async function provisionChallengeAccounts(
     throw new AccountProvisioningUserError('Trader is archived; new accounts cannot be provisioned.', 'user_archived')
   }
 
-  if (!options?.skipAllocationLimit) {
+  if (isDemo) {
+    // Holding the User row lock serializes concurrent demo creations for this
+    // trader, so the active-demo cap cannot be raced.
+    const activeDemo = await getActiveDemoAccountCount(tx, input.userId)
+    if (activeDemo >= MAX_ACTIVE_DEMO_ACCOUNTS) {
+      throw new AccountLimitError(
+        `Demo account limit reached: maximum ${MAX_ACTIVE_DEMO_ACCOUNTS} active demo accounts per trader.`,
+        activeDemo + 1,
+        0,
+      )
+    }
+  } else if (!options?.skipAllocationLimit) {
     // D6: serialize related identities (phone, IP+device) before reading usage.
     await lockAllocationCluster(tx, input.userId)
     const usage = await checkAccountLimits(tx, input.userId, input.plan.planSize)
@@ -138,10 +175,10 @@ export async function provisionChallengeAccounts(
   }
 
   const primary = (await tx.tradingAccount.create({
-    data: accountData(input.userId, input.plan, false),
+    data: accountData(input.userId, input.plan, false, undefined, isDemo),
     select: SELECT,
   })) as ProvisionedAccount
-  const standby = input.plan.hasFrozenBackup
+  const standby = !isDemo && input.plan.hasFrozenBackup
     ? ((await tx.tradingAccount.create({
         data: accountData(input.userId, input.plan, true, primary.id),
         select: SELECT,
@@ -154,15 +191,27 @@ export async function provisionChallengeAccounts(
       .map((account) => ({
         accountId: account.id,
         action: 'ACCOUNT_PROVISIONED',
-        reason: `Paid order ${input.providerOrderId}`,
-        metadata: { orderId: input.orderId, providerOrderId: input.providerOrderId, status: account.status },
+        reason: isDemo ? 'Demo account' : `Paid order ${input.providerOrderId}`,
+        metadata: {
+          orderId: input.orderId,
+          providerOrderId: input.providerOrderId,
+          status: account.status,
+          isDemo,
+          ...(isDemo
+            ? {
+                planSize: input.plan.planSize,
+                challengeType: input.plan.challengeType,
+                drawdownMode: input.plan.drawdownMode,
+              }
+            : {}),
+        },
       })),
   })
 
   // Phase 1 Risk Equity: best-effort clean baseline initialization inside the
   // same provisioning transaction. A failed/invalid baseline never fails
   // account creation — the account simply stays UNCLASSIFIED (fails closed).
-  const baselineSource = options?.skipAllocationLimit ? 'ADMIN_GRANT' : 'PROVISIONING'
+  const baselineSource = !isDemo && options?.skipAllocationLimit ? 'ADMIN_GRANT' : 'PROVISIONING'
   for (const account of [primary, standby]) {
     if (!account) continue
     await tryEnsureRiskEquityBaseline(tx, { accountId: account.id, source: baselineSource })

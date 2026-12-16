@@ -147,6 +147,8 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
     private val backgroundJobs = mutableListOf<Job>()
     private var latestQuotes: List<Quote> = emptyList()
     private var noticeSeq = 0L
+    /** Account the trading state currently belongs to; a change means a switch. */
+    private var lastAccountId: String? = null
 
     fun start() {
         if (started) return
@@ -165,13 +167,38 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
         backgroundJobs += viewModelScope.launch {
             repository.session.collect { session ->
                 val signedIn = session != null
+                val accountId = session?.accountId
                 val current = _state.value
-                if (signedIn == current.signedIn) return@collect
+                if (signedIn == current.signedIn && accountId == lastAccountId) return@collect
+                val switched = signedIn && lastAccountId != null && accountId != lastAccountId
+                lastAccountId = accountId
                 if (signedIn) {
-                    _state.value = current.copy(signedIn = true, sessionExpired = false)
-                    // Do not wait for the next 5 s book tick after sign-in.
+                    _state.value = if (switched) {
+                        // A different account: wipe the previous book, ticket and
+                        // protection before the first poll of the new one lands.
+                        current.copy(
+                            signedIn = true,
+                            sessionExpired = false,
+                            account = null,
+                            positions = emptyList(),
+                            pendingOrders = emptyList(),
+                            ticket = current.ticket.copy(open = false, error = null),
+                            activePositionId = null,
+                            pendingEdit = null,
+                            protection = null,
+                            submitting = false,
+                            busyPositionId = null,
+                            busyPendingId = null,
+                            bulkBusy = false,
+                            notice = null,
+                        )
+                    } else {
+                        current.copy(signedIn = true, sessionExpired = false)
+                    }
+                    // Do not wait for the next 5 s book tick after sign-in or switch.
                     refreshAccount()
                 } else {
+                    lastAccountId = null
                     _state.value = current.copy(
                         signedIn = false,
                         // The expiry flag already did its job (the session was
@@ -209,6 +236,7 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
         backgroundJobs.forEach { it.cancel() }
         backgroundJobs.clear()
         latestQuotes = emptyList()
+        lastAccountId = null
         started = false
         _state.value = ChartUiState()
     }

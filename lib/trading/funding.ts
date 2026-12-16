@@ -35,7 +35,7 @@ export function fundingResetData(initialBalance: Prisma.Decimal | number) {
   }
 }
 
-export type FundingTrigger = 'kyc_approved'
+export type FundingTrigger = 'kyc_approved' | 'demo_pass'
 
 export type FundingResult = {
   accountId: string
@@ -71,12 +71,15 @@ export async function fundPassedAccount(
         status: true,
         initialBalance: true,
         currentBalance: true,
+        isDemo: true,
         user: { select: { kycStatus: true } },
       },
     })
     if (!account || account.phase !== 'FUNDED') return null
     if (!PASSED_STATUSES.includes(account.status as (typeof PASSED_STATUSES)[number])) return null
-    if (account.user.kycStatus !== 'APPROVED') return null
+    // Demo challenges have no real-money credentials to protect, so they fund
+    // straight after the pass. Real accounts keep the rulebook §21 KYC gate.
+    if (!account.isDemo && account.user.kycStatus !== 'APPROVED') return null
 
     const fxGate = unresolvedFxGate(
       'ACCOUNT_FUNDING',

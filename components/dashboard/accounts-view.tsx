@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   BarChart3, CalendarClock, Check, ChevronDown, Crosshair, KeyRound,
-  Pencil, Plus, RotateCcw, Terminal, Target, X, type LucideIcon,
+  Pencil, Plus, RotateCcw, Sparkles, Terminal, Target, X, type LucideIcon,
 } from 'lucide-react'
 import { useAccounts, type AccountRow, type AccountTrade } from '@/lib/stores/useAccounts'
 import { ResetAccountDialog } from '@/components/terminal/ResetAccountDialog'
@@ -13,6 +13,7 @@ import { CopyValue } from '@/components/ui/copy-value'
 import { SpaceBackground } from './space-background'
 import { densityFor, type AccountCardDensity } from '@/lib/dashboard/account-card-view'
 import { AccountPayoutProgressCard } from './payout-progress'
+import { DemoAccountDialog } from './demo-account-dialog'
 import type { PayoutProgress } from '@/lib/payouts/progress'
 import { cn } from '@/lib/utils'
 
@@ -161,10 +162,10 @@ function Badge({
   dot = false,
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'live' | 'breach'
+  tone?: 'neutral' | 'live' | 'breach' | 'demo'
   dot?: boolean
 }) {
-  const color = tone === 'breach' ? RED : tone === 'live' ? GREEN : LABEL
+  const color = tone === 'breach' ? RED : tone === 'live' ? GREEN : tone === 'demo' ? '#F59E0B' : LABEL
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide"
@@ -525,6 +526,7 @@ function AccountCard({
             }}
           />
           <Badge tone="live" dot>{account.platform}</Badge>
+          {account.isDemo ? <Badge tone="demo" dot>DEMO · SIMULATED</Badge> : null}
           <Badge tone={account.isBreached ? 'breach' : account.phase === 'FUNDED' ? 'live' : 'neutral'} dot>
             {account.phaseLabel}
           </Badge>
@@ -536,7 +538,7 @@ function AccountCard({
               {Math.round(account.profitProgress * 100)}% to target
             </span>
           ) : null}
-          {progress ? (
+          {progress && !account.isDemo ? (
             <button
               type="button"
               onClick={onToggleExpand}
@@ -666,7 +668,12 @@ function AccountCard({
           <BarChart3 className="size-3.5" /> {labels ? 'View Analytics' : null}
           <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} />
         </button>
-        {account.isBreached ? (
+        {account.isDemo ? (
+          <span className="inline-flex h-8 items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 text-xs text-amber-300">
+            Demo · simulated funds, not withdrawable
+          </span>
+        ) : null}
+        {account.isBreached && !account.isDemo ? (
           <button
             type="button"
             onClick={onReset}
@@ -686,8 +693,8 @@ function AccountCard({
         ) : null}
       </div>
 
-      {/* Payout progress for this account only */}
-      {expanded && progress ? (
+      {/* Payout progress for this account only (demo accounts have no payout path) */}
+      {expanded && progress && !account.isDemo ? (
         <div className="mt-4 border-t border-border/60 pt-4">
           <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#94A3B8]">
             Payout progress · {account.primaryLabel}
@@ -749,6 +756,7 @@ export function AccountsView() {
   const toggleExpanded = useAccounts((state) => state.toggleExpanded)
   const [credentialsId, setCredentialsId] = useState<string | null>(null)
   const [resetId, setResetId] = useState<string | null>(null)
+  const [demoOpen, setDemoOpen] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
   const resetParam = searchParams.get('reset')
@@ -810,6 +818,13 @@ export function AccountsView() {
                 </button>
               ))}
             </nav>
+            <button
+              type="button"
+              onClick={() => setDemoOpen(true)}
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-amber-500/35 bg-amber-500/10 px-3 text-sm text-amber-200 transition-colors hover:bg-amber-500/20"
+            >
+              <Sparkles className="size-4" /> Create Demo Account
+            </button>
             <Link
               href="/dashboard/terminal"
               className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-slate-200 transition-colors hover:border-muted-foreground"
@@ -838,6 +853,15 @@ export function AccountsView() {
               >
                 <Plus className="size-4" /> Buy New Challenge
               </Link>
+              {filter === 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setDemoOpen(true)}
+                  className="ml-2 mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-amber-500/35 bg-amber-500/10 px-4 text-sm text-amber-200 hover:bg-amber-500/20"
+                >
+                  <Sparkles className="size-4" /> Create Demo Account
+                </button>
+              ) : null}
             </div>
           ) : (
             visible.map((account) => (
@@ -862,6 +886,15 @@ export function AccountsView() {
         <CredentialsModal account={credentialsAccount} onClose={() => setCredentialsId(null)} />
       ) : null}
       {resetId ? <ResetAccountDialog accountId={resetId} open onOpenChange={(open) => !open && setResetId(null)} /> : null}
+      <DemoAccountDialog
+        open={demoOpen}
+        onOpenChange={setDemoOpen}
+        onCreated={() => {
+          setDemoOpen(false)
+          setFilter('all')
+          void load()
+        }}
+      />
     </div>
   )
 }

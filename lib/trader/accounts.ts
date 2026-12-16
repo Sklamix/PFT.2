@@ -7,8 +7,8 @@ import { hashPasswordToken, newPasswordToken, type TraderSession } from '@/lib/t
 export const DEMO_TRADER_ID = 'demo-trader'
 export const DEMO_TRADER_EMAIL = 'demo@pft.local'
 const DEMO_ACCOUNTS = [
-  { id: 'terminal-demo', displayId: 'DEMO-100K', status: 'ACTIVE', planSize: 100_000 },
-  { id: 'terminal-demo-standby', displayId: 'DEMO-100K-STANDBY', status: 'FROZEN_STANDBY', planSize: 100_000 },
+  { id: 'terminal-demo', displayId: 'DEMO-100K', status: 'ACTIVE', planSize: 100_000, isDemo: true },
+  { id: 'terminal-demo-standby', displayId: 'DEMO-100K-STANDBY', status: 'FROZEN_STANDBY', planSize: 100_000, isDemo: true },
 ]
 
 export interface TraderAccountSummary {
@@ -16,6 +16,8 @@ export interface TraderAccountSummary {
   displayId: string
   status: string
   planSize: number
+  /** Free demo challenge: simulated funds, never payout-eligible. */
+  isDemo: boolean
 }
 
 const usingDatabase = () => Boolean(process.env.DATABASE_URL)
@@ -76,7 +78,7 @@ export async function listTraderAccounts(userId: string): Promise<TraderAccountS
   if (!usingDatabase()) return userId === DEMO_TRADER_ID ? DEMO_ACCOUNTS : []
   return (await db()).tradingAccount.findMany({
     where: { userId },
-    select: { id: true, displayId: true, status: true, planSize: true },
+    select: { id: true, displayId: true, status: true, planSize: true, isDemo: true },
     orderBy: { createdAt: 'asc' },
   })
 }

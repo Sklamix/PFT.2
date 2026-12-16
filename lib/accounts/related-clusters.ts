@@ -129,6 +129,7 @@ export async function findRelatedAccountClusters(): Promise<RelatedAccountCluste
     where: {
       userId: { in: clusters.flatMap((group) => group.map((user) => user.id)) },
       status: { in: [...ACTIVE_STATUSES] },
+      isDemo: false,
     },
     select: { id: true, displayId: true, planSize: true, status: true, userId: true },
   })

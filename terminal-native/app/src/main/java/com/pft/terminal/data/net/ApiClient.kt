@@ -50,6 +50,27 @@ class ApiClient(
         deserializer,
     )
 
+    /** POST that answers 204 No Content (e.g. persisting the active account). */
+    suspend fun postNoContent(path: String, body: String) {
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(baseUrl + path)
+                .post(body.toRequestBody(JSON_MEDIA))
+                .header("Origin", baseUrl)
+                .header("Accept", "application/json")
+                .build()
+            val response = try {
+                client.newCall(request).execute()
+            } catch (error: IOException) {
+                throw ApiException(0, "Cannot reach the trading server. Check the connection.", error)
+            }
+            response.use {
+                val text = it.body?.string().orEmpty()
+                if (!it.isSuccessful) throw ApiException(it.code, errorMessage(text, it.code))
+            }
+        }
+    }
+
     suspend fun <T> patch(
         path: String,
         body: String,

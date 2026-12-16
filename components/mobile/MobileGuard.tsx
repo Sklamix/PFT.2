@@ -13,7 +13,7 @@ import { useConnection, type ConnectionState } from '@/lib/mobile/useConnection'
 import { useMobileToast } from '@/lib/mobile/useMobileToast'
 import { useTerminalBook } from '@/lib/stores/useTerminalBook'
 
-type AccountSummary = { id: string; displayId: string; status: string; planSize: number }
+type AccountSummary = { id: string; displayId: string; status: string; planSize: number; isDemo?: boolean }
 
 type MobileSession = {
   status: 'loading' | 'ready' | 'unauthorized' | 'no-accounts' | 'error'

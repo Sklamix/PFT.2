@@ -23,6 +23,8 @@ export type AccountRow = {
   phaseLabel: string
   statusLabel: string
   platform: string
+  /** Free demo challenge: simulated funds, never payout-eligible. */
+  isDemo: boolean
   mt5Login: string
   mt5Server: string
   createdAt: number
@@ -114,6 +116,7 @@ export async function getTraderAccounts(userId: string): Promise<AccountsData> {
       challengeType: true,
       phase: true,
       status: true,
+      isDemo: true,
       mt5Login: true,
       mt5Server: true,
       createdAt: true,
@@ -240,12 +243,14 @@ export async function getTraderAccounts(userId: string): Promise<AccountsData> {
       status: account.status,
       phaseLabel: phaseLabel(account.phase, account.status),
       statusLabel: statusLabel(account.status),
-      platform:
-        account.status === 'FUNDED' || account.phase === 'FUNDED'
+      platform: account.isDemo
+        ? 'PFT DEMO'
+        : account.status === 'FUNDED' || account.phase === 'FUNDED'
           ? 'PFT LIVE'
           : account.mt5Server.toLowerCase().includes('demo')
             ? 'PFT EVALUATION'
             : 'PFT TERMINAL',
+      isDemo: account.isDemo,
       mt5Login: account.mt5Login,
       mt5Server: account.mt5Server,
       createdAt: account.createdAt.getTime(),

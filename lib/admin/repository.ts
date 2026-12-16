@@ -461,7 +461,8 @@ export const adminRepo = {
     const pageSize = Math.min(50, Math.max(5, params.pageSize ?? 20))
     const memoryFilter = filter === 'near_limit' || filter === 'passing'
     const where: Prisma.TradingAccountWhereInput = {
-      AND: [memoryFilter ? {} : filterClause(filter), searchClause(q)],
+      // Demo challenges are simulated: they never enter the real risk desk.
+      AND: [{ isDemo: false }, memoryFilter ? {} : filterClause(filter), searchClause(q)],
     }
 
     const rows = await prisma.tradingAccount.findMany({
@@ -509,7 +510,10 @@ export const adminRepo = {
     if (!prisma) return mockStore.overview()
 
     const [accounts, pending, closed] = await Promise.all([
-      prisma.tradingAccount.findMany({ include: { user: true, positions: { where: { status: 'OPEN' } } } }),
+      prisma.tradingAccount.findMany({
+        where: { isDemo: false },
+        include: { user: true, positions: { where: { status: 'OPEN' } } },
+      }),
       prisma.payout.findMany({ where: { status: 'PENDING' } }),
       prisma.payout.findMany({ where: { reviewedAt: { not: null } } }),
     ])

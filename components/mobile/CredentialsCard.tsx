@@ -47,7 +47,11 @@ export function CredentialsCard({ account }: { account: AccountView | null }) {
       <Row label={MOBILE_COPY.more.accountId} value={account?.displayId ?? '—'} onCopy={() => void copy(MOBILE_COPY.more.accountId, account?.displayId ?? '')} />
       <Row label={MOBILE_COPY.more.accountLogin} value={login || '—'} onCopy={() => void copy(MOBILE_COPY.more.accountLogin, login)} />
       <Row label={MOBILE_COPY.more.server} value={server || '—'} onCopy={() => void copy(MOBILE_COPY.more.server, server)} />
-      <Row label={MOBILE_COPY.more.platform} value="PFT Terminal" onCopy={() => void copy(MOBILE_COPY.more.platform, 'PFT Terminal')} />
+      <Row
+        label={MOBILE_COPY.more.platform}
+        value={account?.isDemo ? 'PFT Terminal · Demo (simulated)' : 'PFT Terminal'}
+        onCopy={() => void copy(MOBILE_COPY.more.platform, account?.isDemo ? 'PFT Terminal · Demo' : 'PFT Terminal')}
+      />
       <Row label={MOBILE_COPY.more.leverage} value={`1:${account?.leverage ?? 100}`} onCopy={() => void copy(MOBILE_COPY.more.leverage, `1:${account?.leverage ?? 100}`)} />
     </section>
   )

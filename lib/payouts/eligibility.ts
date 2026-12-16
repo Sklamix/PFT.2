@@ -5,6 +5,7 @@ import { getActivePayoutHold } from './holds'
 
 export type PayoutEligibilityCode =
   | 'ACCOUNT_NOT_FOUND'
+  | 'DEMO_ACCOUNT'
   | 'KYC_REQUIRED'
   | 'NO_TRADES'
   | 'PAYOUT_TOO_EARLY'
@@ -105,12 +106,20 @@ export async function checkPayoutEligibility(
       initialBalance: true,
       currentBalance: true,
       createdAt: true,
+      isDemo: true,
       user: { select: { kycStatus: true, riskFlaggedAt: true, abuseFlaggedAt: true } },
     },
   })
 
   if (!account) {
     return { ok: false, code: 'ACCOUNT_NOT_FOUND', message: 'Funded account not found.' }
+  }
+  if (account.isDemo) {
+    return {
+      ok: false,
+      code: 'DEMO_ACCOUNT',
+      message: 'Demo accounts use simulated funds and cannot request payouts.',
+    }
   }
   if (account.user.kycStatus !== 'APPROVED') {
     return { ok: false, code: 'KYC_REQUIRED', message: 'KYC must be approved before requesting a payout.' }

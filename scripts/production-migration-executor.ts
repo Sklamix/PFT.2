@@ -704,6 +704,10 @@ export const PRODUCTION_MIGRATIONS: readonly ProductionMigration[] = [
       columnExists('User', 'totpLastUsedStep'),
     ],
   },
+  {
+    file: 'demo-accounts.sql',
+    postconditions: [columnExists('TradingAccount', 'isDemo')],
+  },
 ] as const
 
 export function parseProductionMode(argv: readonly string[]): ProductionMode {

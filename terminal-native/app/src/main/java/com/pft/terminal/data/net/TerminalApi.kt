@@ -6,8 +6,12 @@ import com.pft.terminal.data.dto.BookEnvelope
 import com.pft.terminal.data.dto.CancelPendingRequest
 import com.pft.terminal.data.dto.CandlesResponse
 import com.pft.terminal.data.dto.CloseRequest
+import com.pft.terminal.data.dto.DemoAccountRequest
+import com.pft.terminal.data.dto.DemoAccountResponse
+import com.pft.terminal.data.dto.DemoPlansResponse
 import com.pft.terminal.data.dto.LoginRequest
 import com.pft.terminal.data.dto.LoginResponse
+import com.pft.terminal.data.dto.MeResponse
 import com.pft.terminal.data.dto.OrderRequest
 import com.pft.terminal.data.dto.PendingOrderModifyRequest
 import com.pft.terminal.data.dto.PendingOrderRequest
@@ -47,6 +51,27 @@ class TerminalApi(
 
     suspend fun logout(): AckResponse =
         client.post("/api/auth/logout", "{}", AckResponse.serializer())
+
+    suspend fun me(): MeResponse =
+        client.get("/api/auth/me", MeResponse.serializer())
+
+    suspend fun demoPlans(): DemoPlansResponse =
+        client.get("/api/accounts/demo", DemoPlansResponse.serializer())
+
+    suspend fun createDemoAccount(request: DemoAccountRequest): DemoAccountResponse =
+        client.post(
+            "/api/accounts/demo",
+            json.encodeToString(DemoAccountRequest.serializer(), request),
+            DemoAccountResponse.serializer(),
+        )
+
+    /** Persists the active account server-side so the next launch opens on it. */
+    suspend fun setActiveAccount(accountId: String) {
+        client.postNoContent(
+            "/api/terminal/active-account",
+            json.encodeToString(AccountActionRequest.serializer(), AccountActionRequest(accountId)),
+        )
+    }
 
     suspend fun quotes(): QuotesResponse =
         client.get("/api/trading/quotes", QuotesResponse.serializer())

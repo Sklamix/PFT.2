@@ -26,7 +26,8 @@ type EventInput = {
 export async function ensureCertificatesForUser(userId: string): Promise<number> {
   const [accounts, payouts, user] = await Promise.all([
     prisma.tradingAccount.findMany({
-      where: { userId, status: { in: ['PASSED_PHASE_1', 'PASSED_PHASE_2', 'FUNDED'] } },
+      // Demo challenges are simulated: they never issue public achievement certificates.
+      where: { userId, isDemo: false, status: { in: ['PASSED_PHASE_1', 'PASSED_PHASE_2', 'FUNDED'] } },
       select: { id: true, status: true },
     }),
     prisma.payout.findMany({

@@ -78,6 +78,8 @@ export type AccountView = RiskMetrics & {
   userId: string
   status: string
   breachReason: string | null
+  /** Free demo challenge: simulated funds, never payout-eligible. */
+  isDemo: boolean
   /** Set when this account can no longer trade and the same user has another ACTIVE account. */
   activeSiblingAccountId: string | null
   /** Human-readable label of the sibling account, so banners never print a cuid. */
