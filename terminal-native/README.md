@@ -58,8 +58,11 @@ The native app uses the terminal login, not the website login:
 | Server | `PFT-Demo-Server` |
 | Password | `TRADER_DEMO_PASSWORD` from `.env.development.local` |
 
-The server list comes from `/api/auth/terminal-servers`, so it always matches the
-accounts that exist in the database.
+The server field is a picker backed by `/api/auth/terminal-servers`: the list is
+cached locally so the picker opens populated, refreshes when the Account tab is
+opened, and offers Retry plus manual entry if the request fails. The last chosen
+server is remembered across launches. The list matches the accounts that exist
+in the database.
 
 ## Design
 

@@ -20,8 +20,8 @@ android {
         applicationId = "com.pft.terminal"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10
-        versionName = "3.0.0-m3.3"
+        versionCode = 11
+        versionName = "3.0.0-m3.4"
 
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
         // The WebView build keeps the session in a httpOnly cookie on the prod

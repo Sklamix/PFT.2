@@ -59,6 +59,7 @@ import com.pft.terminal.ui.theme.PftShapes
 fun LoginScreen(
     state: LoginUiState,
     onServer: (String) -> Unit,
+    onRefreshServers: () -> Unit,
     onLogin: (String) -> Unit,
     onPassword: (String) -> Unit,
     onSubmit: () -> Unit,
@@ -125,38 +126,52 @@ fun LoginScreen(
             ) {
                 Eyebrow("TRADING SERVER", PftColors.Dim)
                 Spacer(Modifier.height(7.dp))
-                if (state.servers.isEmpty()) {
-                    PftField(
-                        value = state.server,
-                        onValueChange = onServer,
-                        enabled = !state.busy,
-                        placeholder = "Server name",
+                // Always a picker: the list comes from /api/auth/terminal-servers
+                // (cached locally), and manual entry lives inside the dialog.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(PftShapes.Field)
+                        .background(PftColors.SurfaceHigh)
+                        .border(1.dp, PftColors.Border, PftShapes.Field)
+                        .clickableNoRipple(enabled = !state.busy) { serverPickerOpen = true }
+                        .padding(horizontal = 14.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        state.server.ifBlank {
+                            if (state.loadingServers) "Loading servers…" else "Choose a server"
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (state.server.isBlank()) PftColors.Dim else PftColors.Foreground,
+                        modifier = Modifier.weight(1f),
                     )
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(PftShapes.Field)
-                            .background(PftColors.SurfaceHigh)
-                            .border(1.dp, PftColors.Border, PftShapes.Field)
-                            .clickableNoRipple(enabled = !state.busy) { serverPickerOpen = true }
-                            .padding(horizontal = 14.dp, vertical = 15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            state.server.ifBlank { "Choose a server" },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (state.server.isBlank()) PftColors.Dim else PftColors.Foreground,
-                            modifier = Modifier.weight(1f),
+                    if (state.loadingServers) {
+                        CircularProgressIndicator(
+                            color = PftColors.Muted,
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
                         )
+                    } else {
                         Icon(
                             Icons.Filled.ExpandMore,
-                            contentDescription = null,
+                            contentDescription = "Choose server",
                             tint = PftColors.Muted,
                             modifier = Modifier.size(18.dp),
                         )
                     }
                 }
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    when {
+                        state.serversFailed && state.servers.isEmpty() -> "Could not load servers · tap to retry"
+                        state.servers.isEmpty() -> "Tap to enter or refresh servers"
+                        else -> "${state.servers.size} ${if (state.servers.size == 1) "server" else "servers"} available · tap to change"
+                    },
+                    style = NumericStyle.copy(fontSize = 10.sp),
+                    color = if (state.serversFailed && state.servers.isEmpty()) PftColors.Amber else PftColors.Dim,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Spacer(Modifier.height(14.dp))
                 Eyebrow("LOGIN", PftColors.Dim)
@@ -236,38 +251,136 @@ fun LoginScreen(
     }
 
     if (serverPickerOpen) {
+        var manual by remember { mutableStateOf(false) }
+        var manualValue by remember { mutableStateOf("") }
+        val dismiss: (@Composable () -> Unit)? = if (manual) {
+            {
+                TextButton(onClick = { manual = false }) {
+                    Text("Back", color = PftColors.Muted)
+                }
+            }
+        } else {
+            null
+        }
         AlertDialog(
             onDismissRequest = { serverPickerOpen = false },
             shape = PftShapes.Card,
-            title = { Text("Trading server", color = PftColors.Foreground) },
+            title = {
+                Text(if (manual) "Server name" else "Trading server", color = PftColors.Foreground)
+            },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    state.servers.forEach { server ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(PftShapes.Field)
-                                .clickableNoRipple {
-                                    onServer(server)
-                                    serverPickerOpen = false
-                                }
-                                .padding(horizontal = 10.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(server, color = PftColors.Foreground, style = MaterialTheme.typography.bodyLarge)
+                when {
+                    manual -> Column {
+                        Text(
+                            "Type the exact server name from your welcome email.",
+                            color = PftColors.Muted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        PftField(
+                            value = manualValue,
+                            onValueChange = { manualValue = it },
+                            enabled = true,
+                            placeholder = "Server name",
+                        )
+                    }
+                    state.servers.isEmpty() && state.loadingServers -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            color = PftColors.Primary,
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "Loading servers…",
+                            color = PftColors.Muted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    state.servers.isEmpty() -> Column {
+                        Text(
+                            if (state.serversFailed) {
+                                "Could not load the server list. Check the connection and try again."
+                            } else {
+                                "No servers are available right now."
+                            },
+                            color = PftColors.Muted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onRefreshServers, enabled = !state.loadingServers) {
+                                Text("Retry", color = PftColors.Primary, fontWeight = FontWeight.SemiBold)
+                            }
                             Spacer(Modifier.weight(1f))
-                            if (server == state.server) {
-                                Chip("SELECTED", PftColors.Primary, selected = true)
+                            TextButton(onClick = { manual = true; manualValue = state.server }) {
+                                Text("Enter manually", color = PftColors.Muted)
+                            }
+                        }
+                    }
+                    else -> Column {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            state.servers.forEach { server ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(PftShapes.Field)
+                                        .clickableNoRipple {
+                                            onServer(server)
+                                            serverPickerOpen = false
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(server, color = PftColors.Foreground, style = MaterialTheme.typography.bodyLarge)
+                                    Spacer(Modifier.weight(1f))
+                                    if (server == state.server) {
+                                        Chip("SELECTED", PftColors.Primary, selected = true)
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onRefreshServers, enabled = !state.loadingServers) {
+                                Text(
+                                    if (state.loadingServers) "Refreshing…" else "Refresh",
+                                    color = PftColors.Muted,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = { manual = true; manualValue = state.server }) {
+                                Text(
+                                    "Enter manually",
+                                    color = PftColors.Muted,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { serverPickerOpen = false }) {
-                    Text("Close", color = PftColors.Primary)
+                if (manual) {
+                    TextButton(
+                        onClick = {
+                            onServer(manualValue)
+                            serverPickerOpen = false
+                        },
+                        enabled = manualValue.isNotBlank(),
+                    ) {
+                        Text("Use server", color = PftColors.Primary, fontWeight = FontWeight.SemiBold)
+                    }
+                } else {
+                    TextButton(onClick = { serverPickerOpen = false }) {
+                        Text("Close", color = PftColors.Primary)
+                    }
                 }
             },
+            dismissButton = dismiss,
             containerColor = PftColors.Surface,
         )
     }

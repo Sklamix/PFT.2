@@ -63,7 +63,25 @@ class TerminalRepository(
         _session.value = cache.readSession()
     }
 
-    suspend fun servers(): List<String> = api.servers().servers
+    suspend fun cachedServers(): List<String> = cache.readServers()
+
+    /** Fetches the public server list and refreshes the local cache. */
+    suspend fun refreshServers(): List<String> {
+        val servers = api.servers().servers
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+        if (servers.isNotEmpty()) cache.writeServers(servers)
+        return servers
+    }
+
+    suspend fun lastServer(): String? = cache.readLastServer()
+
+    suspend fun rememberServer(server: String) {
+        val trimmed = server.trim()
+        if (trimmed.isNotEmpty()) cache.writeLastServer(trimmed)
+    }
 
     suspend fun signIn(login: String, server: String, password: String): SignInOutcome {
         val response = api.login(login, server, password)

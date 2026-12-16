@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.pft.terminal.data.net.ApiException
 import com.pft.terminal.data.repo.SignInOutcome
 import com.pft.terminal.data.repo.TerminalRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,9 @@ import kotlinx.coroutines.launch
 
 data class LoginUiState(
     val servers: List<String> = emptyList(),
+    val loadingServers: Boolean = false,
+    /** The last refresh failed (offline, server down); cached servers may still be shown. */
+    val serversFailed: Boolean = false,
     val server: String = "",
     val login: String = "",
     val password: String = "",
@@ -27,25 +31,66 @@ data class LoginUiState(
 /**
  * The terminal login is not the website login: it takes a trading login, a server
  * name and the challenge password (`/api/auth/terminal-login`). The server list
- * comes from the backend, so it always matches the accounts that actually exist.
+ * comes from the backend, is cached locally so the picker opens populated, and
+ * can be refreshed on demand; typing a server name by hand stays available.
  */
 class LoginViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
+    private var serversJob: Job? = null
+
     init {
         viewModelScope.launch {
-            val servers = runCatching { repository.servers() }.getOrDefault(emptyList())
-            _state.value = _state.value.copy(
-                servers = servers,
-                server = _state.value.server.ifBlank { servers.firstOrNull() ?: "" },
+            val cached = runCatching { repository.cachedServers() }.getOrDefault(emptyList())
+            val stored = runCatching { repository.lastServer() }.getOrNull()
+            val current = _state.value
+            _state.value = current.copy(
+                servers = if (cached.isNotEmpty()) cached else current.servers,
+                server = current.server.ifBlank {
+                    stored?.takeIf { it.isNotBlank() } ?: cached.firstOrNull() ?: ""
+                },
             )
+            refreshServers()
+        }
+    }
+
+    /** Reloads the public server list; safe to call repeatedly (in-flight calls are ignored). */
+    fun refreshServers() {
+        if (serversJob?.isActive == true) return
+        _state.value = _state.value.copy(loadingServers = true, serversFailed = false)
+        serversJob = viewModelScope.launch {
+            try {
+                val fresh = repository.refreshServers()
+                val current = _state.value
+                val servers = if (fresh.isNotEmpty()) fresh else current.servers
+                val chosen = current.server.trim()
+                _state.value = current.copy(
+                    servers = servers,
+                    loadingServers = false,
+                    serversFailed = false,
+                    server = when {
+                        chosen.isNotEmpty() -> chosen
+                        servers.isNotEmpty() -> servers.first()
+                        else -> ""
+                    },
+                )
+            } catch (error: Exception) {
+                val current = _state.value
+                _state.value = current.copy(
+                    loadingServers = false,
+                    serversFailed = true,
+                    server = current.server.ifBlank { current.servers.firstOrNull() ?: "" },
+                )
+            }
         }
     }
 
     fun setServer(value: String) {
-        _state.value = _state.value.copy(server = value, error = null)
+        val server = value.trim()
+        _state.value = _state.value.copy(server = server, error = null)
+        viewModelScope.launch { runCatching { repository.rememberServer(server) } }
     }
 
     fun setLogin(value: String) {
@@ -71,14 +116,17 @@ class LoginViewModel(private val repository: TerminalRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 when (val outcome = repository.signIn(current.login, current.server, current.password)) {
-                    is SignInOutcome.Success -> _state.value = _state.value.copy(
-                        busy = false,
-                        // Never keep the password in memory after a successful sign-in.
-                        password = "",
-                        error = null,
-                        stepUpEmail = null,
-                        stepUpCode = "",
-                    )
+                    is SignInOutcome.Success -> {
+                        runCatching { repository.rememberServer(current.server) }
+                        _state.value = _state.value.copy(
+                            busy = false,
+                            // Never keep the password in memory after a successful sign-in.
+                            password = "",
+                            error = null,
+                            stepUpEmail = null,
+                            stepUpCode = "",
+                        )
+                    }
                     is SignInOutcome.NeedsStepUp -> _state.value = _state.value.copy(
                         busy = false,
                         stepUpEmail = outcome.email,
@@ -105,6 +153,7 @@ class LoginViewModel(private val repository: TerminalRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 repository.completeStepUp(email, current.stepUpCode)
+                runCatching { repository.rememberServer(current.server) }
                 _state.value = _state.value.copy(
                     busy = false,
                     password = "",

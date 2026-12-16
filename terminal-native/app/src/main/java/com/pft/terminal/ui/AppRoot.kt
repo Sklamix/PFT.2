@@ -239,9 +239,17 @@ private fun AccountTab(
     if (signedIn) {
         AccountScreen(traderName = traderName, account = account, onSignOut = onSignOut)
     } else {
+        // Opening the tab retries the server list if the first attempt failed
+        // (e.g. the app was launched before the network was ready).
+        LaunchedEffect(Unit) {
+            if (loginState.servers.isEmpty() && !loginState.loadingServers) {
+                loginViewModel.refreshServers()
+            }
+        }
         LoginScreen(
             state = loginState,
             onServer = loginViewModel::setServer,
+            onRefreshServers = loginViewModel::refreshServers,
             onLogin = loginViewModel::setLogin,
             onPassword = loginViewModel::setPassword,
             onSubmit = loginViewModel::submit,

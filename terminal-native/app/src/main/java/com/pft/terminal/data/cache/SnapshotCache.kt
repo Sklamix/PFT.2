@@ -96,6 +96,28 @@ class SnapshotCache(private val context: Context) {
         }
     }
 
+    /** Last known trading-server list, so the login picker opens populated offline. */
+    suspend fun readServers(): List<String> {
+        val prefs = context.snapshotStore.data.first()
+        return prefs[Keys.SERVERS]?.toList()?.sorted() ?: emptyList()
+    }
+
+    suspend fun writeServers(servers: List<String>) {
+        context.snapshotStore.edit { prefs ->
+            prefs[Keys.SERVERS] = servers.toSet()
+        }
+    }
+
+    /** The server chosen on the previous sign-in. Survives sign-out on purpose. */
+    suspend fun readLastServer(): String? =
+        context.snapshotStore.data.first()[Keys.LAST_SERVER]
+
+    suspend fun writeLastServer(server: String) {
+        context.snapshotStore.edit { prefs ->
+            prefs[Keys.LAST_SERVER] = server
+        }
+    }
+
     private object Keys {
         val ACCOUNT_ID = stringPreferencesKey("session.accountId")
         val DISPLAY_ID = stringPreferencesKey("session.displayId")
@@ -105,5 +127,7 @@ class SnapshotCache(private val context: Context) {
         val BOOK_JSON = stringPreferencesKey("cache.book")
         val BOOK_AT = longPreferencesKey("cache.bookAt")
         val FAVOURITES = stringSetPreferencesKey("chart.favourites")
+        val SERVERS = stringSetPreferencesKey("login.servers")
+        val LAST_SERVER = stringPreferencesKey("login.lastServer")
     }
 }
