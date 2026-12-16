@@ -1,9 +1,13 @@
 # PFT Support Desk — native (Kotlin / Compose)
 
-The native replacement for the Capacitor WebView shell in `../support-app/`.
+The native Support Desk. It replaces the retired Capacitor WebView shell
+(`support-app/`, deleted along with its APKs — no old wrapper remains).
 No WebView, no site in a frame: the desk talks to the same `/api/admin/support/*`
 endpoints the browser desk uses, and keeps only the staff session cookie between
 launches.
+
+The `/staff` Next.js route stays: that is the real browser PWA desk, not a
+wrapper around the site.
 
 ## What is inside
 
