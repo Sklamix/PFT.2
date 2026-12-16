@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -124,7 +125,8 @@ fun QuotesScreen(
             )
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                // Shrinks above the keyboard so search results stay reachable.
+                modifier = Modifier.fillMaxSize().imePadding(),
                 // Bottom inset clears the floating glass tab bar, which the
                 // list scrolls underneath rather than stops above.
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),

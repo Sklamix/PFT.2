@@ -193,8 +193,15 @@ private fun TerminalShell(repository: TerminalRepository) {
             bottomBar = { PftBottomBar(tab) { tab = it } },
         ) { padding ->
             // Only the top inset is reserved. The list runs under the floating
-            // glass bar on purpose — that is what the blur refracts.
-            Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            // glass bar on purpose — that is what the blur refracts. The bottom
+            // nav-bar inset is kept out of the content so each screen's own
+            // bottom padding (96-120 dp) still clears the bar above it.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = padding.calculateTopPadding())
+                    .navigationBarsPadding(),
+            ) {
                 // Tabs slide a short distance in the direction of travel and
                 // cross-fade. A full-width push would fight the LazyColumn's
                 // own scroll; an eighth of the width reads as a nudge.

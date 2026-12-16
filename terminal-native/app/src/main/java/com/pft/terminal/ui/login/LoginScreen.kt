@@ -78,8 +78,10 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                // Shrink the scroll viewport above the keyboard first, so a
+                // focused field is brought into view of the visible area.
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 116.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

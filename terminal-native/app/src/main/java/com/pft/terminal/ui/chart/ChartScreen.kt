@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,6 +101,11 @@ fun ChartScreen(
         allChartLevels(state)
     }
 
+    // The window is not resized by the keyboard (edge-to-edge), so the docked
+    // ticket lifts itself above the IME. While typing there is no tab bar to
+    // clear, so the usual bottom inset shrinks to a small gap.
+    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
     Box(
         Modifier
             .fillMaxSize()
@@ -104,7 +113,12 @@ fun ChartScreen(
     ) {
         // Bottom inset keeps the time axis and the trading dock clear of the
         // floating glass tab bar.
-        Column(Modifier.fillMaxSize().padding(bottom = 96.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .padding(bottom = if (keyboardOpen) 12.dp else 96.dp),
+        ) {
             ChartHeader(
                 state = state,
                 onOpenPicker = { pickerOpen = true },
