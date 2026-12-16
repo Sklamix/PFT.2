@@ -1,7 +1,9 @@
 # PFT Terminal — native (Kotlin / Compose)
 
-The native replacement for the Capacitor WebView app in `../terminal-app/`.
-Architecture and milestones: `../docs/native-app-plan.md`.
+The native Android terminal app (Kotlin / Compose). The former Capacitor
+WebView app (`../terminal-app/`) and the `/m` web shell were removed on
+2026-12-16; this is the only mobile client. Architecture and milestones:
+`../docs/native-app-plan.md`.
 
 Status: **M1 + M3** — sign-in, live quotes, account header, offline cache,
 native candlestick chart (symbol search, favourites, timeframes, pan/zoom),

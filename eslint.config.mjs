@@ -21,23 +21,15 @@ export default tseslint.config(
   {
     ignores: [
       '.next/**',
-      '.next-apk/**',
       // Worker sandbox clone: its own tsconfig and a broken `_next/static`
       // symlink make `eslint .` fail before it reaches our files.
       '.session/**',
-      'terminal-app/www/**',
-      'terminal-app/android/app/src/main/assets/**',
-      'api-stashed-for-apk-build/**',
-      'app-stashed-for-apk-build/**',
       'node_modules/**',
       'next-env.d.ts',
       '**/generated/**',
       '**/*.min.js',
       'public/**',
       '.agents/**',
-      // Capacitor Android shell: gradle/Java plus vendored JS emitted at build
-      // time (`native-bridge.js`). Not part of the Next.js lint surface.
-      'android/**',
       '-files --others --exclude-standard',
     ],
   },

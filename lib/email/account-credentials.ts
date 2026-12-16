@@ -125,7 +125,7 @@ export function buildTradingPasswordEmail(details: TradingPasswordEmailDetails) 
     ['Server', details.mt5Server],
     ['Trading password', details.password],
   ]
-  const url = `${appUrl()}/m/login`
+  const url = `${appUrl()}/login`
   const text = [
     `Hi ${details.fullName},`,
     '',

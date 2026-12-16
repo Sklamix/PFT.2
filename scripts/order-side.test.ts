@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { resolveLimitOrder, clampLimitPrice } from '../lib/mobile/orderSide'
+import { resolveLimitOrder, clampLimitPrice } from '../lib/terminal/order-side'
 
 const bid = 1.1
 const ask = 1.1002

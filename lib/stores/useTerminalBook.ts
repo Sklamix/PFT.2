@@ -243,9 +243,7 @@ function revalueAll(positions: Position[], marks: Marks) {
 export function redirectToLogin() {
   const { pathname, search } = window.location
   const next = `${pathname}${search}`
-  // The mobile shell lives under /m and must never bounce into the desktop login page.
-  const target = pathname === '/m' || pathname.startsWith('/m/') ? '/m/login' : '/login'
-  window.location.assign(`${target}?next=${encodeURIComponent(next)}`)
+  window.location.assign(`/login?next=${encodeURIComponent(next)}`)
 }
 
 async function call(path: string, init?: RequestInit): Promise<{ ok: boolean; body: ServerResponse }> {

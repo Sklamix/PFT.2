@@ -11,10 +11,12 @@ drift into "rewrite everything at once".
 
 ## 1. Why, and what it changes
 
-Today `terminal-app/` is a Capacitor WebView: the UI is a static Next export
-bundled into the APK, the document URL stays on `https://professionalfundedtrader.com`,
-and every action is an `fetch('/api/...')` to that origin. The UI already renders
-offline; **the data layer is the only remote part** — 8 endpoints.
+The former `terminal-app/` was a Capacitor WebView: the UI was a static Next
+export bundled into the APK, the document URL stayed on
+`https://professionalfundedtrader.com`, and every action was an `fetch('/api/...')`
+to that origin. **Removed on 2026-12-16** together with the `/m` web shell, the
+root Capacitor `android/` project, the old APK download and the in-app updater.
+The native app is now the only mobile client.
 
 A native app changes three things:
 
@@ -49,9 +51,10 @@ terminal-native/                 # new, independent Gradle project
       login/  quotes/  ticket/  positions/  history/  more/
 ```
 
-The Capacitor app in `terminal-app/` keeps shipping untouched until the native
-build reaches parity for a milestone; both can be installed side by side
-(`applicationIdSuffix ".debug"`).
+The WebView app has been retired; the native build (`terminal-native/`) is the
+only phone terminal. It uses its own debug application id
+(`applicationIdSuffix ".debug"`), so it can still be installed side by side with
+the old package on devices that have it.
 
 ## 3. API contracts the app must speak
 
@@ -116,8 +119,8 @@ search, favourites, timeframe switching. Acceptance: no WebView, 60 fps scroll.
 screen, logout, active-account switching.
 
 **M5 — distribution.** FCM push, in-app update via Play, release signing with the
-existing keystore so it upgrades the WebView app in place, then retire
-`terminal-app/`.
+existing keystore, and the old WebView app (`terminal-app/`, already removed)
+is retired.
 
 ## 6. Risks
 

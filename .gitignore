@@ -16,13 +16,8 @@ __v0_jsx-dev-runtime.ts
 *.jks
 *.apk
 *.aab
-# The published update artifact must ship with the deploy, otherwise
-# /downloads/pft-terminal.apk 404s and the in-app updater can never install.
-!public/downloads/pft-terminal.apk
 # The native (Compose) build offered in the site download menu.
 !public/downloads/pft-terminal-native.apk
-terminal-app/android/.gradle/
-terminal-app/android/app/build/
 terminal-native/.gradle/
 terminal-native/build/
 terminal-native/app/build/
@@ -78,11 +73,6 @@ tmp-probe/
 
 # Worker sandbox clone — a separate checkout with its own tsconfig; lint must not parse it
 .session/
-
-# APK static-export build output (regenerate with scripts/build-apk-web.cjs)
-.next-apk/
-api-stashed-for-apk-build/
-app-stashed-for-apk-build/
 
 # Local development database cluster (scripts/local-db.cjs)
 .localdb/

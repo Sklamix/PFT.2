@@ -3,7 +3,8 @@ import { TerminalChart } from './chart'
 
 /**
  * Static product screenshot — no live state, no store subscription.
- * Kept visually in sync with the /m shell inside the APK (components/mobile).
+ * The marketing phone mockup of the old /m shell; the native app lives in
+ * terminal-native/.
  * If you restyle the app, restyle this mockup in the same commit.
  */
 
