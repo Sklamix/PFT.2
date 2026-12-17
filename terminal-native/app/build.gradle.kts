@@ -20,8 +20,8 @@ android {
         applicationId = "com.pft.terminal"
         minSdk = 24
         targetSdk = 36
-        versionCode = 16
-        versionName = "3.0.0-m3.9"
+        versionCode = 17
+        versionName = "3.0.0-m4.0"
 
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
         // The WebView build keeps the session in a httpOnly cookie on the prod
@@ -61,7 +61,7 @@ kotlin {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2025.04.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.03.01")
     implementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.17.0")
@@ -78,6 +78,11 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Liquid Glass: backdrop blur, vibrancy and edge refraction (RuntimeShader).
+    implementation("io.github.kyant0:backdrop:1.0.6")
+    // Continuous-curvature Capsule shape used by the glass bar (compile-time:
+    // Backdrop only brings it in at runtime).
+    implementation("io.github.kyant0:shapes:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
 

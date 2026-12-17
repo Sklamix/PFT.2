@@ -2,108 +2,94 @@ package com.pft.terminal.ui.components
 
 import android.content.Context
 import android.database.ContentObserver
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.graphics.RenderEffect as AndroidRenderEffect
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RenderEffect
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.pft.terminal.ui.theme.PftColors
-import kotlin.math.roundToInt
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
+import com.kyant.shapes.Capsule
 
 /**
- * Liquid Glass as a real backdrop-blurring material, not a translucent
- * imitation.
+ * Liquid Glass on top of the Kyant Backdrop library
+ * (`io.github.kyant0:backdrop` — https://github.com/Kyant0/AndroidLiquidGlass).
  *
- * Follows the Liquid Glass translation in the apple-design-skill
- * (`references/hig/liquid-glass.md` — "Cross-platform translation" and the
- * review checklist):
+ * The library draws a copy of the screen backdrop into the foreground and
+ * runs it through RenderEffect / RuntimeShader passes:
  *
- *  - **Functional layer only.** The floating tab bar is the single glass
- *    surface; cards, rows and app backgrounds stay opaque. Glass is never
- *    stacked on glass — the selected-tab pill is a translucent lift, not a
- *    second blurred layer.
- *  - **Regular variant.** ~24 dp backdrop blur, 1.35x saturation boost so the
- *    colours behind stay alive, a 60–80 % dark fill (0.74), a hairline lit rim
- *    and a faint top highlight. Regular, not clear: the bar sits over lists and
- *    chart text that must stay legible.
- *  - **Accessibility states.** High contrast / reduce transparency falls back
- *    to an opaque surface with stronger borders; Reduce Motion drops the pill
- *    spring and colour fades. Where RenderEffect blur is unavailable (API < 31)
- *    the surface is near-opaque instead of faking a blur.
- *  - **Hit targets.** Tabs keep the 54 dp height (above the 44 pt minimum).
+ *  - [glassBarSurface] is the floating tab-bar capsule: `vibrancy()` boosts the
+ *    colours behind it, `blur()` frosts them and `lens()` refracts them along
+ *    the capsule's edge like a real glass rim. A translucent dark surface
+ *    (`onDrawSurface`) keeps the labels readable over busy content.
+ *  - [glassPillSurface] is the selected-tab pill: the same blurred backdrop
+ *    seen through a smaller lens with chromatic dispersion, a lit highlight, a
+ *    soft drop shadow and an inner shadow — a second *functional* glass lift,
+ *    not a plain translucent rectangle.
  *
- * The content layer records itself into a shared [GlassBackdrop] layer; the
- * glass capsule records the slice underneath it, blurs + saturates that slice
- * through a RenderEffect and draws it clipped to its shape. The content itself
- * is drawn untouched, so the list still scrolls beneath the glass.
+ * The effects only exist where the platform can render them: RenderEffect blur
+ * and colour filters need Android 12 (API 31), the refraction RuntimeShader
+ * needs Android 13 (API 33). The library skips unsupported effects on its own;
+ * callers use [glassEffectsSupported] and [GlassAccessibility] to switch the
+ * surface to a near-opaque fill (API < 31, high contrast) and to snap instead
+ * of spring (Reduce Motion).
  */
 object GlassTokens {
-    /** Regular-variant blur radius (the skill's 20–40 px range). */
-    const val BlurDp = 24f
+    /** Frost radius of the bar material. */
+    const val BlurDp = 8f
 
-    /** Saturation boost that keeps colours behind the glass lively (1.2–1.5x). */
-    const val Saturation = 1.35f
+    /** Bar lens: how far the refraction reaches in from the rim and how far it bends. */
+    const val BarLensHeightDp = 24f
+    const val BarLensAmountDp = 24f
 
-    /** Dark-appearance fill inside the 60–80 % band, high enough to keep labels legible. */
-    const val FillAlpha = 0.74f
+    /** Pill lens: softer, with chromatic dispersion at the rim. */
+    const val PillLensHeightDp = 10f
+    const val PillLensAmountDp = 14f
 
-    /** Without a real blur the bar must not let content bleed through. */
-    const val FallbackFillAlpha = 0.94f
+    /** Dark surface over the blurred backdrop (library catalog uses 40 % dark). */
+    const val BarSurfaceAlpha = 0.42f
+
+    /** Without RenderEffect there is no blur, so the bar must stay near-opaque. */
+    const val FallbackSurfaceAlpha = 0.94f
+
+    /** White lift of the selected pill, and its high-contrast variant. */
+    const val PillSurfaceAlpha = 0.10f
+    const val PillSurfaceHighContrastAlpha = 0.22f
 }
 
-data class GlassCapabilities(
-    val canBlur: Boolean,
+/** System accessibility cues the glass material has to respect. */
+data class GlassAccessibility(
     val highContrast: Boolean,
     val reduceMotion: Boolean,
-) {
-    /** Real blur only where the platform can do it and contrast is not boosted. */
-    val useBlur: Boolean get() = canBlur && !highContrast
-}
+)
+
+/** Blur, vibrancy and colour filters need RenderEffect — Android 12 (API 31) and up. */
+val glassEffectsSupported: Boolean
+    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /**
- * Reads the system accessibility cues once and follows them while the app is
- * alive: "Remove animations" (animator duration scale 0) drives reduce motion,
- * "High contrast text" is the Android stand-in for reduce transparency /
- * increase contrast (the Flutter guidance in the skill makes the same mapping).
+ * Follows the system accessibility cues while the app is alive: "Remove
+ * animations" (animator duration scale 0) drives Reduce Motion, and "High
+ * contrast text" is the Android stand-in for reduce transparency / increase
+ * contrast.
  */
 @Composable
-fun rememberGlassCapabilities(): GlassCapabilities {
+fun rememberGlassAccessibility(): GlassAccessibility {
     val context = LocalContext.current
     var animationsOn by remember(context) { mutableStateOf(readAnimationsOn(context)) }
     var highContrast by remember(context) { mutableStateOf(readHighContrast(context)) }
@@ -130,142 +116,58 @@ fun rememberGlassCapabilities(): GlassCapabilities {
     }
 
     return remember(animationsOn, highContrast) {
-        GlassCapabilities(
-            canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-            highContrast = highContrast,
-            reduceMotion = !animationsOn,
-        )
+        GlassAccessibility(highContrast = highContrast, reduceMotion = !animationsOn)
     }
-}
-
-/** The shared backdrop layer plus where its content sits in root coordinates. */
-@Stable
-class GlassBackdrop(val layer: GraphicsLayer) {
-    var originInRoot: Offset = Offset.Zero
-}
-
-@Composable
-fun rememberGlassBackdrop(): GlassBackdrop {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { GlassBackdrop(layer) }
 }
 
 /**
- * Marks the content layer as the source for glass surfaces drawn later in the
- * frame. The content is recorded into the shared layer and drawn untouched.
+ * The bar's glass capsule: blurred, saturated and edge-refracted backdrop
+ * clipped to a capsule, with [surface] painted over it for legibility.
  */
-fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier = this
-    .onGloballyPositioned { backdrop.originInRoot = it.positionInRoot() }
-    .drawWithContent {
-        backdrop.layer.record { this@drawWithContent.drawContent() }
-        drawLayer(backdrop.layer)
-    }
+fun Modifier.glassBarSurface(
+    backdrop: Backdrop,
+    surface: Color,
+    effectsEnabled: Boolean,
+): Modifier = drawBackdrop(
+    backdrop = backdrop,
+    shape = { Capsule() },
+    effects = {
+        if (effectsEnabled) {
+            vibrancy()
+            blur(GlassTokens.BlurDp.dp.toPx())
+            lens(GlassTokens.BarLensHeightDp.dp.toPx(), GlassTokens.BarLensAmountDp.dp.toPx())
+        }
+    },
+    onDrawSurface = { drawRect(surface) },
+)
 
 /**
- * A floating glass capsule. Put it in the functional layer, above the content
- * marked with [glassBackdropSource]; it shows a blurred, saturated copy of the
- * content scrolling underneath it.
+ * The selected-tab pill: a refracting lens with dispersion, a lit highlight,
+ * a drop shadow and an inner shadow over a white lift of [tint].
  */
-@Composable
-fun LiquidGlassCapsule(
-    backdrop: GlassBackdrop,
-    modifier: Modifier = Modifier,
-    shape: Shape,
-    capabilities: GlassCapabilities = rememberGlassCapabilities(),
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val density = LocalDensity.current
-    val blurPx = with(density) { GlassTokens.BlurDp.dp.toPx() }
-    val effectLayer = rememberGraphicsLayer()
-    val renderEffect: RenderEffect? = remember(capabilities.useBlur, blurPx) {
-        if (capabilities.useBlur) buildGlassRenderEffect(blurPx) else null
-    }
-    SideEffect { effectLayer.renderEffect = renderEffect }
-
-    var originInRoot by remember { mutableStateOf(Offset.Zero) }
-
-    val fill = when {
-        capabilities.highContrast -> Color(0xFF121317)
-        !capabilities.useBlur -> PftColors.Surface.copy(alpha = GlassTokens.FallbackFillAlpha)
-        else -> PftColors.Background.copy(alpha = GlassTokens.FillAlpha)
-    }
-    val highlightTop = when {
-        capabilities.highContrast -> 0.06f
-        capabilities.useBlur -> 0.11f
-        else -> 0.06f
-    }
-    val rim = if (capabilities.highContrast) {
-        listOf(0.62f, 0.34f, 0.24f)
-    } else {
-        listOf(0.40f, 0.13f, 0.06f)
-    }
-
-    Box(
-        modifier = modifier
-            .onGloballyPositioned { originInRoot = it.positionInRoot() }
-            .shadow(
-                elevation = 18.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.50f),
-                spotColor = Color.Black.copy(alpha = 0.65f),
+fun Modifier.glassPillSurface(
+    backdrop: Backdrop,
+    tint: Color,
+    effectsEnabled: Boolean,
+): Modifier = drawBackdrop(
+    backdrop = backdrop,
+    shape = { Capsule() },
+    effects = {
+        if (effectsEnabled) {
+            vibrancy()
+            blur(GlassTokens.BlurDp.dp.toPx())
+            lens(
+                GlassTokens.PillLensHeightDp.dp.toPx(),
+                GlassTokens.PillLensAmountDp.dp.toPx(),
+                chromaticAberration = true,
             )
-            .clip(shape)
-            .then(
-                if (capabilities.useBlur) {
-                    Modifier.drawBehind {
-                        val dx = backdrop.originInRoot.x - originInRoot.x
-                        val dy = backdrop.originInRoot.y - originInRoot.y
-                        // Record a slice slightly larger than the capsule so the
-                        // blur never clamps at the capsule's own edge.
-                        val bleed = blurPx
-                        val bleedPx = bleed.roundToInt()
-                        val width = size.width.roundToInt() + bleedPx * 2
-                        val height = size.height.roundToInt() + bleedPx * 2
-                        effectLayer.record(IntSize(width, height)) {
-                            translate(left = dx - bleed, top = dy - bleed) {
-                                drawLayer(backdrop.layer)
-                            }
-                        }
-                        translate(left = -bleed, top = -bleed) {
-                            drawLayer(effectLayer)
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            )
-            .background(fill, shape)
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = highlightTop),
-                    0.5f to Color.White.copy(alpha = 0.02f),
-                    1f to Color.Transparent,
-                ),
-                shape,
-            )
-            .border(
-                width = if (capabilities.highContrast) 1.5.dp else 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = rim[0]),
-                        Color.White.copy(alpha = rim[1]),
-                        Color.White.copy(alpha = rim[2]),
-                    ),
-                ),
-                shape = shape,
-            ),
-        content = content,
-    )
-}
-
-private fun buildGlassRenderEffect(blurPx: Float): RenderEffect? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-    val blur = AndroidRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-    val saturation = ColorMatrix().apply { setSaturation(GlassTokens.Saturation) }
-    val filter = ColorMatrixColorFilter(saturation)
-    return AndroidRenderEffect.createColorFilterEffect(filter, blur).asComposeRenderEffect()
-}
+        }
+    },
+    highlight = { Highlight.Default },
+    shadow = { Shadow.Default },
+    innerShadow = { InnerShadow(radius = 8.dp, alpha = 0.35f) },
+    onDrawSurface = { drawRect(tint) },
+)
 
 private fun readAnimationsOn(context: Context): Boolean =
     Settings.Global.getFloat(

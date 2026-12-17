@@ -115,19 +115,20 @@ The rules that keep the screens consistent:
   slide an eighth of the width in the direction of travel, quotes flash on tick
   and `animateItem()` handles reordering, chips and risk bars animate their
   state, and the tab bar tells selection apart by tint and a small glyph scale.
-- **Bottom bar is real Liquid Glass, not a translucent copy.** Implemented in
-  `ui/components/LiquidGlass.kt` after the Liquid Glass rules in
-  `apple-design-skill` (`references/hig/liquid-glass.md`): the tabs record
-  themselves into a shared backdrop layer, and the floating capsule blurs
-  (24 dp) and saturates (1.35x) the slice underneath it through a RenderEffect,
-  then lays a 74 % dark fill, a hairline lit rim and a faint top highlight over
-  it. Glass lives only on the functional layer — the selected-tab pill is a
-  translucent lift, not a second glass surface. High contrast / reduce
-  transparency falls back to an opaque surface with stronger borders, Reduce
-  Motion snaps the pill instead of springing it, and API < 31 uses a near-opaque
-  fill instead of faking a blur. Content runs under the bar on purpose
-  (`Scaffold` reserves only the top inset; the list pads its own bottom),
-  because glass with nothing behind it is just a panel.
+- **Bottom bar is real Liquid Glass, built on the Kyant Backdrop library**
+  (`io.github.kyant0:backdrop`, `github.com/Kyant0/AndroidLiquidGlass`).
+  `ui/components/LiquidGlass.kt` wraps the library modifiers; the screens
+  record themselves into a `rememberLayerBackdrop { drawRect(gradient); drawContent() }`
+  and the floating capsule draws that backdrop through `vibrancy()` +
+  `blur(8 dp)` + `lens(24 dp, 24 dp)` (RuntimeShader edge refraction), with a
+  42 % dark surface over it for legibility. The selected-tab pill is a second
+  glass lens: `lens(10 dp, 14 dp, chromaticAberration = true)`, a white 10 %
+  lift, `Highlight.Default`, `Shadow.Default` and an inner shadow, springing
+  between slots. RenderEffect needs Android 12 (API 31) and the lens shader
+  Android 13 (API 33); below that — and under high contrast — the bar falls back
+  to a near-opaque surface, and Reduce Motion snaps the pill. Content runs under
+  the bar on purpose (`Scaffold` reserves only the top inset; the list pads its
+  own bottom), because glass with nothing behind it is just a panel.
 - **Launcher icon is the prompt, made trading** (concept 04C, "ticker pair"):
   a white chevron with a white and a green candle, drawn in
   `res/drawable/ic_launcher_foreground.xml` over the graphite backdrop. It
