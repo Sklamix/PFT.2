@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Person
@@ -51,10 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +69,11 @@ import com.pft.terminal.ui.account.AccountViewModel
 import com.pft.terminal.ui.chart.ChartScreen
 import com.pft.terminal.ui.chart.ChartViewModel
 import com.pft.terminal.ui.components.Eyebrow
-import com.pft.terminal.ui.components.clickableNoRipple
+import com.pft.terminal.ui.components.GlassBackdrop
+import com.pft.terminal.ui.components.LiquidGlassCapsule
+import com.pft.terminal.ui.components.glassBackdropSource
+import com.pft.terminal.ui.components.rememberGlassBackdrop
+import com.pft.terminal.ui.components.rememberGlassCapabilities
 import com.pft.terminal.ui.history.HistoryScreen
 import com.pft.terminal.ui.history.HistoryViewModel
 import com.pft.terminal.ui.login.LoginScreen
@@ -145,6 +151,7 @@ private fun TerminalShell(repository: TerminalRepository) {
     val accountState by accountViewModel.state.collectAsState()
     val historyViewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory(repository))
     val historyState by historyViewModel.state.collectAsState()
+    val glassBackdrop = rememberGlassBackdrop()
     val scope = rememberCoroutineScope()
     // A visitor lands on the live chart; a signed-in trader lands on the quotes.
     var tab by rememberSaveable { mutableIntStateOf(if (session == null) CHART_TAB else TRADE_TAB) }
@@ -199,7 +206,7 @@ private fun TerminalShell(repository: TerminalRepository) {
     ) {
         Scaffold(
             containerColor = Color.Transparent,
-            bottomBar = { PftBottomBar(tab) { tab = it } },
+            bottomBar = { PftBottomBar(tab, glassBackdrop) { tab = it } },
         ) { padding ->
             // Only the top inset is reserved. The list runs under the floating
             // glass bar on purpose — that is what the blur refracts. The bottom
@@ -209,7 +216,10 @@ private fun TerminalShell(repository: TerminalRepository) {
                 Modifier
                     .fillMaxSize()
                     .padding(top = padding.calculateTopPadding())
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    // Feeds the glass tab bar: everything the tabs draw is
+                    // recorded so the capsule can blur the slice under it.
+                    .glassBackdropSource(glassBackdrop),
             ) {
                 // Tabs slide a short distance in the direction of travel and
                 // cross-fade. A full-width push would fight the LazyColumn's
@@ -332,16 +342,28 @@ private fun AccountTab(
 }
 
 /**
- * iOS 26 "Liquid Glass" tab bar: a floating capsule inset from the screen
- * edges, translucent enough that the list scrolls under it, a lit top rim, and
- * a second glass pill that slides to the selected slot.
+ * The functional-layer Liquid Glass tab bar.
  *
- * Content is deliberately allowed to pass underneath — that is what makes the
- * glass read as glass instead of as another panel.
+ * A floating capsule inset from the screen edges that blurs the content
+ * scrolling beneath it (see [LiquidGlassCapsule] for the material rules), with
+ * a translucent selected-tab pill that slides between slots. The pill is a
+ * lift, not a second glass surface — glass never stacks on glass.
  */
 @Composable
-private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
+private fun PftBottomBar(
+    selectedIndex: Int,
+    backdrop: GlassBackdrop,
+    onSelect: (Int) -> Unit,
+) {
     val capsule = RoundedCornerShape(percent = 50)
+    val capabilities = rememberGlassCapabilities()
+    // Monochrome labels on glass: unselected stays light enough for 4.5:1 over
+    // blurred content; high contrast lifts it further.
+    val unselectedTint = if (capabilities.highContrast) Color(0xFFD6D8DD) else Color(0xFFB0B4BD)
+    val pillTop = if (capabilities.highContrast) 0.26f else 0.18f
+    val pillBottom = if (capabilities.highContrast) 0.16f else 0.07f
+    val pillRimTop = if (capabilities.highContrast) 0.60f else 0.34f
+    val pillRimBottom = if (capabilities.highContrast) 0.25f else 0.08f
 
     Box(
         Modifier
@@ -350,31 +372,23 @@ private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
             .padding(horizontal = 18.dp)
             .padding(bottom = 10.dp),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .shadow(20.dp, capsule, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(capsule)
-                .background(PftColors.Surface.copy(alpha = 0.80f))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0x26FFFFFF), Color(0x08FFFFFF)),
-                    ),
-                )
-                .border(
-                    1.dp,
-                    Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x0FFFFFFF))),
-                    capsule,
-                )
-                .padding(6.dp),
+        LiquidGlassCapsule(
+            backdrop = backdrop,
+            modifier = Modifier.fillMaxWidth(),
+            shape = capsule,
+            capabilities = capabilities,
         ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp)) {
                 val slot = maxWidth / TABS.size
                 val pillX by animateDpAsState(
                     targetValue = slot * selectedIndex,
                     // Slightly under-damped: the pill settles like a droplet
-                    // instead of stopping dead.
-                    animationSpec = spring(dampingRatio = 0.76f, stiffness = 420f),
+                    // instead of stopping dead. Reduce Motion snaps instead.
+                    animationSpec = if (capabilities.reduceMotion) {
+                        snap()
+                    } else {
+                        spring(dampingRatio = 0.78f, stiffness = 380f)
+                    },
                     label = "glassPill",
                 )
 
@@ -386,31 +400,49 @@ private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
                         .clip(capsule)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0x33FFFFFF), Color(0x12FFFFFF)),
+                                listOf(
+                                    Color.White.copy(alpha = pillTop),
+                                    Color.White.copy(alpha = pillBottom),
+                                ),
                             ),
                         )
-                        .border(1.dp, Color(0x2EFFFFFF), capsule),
+                        .border(
+                            1.dp,
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = pillRimTop),
+                                    Color.White.copy(alpha = pillRimBottom),
+                                ),
+                            ),
+                            capsule,
+                        ),
                 )
 
                 Row(Modifier.fillMaxWidth()) {
                     TABS.forEachIndexed { index, item ->
                         val selected = index == selectedIndex
                         val tint by animateColorAsState(
-                            targetValue = if (selected) PftColors.Foreground else PftColors.Dim,
-                            animationSpec = tween(220),
+                            targetValue = if (selected) PftColors.Foreground else unselectedTint,
+                            animationSpec = if (capabilities.reduceMotion) snap() else tween(200),
                             label = "tabTint",
                         )
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp)
-                                .clickableNoRipple { onSelect(index) },
+                                .selectable(
+                                    selected = selected,
+                                    interactionSource = null,
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClick = { onSelect(index) },
+                                ),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
                                 item.icon,
-                                contentDescription = item.label,
+                                contentDescription = null,
                                 tint = tint,
                                 modifier = Modifier.size(21.dp),
                             )
@@ -418,8 +450,8 @@ private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
                             Text(
                                 item.label,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.4.sp,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 0.2.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                 ),
                                 color = tint,

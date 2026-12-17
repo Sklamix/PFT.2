@@ -115,11 +115,19 @@ The rules that keep the screens consistent:
   slide an eighth of the width in the direction of travel, quotes flash on tick
   and `animateItem()` handles reordering, chips and risk bars animate their
   state, and the tab bar tells selection apart by tint and a small glyph scale.
-- **Bottom bar is iOS 26 "Liquid Glass".** A floating capsule inset from the
-  edges, translucent so the list scrolls underneath, a lit top rim, and a
-  second glass pill that springs to the selected slot. Content runs under it
-  on purpose (`Scaffold` reserves only the top inset; the list pads its own
-  bottom), because glass with nothing behind it is just a panel.
+- **Bottom bar is real Liquid Glass, not a translucent copy.** Implemented in
+  `ui/components/LiquidGlass.kt` after the Liquid Glass rules in
+  `apple-design-skill` (`references/hig/liquid-glass.md`): the tabs record
+  themselves into a shared backdrop layer, and the floating capsule blurs
+  (24 dp) and saturates (1.35x) the slice underneath it through a RenderEffect,
+  then lays a 74 % dark fill, a hairline lit rim and a faint top highlight over
+  it. Glass lives only on the functional layer — the selected-tab pill is a
+  translucent lift, not a second glass surface. High contrast / reduce
+  transparency falls back to an opaque surface with stronger borders, Reduce
+  Motion snaps the pill instead of springing it, and API < 31 uses a near-opaque
+  fill instead of faking a blur. Content runs under the bar on purpose
+  (`Scaffold` reserves only the top inset; the list pads its own bottom),
+  because glass with nothing behind it is just a panel.
 - **Launcher icon is the prompt, made trading** (concept 04C, "ticker pair"):
   a white chevron with a white and a green candle, drawn in
   `res/drawable/ic_launcher_foreground.xml` over the graphite backdrop. It
