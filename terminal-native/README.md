@@ -10,11 +10,13 @@ native candlestick chart (symbol search, favourites, timeframes, pan/zoom),
 trading from the chart: BUY/SELL bar, market and pending ticket (LIMIT / STOP /
 STOP_LIMIT), SL/TP preview lines draggable on the chart, position actions
 (close, partial close, modify SL/TP), pending order price edit/cancel, bulk
-close/cancel, and free **demo challenge accounts** created from the Account tab
+close/cancel, free **demo challenge accounts** created from the Account tab
 (pick size, 1-Step/2-Step and drawdown mode; switch between accounts; demo
-accounts carry a DEMO badge and are funded on pass). The app opens straight into
-the terminal: guests land on the live chart and sign in from the **Account**
-tab. History is not here yet.
+accounts carry a DEMO badge and are funded on pass), and the **History** tab
+(closed trades with realised P&L, entry/exit prices, close reason, win rate
+and All / Wins / Losses filters, polled from the account book). The app opens
+straight into the terminal: guests land on the live chart and sign in from the
+**Account** tab.
 
 ## Build
 
@@ -162,6 +164,17 @@ There is no offline queue.
   mirror `lib/constants/symbols.ts` and `lib/trading/validation.ts`; the server
   remains the source of truth for every fill and rejection.
 
+## Trade history
+
+The History tab reads the account book's `history` array — the server returns the
+last 50 closed trades (`TradeHistory`) with the net realised `pnl`, entry/exit
+prices, lots, side, close reason and timestamps. Nothing is recomputed on the
+phone: the summary card (realised P&L, win rate, wins/losses) is just a sum and
+count over those rows. The poller runs only while the tab is on screen (5 s, same
+as the account book), paints the cached book first, marks the header `STALE` when
+the last read fell back to cache, and offers Retry on error. Guests see a
+sign-in prompt instead of an empty list.
+
 ## Known gaps in M1
 
 - `quotes: []` is a valid server answer (market closed, e.g. weekends). The list
@@ -169,7 +182,8 @@ There is no offline queue.
 - The APK is ~20 MB because `material-icons-extended` is compiled in without R8
   shrinking. Enabling minification for release and dropping to the core icon set
   is part of M5.
-- No push, no in-app update; the History and More tabs are still placeholders.
+- No push, no in-app update. All four tabs are implemented; there is no separate
+  "More" screen — account switching and demo creation live in the Account tab.
 - A fresh local database has no tick history, so the chart shows "Building
   history" until the tick store fills — candles are aggregated server-side from
   live ticks, never synthesised on the client. Candle `time` is Unix **seconds**.

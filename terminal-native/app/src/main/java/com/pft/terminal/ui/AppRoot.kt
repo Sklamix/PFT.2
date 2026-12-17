@@ -66,10 +66,10 @@ import com.pft.terminal.ui.account.AccountUiState
 import com.pft.terminal.ui.account.AccountViewModel
 import com.pft.terminal.ui.chart.ChartScreen
 import com.pft.terminal.ui.chart.ChartViewModel
-import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
-import com.pft.terminal.ui.components.panel
+import com.pft.terminal.ui.history.HistoryScreen
+import com.pft.terminal.ui.history.HistoryViewModel
 import com.pft.terminal.ui.login.LoginScreen
 import com.pft.terminal.ui.login.LoginUiState
 import com.pft.terminal.ui.login.LoginViewModel
@@ -81,17 +81,18 @@ import com.pft.terminal.ui.theme.PftGradients
 import com.pft.terminal.ui.theme.PftShapes
 import kotlinx.coroutines.launch
 
-private data class Tab(val label: String, val icon: ImageVector, val milestone: String?)
+private data class Tab(val label: String, val icon: ImageVector)
 
 private val TABS = listOf(
-    Tab("Trade", Icons.Filled.SwapVert, null),
-    Tab("Chart", Icons.Filled.ShowChart, null),
-    Tab("History", Icons.Filled.History, "M4"),
-    Tab("Account", Icons.Filled.Person, null),
+    Tab("Trade", Icons.Filled.SwapVert),
+    Tab("Chart", Icons.Filled.ShowChart),
+    Tab("History", Icons.Filled.History),
+    Tab("Account", Icons.Filled.Person),
 )
 
 private const val TRADE_TAB = 0
 private const val CHART_TAB = 1
+private const val HISTORY_TAB = 2
 private const val ACCOUNT_TAB = 3
 
 private enum class Stage { Splash, Shell }
@@ -142,6 +143,8 @@ private fun TerminalShell(repository: TerminalRepository) {
     val loginState by loginViewModel.state.collectAsState()
     val accountViewModel: AccountViewModel = viewModel(factory = AccountViewModel.Factory(repository))
     val accountState by accountViewModel.state.collectAsState()
+    val historyViewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory(repository))
+    val historyState by historyViewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
     // A visitor lands on the live chart; a signed-in trader lands on the quotes.
     var tab by rememberSaveable { mutableIntStateOf(if (session == null) CHART_TAB else TRADE_TAB) }
@@ -169,8 +172,14 @@ private fun TerminalShell(repository: TerminalRepository) {
         quotesState.sessionExpired,
         chartState.sessionExpired,
         accountState.sessionExpired,
+        historyState.sessionExpired,
     ) {
-        if (quotesState.sessionExpired || chartState.sessionExpired || accountState.sessionExpired) {
+        if (
+            quotesState.sessionExpired ||
+            chartState.sessionExpired ||
+            accountState.sessionExpired ||
+            historyState.sessionExpired
+        ) {
             repository.forgetSession()
         }
     }
@@ -235,6 +244,12 @@ private fun TerminalShell(repository: TerminalRepository) {
                             viewModel = chartViewModel,
                             onOpenLogin = { tab = ACCOUNT_TAB },
                         )
+                        HISTORY_TAB -> HistoryScreen(
+                            state = historyState,
+                            signedIn = session != null,
+                            viewModel = historyViewModel,
+                            onOpenLogin = { tab = ACCOUNT_TAB },
+                        )
                         ACCOUNT_TAB -> AccountTab(
                             signedIn = session != null,
                             traderName = session?.traderName,
@@ -255,7 +270,7 @@ private fun TerminalShell(repository: TerminalRepository) {
                             },
                             onSignOut = { scope.launch { repository.signOut() } },
                         )
-                        else -> Placeholder(TABS[index].label, TABS[index].milestone ?: "M4")
+                        else -> Unit
                     }
                 }
             }
@@ -413,51 +428,6 @@ private fun PftBottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Placeholder(title: String, milestone: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp)
-            .padding(top = 24.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .panel()
-                .padding(horizontal = 22.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(PftColors.SurfaceHigh),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    TABS.first { it.label == title }.icon,
-                    contentDescription = null,
-                    tint = PftColors.Foreground,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            Text(title, style = MaterialTheme.typography.titleLarge, color = PftColors.Foreground)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "This screen is still being built for the native app.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = PftColors.Muted,
-            )
-            Spacer(Modifier.height(14.dp))
-            Chip("NATIVE $milestone", PftColors.Muted)
         }
     }
 }
