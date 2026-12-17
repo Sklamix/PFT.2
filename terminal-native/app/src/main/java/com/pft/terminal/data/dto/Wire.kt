@@ -71,7 +71,11 @@ data class Quote(
     val spread: Double get() = (ask - bid).coerceAtLeast(0.0)
 }
 
-/** `{ ok: true, book: {...} }` or `{ ok: false, error: "..." }`. */
+/**
+ * `/api/trading/account`: `{ "book": {...} }` on success — the server strips its
+ * own `ok` flag in `respond()`, so a successful body has no `ok` field. `ok` is
+ * kept only for the locally cached copy and defaults to false.
+ */
 @Serializable
 data class BookEnvelope(
     val ok: Boolean = false,

@@ -210,10 +210,15 @@ class TerminalRepository(
             // A response for an account the trader already switched away from
             // must not be cached or shown as the current book.
             if (_session.value?.accountId != accountId) throw ApiException(0, "Account switched.")
-            if (envelope.ok && envelope.book != null) {
+            // Success bodies are `{ "book": {...} }` — the server strips its own
+            // `ok` flag (see `respond()` in lib/trading/http.ts), so the book is
+            // the signal. Error statuses never reach here: ApiClient throws.
+            val book = envelope.book
+            if (book != null) {
                 val at = System.currentTimeMillis()
-                cache.writeBook(json.encodeToString(BookEnvelope.serializer(), envelope), at)
-                AccountSnapshot(envelope.book, at, stale = false)
+                val stored = BookEnvelope(ok = true, book = book)
+                cache.writeBook(json.encodeToString(BookEnvelope.serializer(), stored), at)
+                AccountSnapshot(book, at, stale = false)
             } else {
                 throw ApiException(0, envelope.error ?: "The account could not be loaded.")
             }
