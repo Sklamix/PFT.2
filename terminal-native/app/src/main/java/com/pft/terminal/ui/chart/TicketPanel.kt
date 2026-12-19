@@ -1,8 +1,6 @@
 package com.pft.terminal.ui.chart
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,21 +30,25 @@ import com.pft.terminal.core.money
 import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
-import com.pft.terminal.ui.components.panel
 import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
 import java.util.Locale
 import kotlin.math.abs
 
 /**
- * The order ticket docked under the chart. The chart stays visible above it so
- * the SL/TP preview lines (draggable) can be tuned while the ticket is open.
+ * The order ticket, shown as a draggable sheet over the chart.
+ *
+ * Laid out the way a phone terminal is read: side and prices first, then the
+ * order kind, then the fields that matter for that kind. The sheet keeps its
+ * confirm button pinned at the bottom, and the chart above stays visible (and
+ * draggable) so SL/TP previews can be tuned while the ticket is open.
  */
 @Composable
 fun TicketPanel(
     state: ChartUiState,
     viewModel: ChartViewModel,
     modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
 ) {
     val ticket = state.ticket
     val symbol = state.symbol
@@ -69,27 +71,39 @@ fun TicketPanel(
         else -> "Place ${if (ticket.side == Side.BUY) "Buy" else "Sell"} ${ticket.kind.label}"
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .panel(PanelShape, PftColors.Surface, PftColors.BorderStrong),
-    ) {
+    Column(modifier.fillMaxWidth()) {
+        // Header stays put while the fields scroll; dragging it collapses the sheet.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(dragModifier)
+                .padding(start = 16.dp, end = 10.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (ticket.kind == OrderKind.MARKET) "New market order" else "${ticket.kind.label} order",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
+                    color = PftColors.Foreground,
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    "$symbol · ${instrument(symbol).displayName}",
+                    style = NumericStyle.copy(fontSize = 11.sp),
+                    color = PftColors.Muted,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            SheetCloseButton(onClick = viewModel::dismissTicket)
+        }
+
         Column(
             Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp)
-                .padding(top = 10.dp),
+                .padding(horizontal = 16.dp),
         ) {
-            PanelHeader(
-                title = if (ticket.kind == OrderKind.MARKET) "New market order" else "${ticket.kind.label} order",
-                subtitle = "$symbol · ${instrument(symbol).displayName}",
-                onClose = viewModel::dismissTicket,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SideTab(
                     label = "SELL",
@@ -109,21 +123,12 @@ fun TicketPanel(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
 
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                OrderKind.entries.forEach { kind ->
-                    Chip(
-                        text = kind.label,
-                        color = PftColors.Primary,
-                        selected = ticket.kind == kind,
-                        modifier = Modifier.clickableNoRipple { viewModel.setOrderKind(kind) },
-                    )
-                }
-            }
+            OrderKindTabs(
+                selected = ticket.kind,
+                onSelect = viewModel::setOrderKind,
+            )
 
             when (ticket.kind) {
                 OrderKind.MARKET -> Unit
@@ -163,26 +168,6 @@ fun TicketPanel(
                         color = if (ticket.side == Side.BUY) LevelTone.BuyEntry else LevelTone.SellEntry,
                         onValueChange = { viewModel.setTicketPrice(PriceField.LIMIT, it) },
                         onBump = { viewModel.bumpTicketPrice(PriceField.LIMIT, it) },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("ENTRY", PftColors.Dim)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    formatPrice(symbol, state.ticketEntry()),
-                    style = NumericStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                    color = PftColors.Foreground,
-                )
-                Spacer(Modifier.weight(1f))
-                if (ticket.kind == OrderKind.MARKET) {
-                    Text(
-                        if (ticket.side == Side.BUY) "live ask" else "live bid",
-                        style = NumericStyle.copy(fontSize = 10.sp),
-                        color = PftColors.Dim,
                     )
                 }
             }
@@ -262,6 +247,14 @@ fun TicketPanel(
             Spacer(Modifier.height(6.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("ENTRY", PftColors.Dim)
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    formatPrice(symbol, state.ticketEntry()),
+                    style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                    color = PftColors.Foreground,
+                )
+                Spacer(Modifier.width(10.dp))
                 Eyebrow("RISK", PftColors.Dim)
                 Spacer(Modifier.width(5.dp))
                 Text(
@@ -270,14 +263,6 @@ fun TicketPanel(
                     } else {
                         "—"
                     },
-                    style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                    color = PftColors.Foreground,
-                )
-                Spacer(Modifier.width(10.dp))
-                Eyebrow("MARGIN", PftColors.Dim)
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    "${'$'}${money(state.ticketMargin())}",
                     style = NumericStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
                     color = PftColors.Foreground,
                 )
@@ -293,11 +278,19 @@ fun TicketPanel(
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("PREVIEW SL/TP ON CHART", PftColors.Dim)
-                Spacer(Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Eyebrow("PREVIEW SL/TP ON CHART", PftColors.Dim)
+                    if (ticket.preview) {
+                        Text(
+                            "Drag the lines on the chart to adjust.",
+                            style = NumericStyle.copy(fontSize = 10.sp),
+                            color = PftColors.Dim,
+                        )
+                    }
+                }
                 Switch(
                     checked = ticket.preview,
                     onCheckedChange = viewModel::setTicketPreview,
@@ -311,13 +304,6 @@ fun TicketPanel(
                     ),
                 )
             }
-            if (ticket.preview) {
-                Text(
-                    "Drag the SL / TP lines on the chart to adjust them.",
-                    style = NumericStyle.copy(fontSize = 10.sp),
-                    color = PftColors.Dim,
-                )
-            }
         }
 
         // Confirm button stays pinned below the scroll area so it is always one
@@ -325,8 +311,8 @@ fun TicketPanel(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp)
-                .padding(top = 2.dp, bottom = 10.dp),
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp, bottom = 12.dp),
         ) {
             if (hint != null) {
                 Text(

@@ -14,7 +14,9 @@ close/cancel, free **demo challenge accounts** created from the Account tab
 (pick size, 1-Step/2-Step and drawdown mode; switch between accounts; demo
 accounts carry a DEMO badge and are funded on pass), and the **History** tab
 (closed trades with realised P&L, entry/exit prices, close reason, win rate
-and All / Wins / Losses filters, polled from the account book). The app opens
+and All / Wins / Losses filters, polled from the account book). Trading panels
+open as a draggable sheet over the chart, and trade actions play calm sound
+cues. The app opens
 straight into the terminal: guests land on the live chart and sign in from the
 **Account** tab.
 
@@ -152,12 +154,30 @@ There is no offline queue.
 
 - **Trade bar** under the chart: SELL at bid, spread in points, BUY at ask,
   plus equity/free-margin strip. Disabled when the account status is not
-  tradable or the server flags a valuation hold.
+  tradable or the server flags a valuation hold. Above it sits a row of
+  Market / Limit / Stop / Stop Limit tabs — one tap opens the sheet already set
+  to that kind.
+- **Trading sheet** (`ui/chart/TradingSheet.kt`): every trading panel (ticket,
+  position, protection editor, pending editor) opens as a draggable bottom
+  sheet that overlays the chart instead of squeezing it. The sheet covers at
+  most ~58 % of the chart area, has a drag handle (the panel header drags too),
+  and a downward swipe collapses it back to the dock; the floating glass tab
+  bar slides away while a sheet is open. The chart keeps its height and is told
+  how much is covered (`bottomInsetPx`), so candles, the price axis and the
+  SL/TP lines re-fit into the visible part above the sheet and stay draggable.
 - **Ticket** (`ui/chart/TicketPanel.kt`): side switch, Market / Limit / Stop /
   Stop Limit, lots stepper + 0.01/0.10/0.50/1.00 presets, a linked USD margin
-  field, SL/TP cards with projected `$` result, risk % of equity, R:R, and the
-  "Preview SL/TP on chart" switch. The confirm button is pinned; the fields
-  scroll. Retries of the same ticket reuse one `Idempotency-Key`.
+  field, SL/TP cards with projected `$` result, entry, risk % of equity, R:R,
+  and the "Preview SL/TP on chart" switch. The header and confirm button are
+  pinned; only the fields scroll. Retries of the same ticket reuse one
+  `Idempotency-Key`.
+- **Sound cues** (`ui/SoundEffects.kt`, `res/raw/cue_*.wav`): calm sine chimes
+  played through SoundPool on the media stream — rising two notes when a market
+  order fills, falling two notes when a position closes, one soft note when a
+  pending order is placed, a quiet falling pair when one is cancelled, a tiny
+  tick when SL/TP or a pending price is saved, and a muted low double pulse
+  when an action is rejected. The Account tab has a "Sound cues" switch
+  (SharedPreferences, on by default).
 - **Chart levels** (`ui/chart/CandleChart.kt`, `ChartTrading.kt`): SL orange,
   TP green, pending entry blue (buy limit) / rose (sell limit) / amber (stop).
   Dragging a level on the chart updates its field live; pinch zoom and pan

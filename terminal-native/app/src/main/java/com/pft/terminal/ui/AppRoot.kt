@@ -1,6 +1,7 @@
 package com.pft.terminal.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,7 +11,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -206,6 +209,16 @@ private fun TerminalShell(repository: TerminalRepository) {
         }
     }
 
+    // While a trading sheet (ticket, position, protection, pending editor) is
+    // open on the Chart tab it replaces the tab bar, the way a terminal's order
+    // sheet takes over the bottom of the screen and gives the form more room.
+    val chartSheetOpen = tab == CHART_TAB && (
+        chartState.ticket.open ||
+            chartState.protection != null ||
+            chartState.pendingEdit != null ||
+            chartState.activePositionId != null
+        )
+
     Box(
         Modifier
             .fillMaxSize()
@@ -213,7 +226,15 @@ private fun TerminalShell(repository: TerminalRepository) {
     ) {
         Scaffold(
             containerColor = Color.Transparent,
-            bottomBar = { PftBottomBar(tab, glassBackdrop) { tab = it } },
+            bottomBar = {
+                AnimatedVisibility(
+                    visible = !chartSheetOpen,
+                    enter = slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+                    exit = slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
+                ) {
+                    PftBottomBar(tab, glassBackdrop) { tab = it }
+                }
+            },
         ) { padding ->
             // Only the top inset is reserved. The list runs under the floating
             // glass bar on purpose — that is what the blur refracts. The bottom

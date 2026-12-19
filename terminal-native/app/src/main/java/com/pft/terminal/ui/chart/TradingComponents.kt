@@ -3,6 +3,7 @@ package com.pft.terminal.ui.chart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -77,20 +79,77 @@ fun PanelHeader(
             }
         }
         Spacer(Modifier.width(8.dp))
-        Box(
-            Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(PftColors.SurfaceHigh)
-                .clickableNoRipple(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = "Close",
-                tint = PftColors.Muted,
-                modifier = Modifier.size(15.dp),
-            )
+        SheetCloseButton(onClick = onClose)
+    }
+}
+
+/** The sheet's close button: collapses the sheet back to the dock. */
+@Composable
+fun SheetCloseButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(PftColors.SurfaceHigh)
+            .clickableNoRipple(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Filled.Close,
+            contentDescription = "Close",
+            tint = PftColors.Muted,
+            modifier = Modifier.size(15.dp),
+        )
+    }
+}
+
+/**
+ * Text tabs for the order kind (Market / Limit / Stop / Stop Limit), as in a
+ * classic trading terminal. A [selected] value of `null` is the idle dock state:
+ * nothing is underlined and every tab reads as tappable.
+ */
+@Composable
+fun OrderKindTabs(
+    selected: OrderKind?,
+    onSelect: (OrderKind) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OrderKind.entries.forEach { kind ->
+            val isSelected = kind == selected
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickableNoRipple(enabled = enabled) { onSelect(kind) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    kind.label,
+                    style = NumericStyle.copy(
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                    color = when {
+                        !enabled -> PftColors.Dim
+                        isSelected -> PftColors.Foreground
+                        selected == null -> PftColors.Foreground.copy(alpha = 0.82f)
+                        else -> PftColors.Muted
+                    },
+                )
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    Modifier
+                        .width(18.dp)
+                        .height(2.dp)
+                        .clip(PftShapes.Pill)
+                        .background(if (isSelected) PftColors.Primary else Color.Transparent),
+                )
+            }
         }
     }
 }
@@ -319,7 +378,7 @@ fun SideTab(
 ) {
     Row(
         modifier = modifier
-            .height(44.dp)
+            .height(40.dp)
             .clip(PftShapes.Field)
             .background(if (selected) color.copy(alpha = 0.16f) else PftColors.SurfaceHigh)
             .border(1.dp, if (selected) color.copy(alpha = 0.6f) else PftColors.Border, PftShapes.Field)

@@ -21,13 +21,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +43,8 @@ import com.pft.terminal.data.dto.AccountView
 import com.pft.terminal.data.dto.DemoChallengeOption
 import com.pft.terminal.data.dto.DemoPlansResponse
 import com.pft.terminal.data.dto.TraderAccount
+import com.pft.terminal.ui.SoundCue
+import com.pft.terminal.ui.SoundEffects
 import com.pft.terminal.ui.chart.OutlineButton
 import com.pft.terminal.ui.chart.TradeButton
 import com.pft.terminal.ui.components.Chip
@@ -206,6 +215,10 @@ fun AccountScreen(
                 onCreateDemo = onCreateDemo,
             )
 
+            Spacer(Modifier.height(16.dp))
+
+            SoundCuesCard()
+
             Spacer(Modifier.height(12.dp))
 
             Column(
@@ -231,6 +244,54 @@ fun AccountScreen(
                 color = PftColors.Down,
                 border = PftColors.Down.copy(alpha = 0.5f),
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoundCuesCard() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(SoundEffects.isEnabled(context)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .panel(shape = PftShapes.Tile, fill = PftColors.Surface, border = PftColors.Border)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Eyebrow("PREFERENCES", PftColors.Dim)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Sound cues",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                    color = PftColors.Foreground,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "Soft chimes when an order opens, closes or is rejected.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                    color = PftColors.Muted,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Switch(
+                checked = enabled,
+                onCheckedChange = { next ->
+                    enabled = next
+                    SoundEffects.setEnabled(context, next)
+                    // Confirm the switch with the calmest cue, not with silence.
+                    if (next) SoundEffects.play(context, SoundCue.ProtectionChanged)
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = PftColors.OnPrimary,
+                    checkedTrackColor = PftColors.Primary,
+                    checkedBorderColor = PftColors.Primary,
+                    uncheckedThumbColor = PftColors.Muted,
+                    uncheckedTrackColor = PftColors.SurfaceHigh,
+                    uncheckedBorderColor = PftColors.BorderStrong,
+                ),
             )
         }
     }

@@ -67,6 +67,7 @@ fun PositionPanel(
     viewModel: ChartViewModel,
     onRequestClose: (Position, Double?) -> Unit,
     modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
 ) {
     val buy = position.side == "BUY"
     val lots = position.openLots()
@@ -74,21 +75,19 @@ fun PositionPanel(
     val pnlColor = if (pnl >= 0.0) PftColors.Up else PftColors.Down
     val busy = state.busyPositionId == position.id
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .panel(PanelShape, PftColors.Surface, PftColors.BorderStrong),
-    ) {
+    Column(modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         ) {
             PanelHeader(
                 title = "${position.symbol} · ${position.side} ${formatLots(lots)}",
                 subtitle = "Entry ${formatPrice(position.symbol, position.entryPrice)} → ${formatPrice(position.symbol, position.currentPrice)}",
                 onClose = viewModel::closePanel,
+                modifier = dragModifier,
             )
 
             Spacer(Modifier.height(8.dp))
@@ -198,6 +197,7 @@ fun ProtectionPanel(
     draft: ProtectionDraft,
     viewModel: ChartViewModel,
     modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
 ) {
     val stop = parseDecimal(draft.stopLossText)
     val take = parseDecimal(draft.takeProfitText)
@@ -208,21 +208,19 @@ fun ProtectionPanel(
     val busy = state.busyPositionId == draft.positionId
     val hint = draft.error ?: error
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .panel(PanelShape, PftColors.Surface, PftColors.BorderStrong),
-    ) {
+    Column(modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         ) {
             PanelHeader(
                 title = "Modify SL/TP",
                 subtitle = "${draft.symbol} · ${draft.side.name} ${formatLots(draft.lots)} @ ${formatPrice(draft.symbol, draft.entryPrice)}",
                 onClose = viewModel::closePanel,
+                modifier = dragModifier,
             )
 
             Spacer(Modifier.height(8.dp))
@@ -323,27 +321,26 @@ fun PendingPanel(
     viewModel: ChartViewModel,
     onRequestCancel: (PendingOrder) -> Unit,
     modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
 ) {
     val error = pendingEditValidationError(edit, state.bid, state.ask)
     val busy = state.busyPendingId == edit.orderId
     val hint = edit.error ?: error
     val order = state.pendingOrders.firstOrNull { it.id == edit.orderId }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .panel(PanelShape, PftColors.Surface, PftColors.BorderStrong),
-    ) {
+    Column(modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         ) {
             PanelHeader(
                 title = "${edit.kind.label} order",
                 subtitle = "${edit.symbol} · ${edit.side.name} ${formatLots(edit.lots)}",
                 onClose = viewModel::closePanel,
+                modifier = dragModifier,
             )
 
             Spacer(Modifier.height(8.dp))

@@ -44,6 +44,13 @@ private const val MIN_VISIBLE = 20
 private const val MAX_VISIBLE = 220
 private const val DEFAULT_VISIBLE = 60f
 
+/**
+ * Coerces into [min, max] but never throws when the range is empty — the plot
+ * can be squeezed to almost nothing while the trading sheet or the keyboard
+ * covers the chart, and labels still have to be drawn (or hidden) safely.
+ */
+private fun Float.clampTo(min: Float, max: Float): Float = if (max <= min) min else coerceIn(min, max)
+
 /** Snapshot of the plot mapping, shared between the draw pass and the gesture detector. */
 private class ChartGeometry(
     val top: Double,
@@ -85,6 +92,8 @@ fun CandleChart(
     levels: List<ChartLevel> = emptyList(),
     onLevelDrag: (String, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
+    /** Height covered by the trading sheet; the plot fits above it. */
+    bottomInsetPx: Float = 0f,
 ) {
     val density = LocalDensity.current
     val axisWidthPx = with(density) { 58.dp.toPx() }
@@ -219,7 +228,7 @@ fun CandleChart(
         val plotLeft = 0f
         val plotRight = size.width - axisWidthPx
         val plotTop = topPadPx
-        val plotBottom = size.height - timeAxisPx
+        val plotBottom = (size.height - timeAxisPx - bottomInsetPx).coerceAtLeast(plotTop + 1f)
         val plotW = (plotRight - plotLeft).coerceAtLeast(1f)
         val plotH = (plotBottom - plotTop).coerceAtLeast(1f)
 
@@ -275,7 +284,7 @@ fun CandleChart(
             val y = yOf(p)
             drawLine(gridColor, Offset(plotLeft, y), Offset(plotRight, y), strokeWidth = 1f)
             val layout = textMeasurer.measure(formatPrice(latestSymbol, p), labelStyle)
-            val ty = (y - layout.size.height / 2f).coerceIn(plotTop, plotBottom - layout.size.height)
+            val ty = (y - layout.size.height / 2f).clampTo(plotTop, plotBottom - layout.size.height)
             drawText(layout, topLeft = Offset(plotRight + 6.dp.toPx(), ty))
         }
         drawLine(gridColor, Offset(plotRight, plotTop), Offset(plotRight, plotBottom), strokeWidth = 1f)
@@ -309,7 +318,7 @@ fun CandleChart(
                 axisTime(candles[idx].time * 1000L, timeframeSeconds),
                 labelStyle,
             )
-            val tx = (x - layout.size.width / 2f).coerceIn(plotLeft, plotRight - layout.size.width)
+            val tx = (x - layout.size.width / 2f).clampTo(plotLeft, plotRight - layout.size.width)
             drawText(layout, topLeft = Offset(tx, plotBottom + 5.dp.toPx()))
         }
 
@@ -336,7 +345,7 @@ fun CandleChart(
             val pillW = labelLayout.size.width + pillPadX * 2
             val pillH = labelLayout.size.height + pillPadY * 2
             val pillLeft = plotLeft + 3.dp.toPx()
-            val pillTop = (y - pillH / 2f).coerceIn(plotTop, plotBottom - pillH)
+            val pillTop = (y - pillH / 2f).clampTo(plotTop, plotBottom - pillH)
             drawRoundRect(
                 color = level.color,
                 topLeft = Offset(pillLeft, pillTop),
@@ -353,7 +362,7 @@ fun CandleChart(
             val tagLeft = plotRight + 2.dp.toPx()
             val tagW = axisWidthPx - 4.dp.toPx()
             val tagH = priceLayout.size.height + 4.dp.toPx()
-            val tagTop = (y - tagH / 2f).coerceIn(plotTop, plotBottom - tagH)
+            val tagTop = (y - tagH / 2f).clampTo(plotTop, plotBottom - tagH)
             drawRoundRect(
                 color = level.color,
                 topLeft = Offset(tagLeft, tagTop),
@@ -380,7 +389,7 @@ fun CandleChart(
             val tagLeft = plotRight + 2.dp.toPx()
             val tagW = axisWidthPx - 4.dp.toPx()
             val tagH = layout.size.height + 4.dp.toPx()
-            val tagTop = (y - tagH / 2f).coerceIn(plotTop, plotBottom - tagH)
+            val tagTop = (y - tagH / 2f).clampTo(plotTop, plotBottom - tagH)
             drawRoundRect(
                 color = PftColors.Primary,
                 topLeft = Offset(tagLeft, tagTop),

@@ -1,9 +1,13 @@
 package com.pft.terminal.ui.chart
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +44,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +55,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pft.terminal.core.CANDLE_SYMBOLS
 import com.pft.terminal.core.CHART_TIMEFRAMES
+import com.pft.terminal.core.OrderKind
 import com.pft.terminal.core.Side
 import com.pft.terminal.core.canOpenExposure
 import com.pft.terminal.core.formatLots
@@ -68,6 +77,7 @@ import com.pft.terminal.core.symbolCategory
 import com.pft.terminal.core.timeframeSeconds
 import com.pft.terminal.data.dto.PendingOrder
 import com.pft.terminal.data.dto.Position
+import com.pft.terminal.ui.SoundEffects
 import com.pft.terminal.ui.components.Chip
 import com.pft.terminal.ui.components.Eyebrow
 import com.pft.terminal.ui.components.clickableNoRipple
@@ -79,6 +89,8 @@ import com.pft.terminal.ui.theme.PftShapes
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+private enum class ChartPanel { Ticket, Protection, Pending, Position }
+
 @Composable
 fun ChartScreen(
     state: ChartUiState,
@@ -89,6 +101,13 @@ fun ChartScreen(
     var closeIntent by remember { mutableStateOf<CloseIntent?>(null) }
     var cancelOrder by remember { mutableStateOf<PendingOrder?>(null) }
     var bulkAction by remember { mutableStateOf<BulkAction?>(null) }
+    val context = LocalContext.current
+
+    // Calm cues for trade outcomes (opened, closed, pending, error).
+    LaunchedEffect(Unit) {
+        SoundEffects.warm(context)
+        viewModel.cues.collect { SoundEffects.play(context, it) }
+    }
 
     val levels = remember(
         state.symbol,
@@ -101,24 +120,52 @@ fun ChartScreen(
         allChartLevels(state)
     }
 
-    // The window is not resized by the keyboard (edge-to-edge), so the docked
-    // ticket lifts itself above the IME. While typing there is no tab bar to
-    // clear, so the usual bottom inset shrinks to a small gap.
+    // The window is not resized by the keyboard (edge-to-edge), so the chart
+    // and the trading sheet make room for the IME themselves.
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
-    Box(
+    val activePosition = state.activePositionId?.let { id -> state.positions.firstOrNull { it.id == id } }
+    val protection = state.protection
+    val pendingEdit = state.pendingEdit
+    val panel: ChartPanel? = when {
+        state.ticket.open -> ChartPanel.Ticket
+        protection != null && activePosition != null -> ChartPanel.Protection
+        pendingEdit != null -> ChartPanel.Pending
+        activePosition != null -> ChartPanel.Position
+        else -> null
+    }
+
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(PftGradients.Backdrop),
+            .background(PftGradients.Backdrop)
+            .imePadding(),
     ) {
-        // Bottom inset keeps the time axis and the trading dock clear of the
-        // floating glass tab bar.
-        Column(
-            Modifier
-                .fillMaxSize()
-                .imePadding()
-                .padding(bottom = if (keyboardOpen) 12.dp else 96.dp),
-        ) {
+        // With the keyboard open the sheet may use almost all of the reduced
+        // height; otherwise it leaves the upper part of the chart visible.
+        val maxSheetHeight = maxHeight * (if (keyboardOpen) 0.88f else 0.58f)
+        var sheetHeightPx by remember { mutableIntStateOf(0) }
+        var sheetOffsetPx by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(panel == null) {
+            if (panel == null) {
+                sheetHeightPx = 0
+                sheetOffsetPx = 0f
+            }
+        }
+        // The chart draws above the sheet: its plot is squeezed into the
+        // visible part, so candles and SL/TP lines never hide behind the sheet.
+        val targetInset = if (panel != null) (sheetHeightPx - sheetOffsetPx).coerceAtLeast(0f) else 0f
+        val animatedInset by animateFloatAsState(
+            targetValue = targetInset,
+            animationSpec = tween(180, easing = FastOutSlowInEasing),
+            label = "chartInset",
+        )
+        // Once the sheet closes the dock returns and the chart regains its
+        // full height at once; keeping the old inset for a frame would squash
+        // the plot into the dock.
+        val chartInset = if (panel != null) animatedInset else 0f
+
+        Column(Modifier.fillMaxSize()) {
             ChartHeader(
                 state = state,
                 onOpenPicker = { pickerOpen = true },
@@ -165,6 +212,7 @@ fun ChartScreen(
                             symbol = state.symbol,
                             levels = levels,
                             onLevelDrag = viewModel::dragLevel,
+                            bottomInsetPx = chartInset,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(start = 10.dp),
@@ -179,43 +227,70 @@ fun ChartScreen(
                 )
             }
 
-            val activePosition = state.activePositionId?.let { id -> state.positions.firstOrNull { it.id == id } }
-            val protection = state.protection
-            val pendingEdit = state.pendingEdit
-            when {
-                state.ticket.open -> TicketPanel(
-                    state = state,
-                    viewModel = viewModel,
-                    modifier = Modifier.heightIn(max = 372.dp),
-                )
-                protection != null && activePosition != null -> ProtectionPanel(
-                    state = state,
-                    draft = protection,
-                    viewModel = viewModel,
-                    modifier = Modifier.heightIn(max = 360.dp),
-                )
-                pendingEdit != null -> PendingPanel(
-                    state = state,
-                    edit = pendingEdit,
-                    viewModel = viewModel,
-                    onRequestCancel = { cancelOrder = it },
-                    modifier = Modifier.heightIn(max = 320.dp),
-                )
-                activePosition != null -> PositionPanel(
-                    state = state,
-                    position = activePosition,
-                    viewModel = viewModel,
-                    onRequestClose = { position, lots -> closeIntent = CloseIntent(position, lots) },
-                    modifier = Modifier.heightIn(max = 380.dp),
-                )
-                else -> TradeDock(
-                    state = state,
-                    onOpenTicket = viewModel::openTicket,
-                    onOpenPosition = viewModel::openPosition,
-                    onOpenPending = viewModel::openPending,
-                    onBulk = { bulkAction = it },
-                    onOpenLogin = onOpenLogin,
-                )
+            // The compact dock is only shown while no trading sheet is open.
+            if (panel == null) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = if (keyboardOpen) 12.dp else 96.dp),
+                ) {
+                    TradeDock(
+                        state = state,
+                        onOpenTicket = { side, kind -> viewModel.openTicket(side, kind) },
+                        onOpenPosition = viewModel::openPosition,
+                        onOpenPending = viewModel::openPending,
+                        onBulk = { bulkAction = it },
+                        onOpenLogin = onOpenLogin,
+                    )
+                }
+            }
+        }
+
+        if (panel != null) {
+            TradingSheet(
+                onCollapse = {
+                    when (panel) {
+                        ChartPanel.Ticket -> viewModel.dismissTicket()
+                        else -> viewModel.closePanel()
+                    }
+                },
+                onOffsetChange = { sheetOffsetPx = it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .heightIn(max = maxSheetHeight)
+                    .onSizeChanged { sheetHeightPx = it.height },
+            ) { dragModifier ->
+                when (panel) {
+                    ChartPanel.Ticket -> TicketPanel(
+                        state = state,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f, fill = false),
+                        dragModifier = dragModifier,
+                    )
+                    ChartPanel.Protection -> ProtectionPanel(
+                        state = state,
+                        draft = protection!!,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f, fill = false),
+                        dragModifier = dragModifier,
+                    )
+                    ChartPanel.Pending -> PendingPanel(
+                        state = state,
+                        edit = pendingEdit!!,
+                        viewModel = viewModel,
+                        onRequestCancel = { cancelOrder = it },
+                        modifier = Modifier.weight(1f, fill = false),
+                        dragModifier = dragModifier,
+                    )
+                    ChartPanel.Position -> PositionPanel(
+                        state = state,
+                        position = activePosition!!,
+                        viewModel = viewModel,
+                        onRequestClose = { position, lots -> closeIntent = CloseIntent(position, lots) },
+                        modifier = Modifier.weight(1f, fill = false),
+                        dragModifier = dragModifier,
+                    )
+                }
             }
         }
     }
@@ -383,7 +458,7 @@ private fun ChartHeader(
 @Composable
 private fun TradeDock(
     state: ChartUiState,
-    onOpenTicket: (Side) -> Unit,
+    onOpenTicket: (Side, OrderKind) -> Unit,
     onOpenPosition: (String) -> Unit,
     onOpenPending: (String) -> Unit,
     onBulk: (BulkAction) -> Unit,
@@ -407,7 +482,17 @@ private fun TradeDock(
                     onBulk = onBulk,
                 )
             }
-            TradeBar(state = state, onOpenTicket = onOpenTicket)
+            // Quick order-kind tabs: one tap opens the sheet already set to that
+            // kind, the same way a terminal's order dock works.
+            OrderKindTabs(
+                selected = null,
+                onSelect = { kind -> onOpenTicket(state.ticket.side, kind) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 2.dp, bottom = 2.dp),
+            )
+            TradeBar(state = state, onOpenTicket = { side -> onOpenTicket(side, OrderKind.MARKET) })
         }
     }
 }

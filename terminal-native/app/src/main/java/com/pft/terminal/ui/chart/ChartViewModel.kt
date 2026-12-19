@@ -31,11 +31,15 @@ import com.pft.terminal.data.dto.Quote
 import com.pft.terminal.data.dto.QuotePayload
 import com.pft.terminal.data.net.ApiException
 import com.pft.terminal.data.repo.TerminalRepository
+import com.pft.terminal.ui.SoundCue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
@@ -141,6 +145,10 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(ChartUiState())
     val state: StateFlow<ChartUiState> = _state.asStateFlow()
+
+    /** One-shot sound cues for trade outcomes; the screen plays them. */
+    private val _cues = MutableSharedFlow<SoundCue>(extraBufferCapacity = 8)
+    val cues: SharedFlow<SoundCue> = _cues.asSharedFlow()
 
     private var started = false
     private var pollJob: Job? = null
@@ -398,9 +406,9 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     // ------------------------------------------------------------------ ticket
 
-    fun openTicket(side: Side) {
+    fun openTicket(side: Side, kind: OrderKind = OrderKind.MARKET) {
         val current = _state.value
-        val ticket = seedTicket(current, side, OrderKind.MARKET, current.ticket)
+        val ticket = seedTicket(current, side, kind, current.ticket)
         _state.value = current.copy(
             ticket = ticket,
             activePositionId = null,
@@ -499,6 +507,7 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
         val error = ticketValidationError(current)
         if (error != null) {
             _state.value = current.copy(ticket = current.ticket.copy(error = error))
+            _cues.tryEmit(SoundCue.Error)
             return
         }
         val t = current.ticket
@@ -552,17 +561,20 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     ),
                     notice = notice(message),
                 )
+                _cues.tryEmit(if (t.kind == OrderKind.MARKET) SoundCue.OrderOpened else SoundCue.PendingPlaced)
                 refreshAccount()
             } catch (failure: ApiException) {
                 if (failure.isUnauthorized) {
                     _state.value = _state.value.copy(submitting = false, sessionExpired = true)
                     return@launch
                 }
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     submitting = false,
                     ticket = _state.value.ticket.copy(error = failure.message),
                 )
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     submitting = false,
                     ticket = _state.value.ticket.copy(error = failure.message ?: "The order could not be placed."),
@@ -665,12 +677,15 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     protection = _state.value.protection?.takeIf { it.positionId != draft.positionId },
                     notice = notice("Protection updated"),
                 )
+                _cues.tryEmit(SoundCue.ProtectionChanged)
                 refreshAccount()
             } catch (failure: ApiException) {
+                if (!failure.isUnauthorized) _cues.tryEmit(SoundCue.Error)
                 handlePositionFailure(draft.positionId, failure) { message ->
                     _state.value.protection?.takeIf { it.positionId == draft.positionId }?.copy(error = message)
                 }
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPositionId = null,
                     protection = _state.value.protection?.copy(error = failure.message ?: "Protection could not be saved."),
@@ -698,12 +713,15 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     protection = _state.value.protection?.takeIf { it.positionId != draft.positionId },
                     notice = notice("Protection removed"),
                 )
+                _cues.tryEmit(SoundCue.ProtectionChanged)
                 refreshAccount()
             } catch (failure: ApiException) {
+                if (!failure.isUnauthorized) _cues.tryEmit(SoundCue.Error)
                 handlePositionFailure(draft.positionId, failure) { message ->
                     _state.value.protection?.takeIf { it.positionId == draft.positionId }?.copy(error = message)
                 }
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPositionId = null,
                     protection = _state.value.protection?.copy(error = failure.message ?: "Protection could not be removed."),
@@ -723,6 +741,7 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
             _state.value = current.copy(
                 notice = notice("Enter between 0.01 and ${formatLots(open)} lots to close.", error = true),
             )
+            _cues.tryEmit(SoundCue.Error)
             return
         }
         _state.value = current.copy(busyPositionId = positionId)
@@ -744,17 +763,20 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     protection = latest.protection?.takeIf { draft -> latest.positions.any { it.id == draft.positionId } },
                     notice = notice(message),
                 )
+                _cues.tryEmit(SoundCue.OrderClosed)
                 refreshAccount()
             } catch (failure: ApiException) {
                 if (failure.isUnauthorized) {
                     _state.value = _state.value.copy(busyPositionId = null, sessionExpired = true)
                     return@launch
                 }
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPositionId = null,
                     notice = notice(failure.message, error = true),
                 )
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPositionId = null,
                     notice = notice(failure.message ?: "The position could not be closed.", error = true),
@@ -841,12 +863,15 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     pendingEdit = _state.value.pendingEdit?.takeIf { it.orderId != edit.orderId },
                     notice = notice("Pending order updated"),
                 )
+                _cues.tryEmit(SoundCue.ProtectionChanged)
                 refreshAccount()
             } catch (failure: ApiException) {
+                if (!failure.isUnauthorized) _cues.tryEmit(SoundCue.Error)
                 handlePendingFailure(edit.orderId, failure) { message ->
                     _state.value.pendingEdit?.takeIf { it.orderId == edit.orderId }?.copy(error = message)
                 }
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPendingId = null,
                     pendingEdit = _state.value.pendingEdit?.copy(error = failure.message ?: "The order could not be updated."),
@@ -868,18 +893,21 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     pendingEdit = _state.value.pendingEdit?.takeIf { it.orderId != orderId },
                     notice = notice("Pending order cancelled"),
                 )
+                _cues.tryEmit(SoundCue.PendingCancelled)
                 refreshAccount()
             } catch (failure: ApiException) {
                 if (failure.isUnauthorized) {
                     _state.value = _state.value.copy(busyPendingId = null, sessionExpired = true)
                     return@launch
                 }
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPendingId = null,
                     pendingEdit = _state.value.pendingEdit?.takeIf { it.orderId != orderId }?.copy(error = failure.message),
                     notice = notice(failure.message, error = true),
                 )
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     busyPendingId = null,
                     notice = notice(failure.message ?: "The order could not be cancelled.", error = true),
@@ -905,14 +933,17 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     protection = null,
                     notice = notice(if (closed == 1) "Closed 1 position" else "Closed $closed positions"),
                 )
+                _cues.tryEmit(SoundCue.OrderClosed)
                 refreshAccount()
             } catch (failure: ApiException) {
                 if (failure.isUnauthorized) {
                     _state.value = _state.value.copy(bulkBusy = false, sessionExpired = true)
                     return@launch
                 }
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(bulkBusy = false, notice = notice(failure.message, error = true))
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     bulkBusy = false,
                     notice = notice(failure.message ?: "Positions could not be closed.", error = true),
@@ -935,14 +966,17 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
                     pendingEdit = null,
                     notice = notice(if (cancelled == 1) "Cancelled 1 pending order" else "Cancelled $cancelled pending orders"),
                 )
+                _cues.tryEmit(SoundCue.PendingCancelled)
                 refreshAccount()
             } catch (failure: ApiException) {
                 if (failure.isUnauthorized) {
                     _state.value = _state.value.copy(bulkBusy = false, sessionExpired = true)
                     return@launch
                 }
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(bulkBusy = false, notice = notice(failure.message, error = true))
             } catch (failure: Exception) {
+                _cues.tryEmit(SoundCue.Error)
                 _state.value = _state.value.copy(
                     bulkBusy = false,
                     notice = notice(failure.message ?: "Pending orders could not be cancelled.", error = true),
