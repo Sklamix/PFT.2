@@ -11,8 +11,12 @@ import com.pft.terminal.data.repo.TerminalRepository
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -44,6 +48,15 @@ class QuotesViewModel(private val repository: TerminalRepository) : ViewModel() 
 
     private val _state = MutableStateFlow(QuotesUiState())
     val state: StateFlow<QuotesUiState> = _state.asStateFlow()
+
+    /**
+     * Only the account book, so the Account tab does not recompose on every
+     * quote tick — it only needs the balance and equity figures.
+     */
+    val account: StateFlow<AccountView?> = state
+        .map { it.account }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val lastBid = mutableMapOf<String, Double>()
     private var started = false

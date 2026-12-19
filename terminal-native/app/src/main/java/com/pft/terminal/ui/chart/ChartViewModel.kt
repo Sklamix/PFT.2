@@ -38,10 +38,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -145,6 +149,21 @@ class ChartViewModel(private val repository: TerminalRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(ChartUiState())
     val state: StateFlow<ChartUiState> = _state.asStateFlow()
+
+    /**
+     * True while a trading sheet (ticket, position, protection, pending editor)
+     * covers the bottom of the chart. Exposed on its own so the shell only
+     * recomposes when a sheet opens or closes, not on every quote tick.
+     */
+    val sheetOpen: StateFlow<Boolean> = state
+        .map { current ->
+            current.ticket.open ||
+                current.protection != null ||
+                current.pendingEdit != null ||
+                current.activePositionId != null
+        }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** One-shot sound cues for trade outcomes; the screen plays them. */
     private val _cues = MutableSharedFlow<SoundCue>(extraBufferCapacity = 8)

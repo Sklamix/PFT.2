@@ -37,12 +37,23 @@ import com.pft.terminal.data.dto.Candle
 import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftFont
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 private const val MIN_VISIBLE = 20
 private const val MAX_VISIBLE = 220
 private const val DEFAULT_VISIBLE = 60f
+
+/** Vertical price scale limits: 4x zoomed in to 4x zoomed out. */
+private const val MIN_PRICE_ZOOM = 0.25f
+private const val MAX_PRICE_ZOOM = 4f
+
+/** How strongly a vertical drag on the price axis changes the scale. */
+private const val PRICE_ZOOM_SPEED = 1.3f
+
+/** Two taps closer than this reset the manual price scale back to auto-fit. */
+private const val DOUBLE_TAP_NANOS = 320_000_000L
 
 /**
  * Coerces into [min, max] but never throws when the range is empty — the plot
@@ -108,6 +119,13 @@ fun CandleChart(
     var initialised by remember { mutableStateOf(false) }
     var draggingId by remember { mutableStateOf<String?>(null) }
 
+    // Manual vertical scale. 1f is the automatic fit around the visible
+    // candles; dragging the price axis changes it and the price under the
+    // finger stays put. Double-tap returns to auto-fit.
+    var priceZoom by remember { mutableFloatStateOf(1f) }
+    var zoomAnchor by remember { mutableStateOf(Double.NaN) }
+    val lastTapNanos = remember { LongArray(1) }
+
     val geomHolder = remember { GeometryHolder() }
     val latestLevels by rememberUpdatedState(levels)
     val latestOnDrag by rememberUpdatedState(onLevelDrag)
@@ -164,7 +182,10 @@ fun CandleChart(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val geometry = geomHolder.value
-                    val hit = if (geometry != null) {
+                    // The price axis on the right is its own control: a vertical
+                    // drag there scales the price range instead of panning bars.
+                    val onPriceAxis = geometry != null && down.position.x >= geometry.plotRight
+                    val hit = if (geometry != null && !onPriceAxis) {
                         latestLevels
                             .filter { it.draggable && it.price.isFinite() }
                             .map { level -> level to geometry.yOf(level.price) }
@@ -178,7 +199,27 @@ fun CandleChart(
                         null
                     }
 
-                    if (hit != null && geometry != null) {
+                    if (onPriceAxis) {
+                        // Zoom around the price that sat under the finger, so
+                        // that price keeps its place on screen while dragging.
+                        down.consume()
+                        zoomAnchor = geometry.priceAt(down.position.y).takeIf { it > 0.0 } ?: Double.NaN
+                        var lastY = down.position.y
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val dy = change.position.y - lastY
+                            lastY = change.position.y
+                            if (dy != 0f && geometry.plotH > 1f) {
+                                // Pulling the scale down stretches the chart
+                                // (zoom in); pushing it up squeezes it.
+                                val factor = exp(-dy / geometry.plotH * PRICE_ZOOM_SPEED)
+                                priceZoom = (priceZoom * factor).coerceIn(MIN_PRICE_ZOOM, MAX_PRICE_ZOOM)
+                            }
+                            change.consume()
+                        }
+                    } else if (hit != null && geometry != null) {
                         // Drag the level against the scale frozen at touch-down, so
                         // auto-scaling the range does not fight the finger.
                         down.consume()
@@ -197,6 +238,7 @@ fun CandleChart(
                         draggingId = null
                     } else {
                         var active = true
+                        var moved = false
                         while (active) {
                             val event = awaitPointerEvent()
                             if (event.changes.any { it.isConsumed }) break
@@ -214,10 +256,23 @@ fun CandleChart(
                             if (pan.x != 0f) {
                                 endIndex -= pan.x / slot
                             }
+                            if (zoom != 1f || pan.x != 0f || pan.y != 0f) moved = true
                             val low = (visibleCount - 1f).coerceAtMost(maxIdx)
                             endIndex = endIndex.coerceIn(low, maxIdx)
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
                             active = event.changes.any { it.pressed }
+                        }
+                        // A double tap on the plot returns the price scale to
+                        // auto-fit after a manual zoom on the axis.
+                        if (!moved) {
+                            val now = System.nanoTime()
+                            if (now - lastTapNanos[0] < DOUBLE_TAP_NANOS) {
+                                priceZoom = 1f
+                                zoomAnchor = Double.NaN
+                                lastTapNanos[0] = 0L
+                            } else {
+                                lastTapNanos[0] = now
+                            }
                         }
                     }
                 }
@@ -262,8 +317,18 @@ fun CandleChart(
         val rawSpan = hi - lo
         val span = if (rawSpan > 0.0) rawSpan else candleSpan
         val pad = span * 0.08
-        val top = hi + pad
-        val bottom = lo - pad
+        val autoTop = hi + pad
+        val autoBottom = lo - pad
+        // Manual scale from the price axis: the range is stretched or squeezed
+        // around the anchor price (the one under the finger when the drag
+        // started), which keeps that price at the same height on screen.
+        val zoom = priceZoom.toDouble()
+        val anchor = zoomAnchor
+            .takeIf { it.isFinite() }
+            ?.coerceIn(autoBottom + pad, autoTop - pad)
+            ?: ((autoTop + autoBottom) / 2.0)
+        val top = anchor + zoom * (autoTop - anchor)
+        val bottom = anchor - zoom * (anchor - autoBottom)
         val range = (top - bottom).coerceAtLeast(0.0000001)
         val geometry = ChartGeometry(
             top = top,

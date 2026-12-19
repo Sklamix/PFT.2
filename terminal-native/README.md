@@ -6,7 +6,8 @@ WebView app (`../terminal-app/`) and the `/m` web shell were removed on
 `../docs/native-app-plan.md`.
 
 Status: **M1 + M3** — sign-in, live quotes, account header, offline cache,
-native candlestick chart (symbol search, favourites, timeframes, pan/zoom),
+native candlestick chart (symbol search, favourites, timeframes, pan/zoom,
+drag the price axis to scale the price range, double-tap to auto-fit),
 trading from the chart: BUY/SELL bar, market and pending ticket (LIMIT / STOP /
 STOP_LIMIT), SL/TP preview lines draggable on the chart, position actions
 (close, partial close, modify SL/TP), pending order price edit/cancel, bulk
@@ -183,6 +184,11 @@ There is no offline queue.
   Dragging a level on the chart updates its field live; pinch zoom and pan
   still work everywhere else. Passive SL/TP lines of open positions on the
   symbol are drawn dimmed when no preview is active.
+- **Price axis** (`CandleChart.kt`): the right-hand price scale is its own
+  control — a vertical drag there stretches (drag down) or squeezes (drag up)
+  the vertical scale from 4x zoomed in to 4x zoomed out, keeping the price
+  under the finger in place. The scale is automatic around the visible candles
+  otherwise; a double tap on the plot returns it to auto-fit.
 - **Open book strip**: chips for positions and pending orders on the current
   symbol; tap one for its panel. The overflow menu has close-all and
   cancel-all.
@@ -203,6 +209,23 @@ count over those rows. The poller runs only while the tab is on screen (5 s, sam
 as the account book), paints the cached book first, marks the header `STALE` when
 the last read fell back to cache, and offers Retry on error. Guests see a
 sign-in prompt instead of an empty list.
+
+## Performance notes
+
+- **State is collected per tab, not in the shell** (`ui/AppRoot.kt`). The shell
+  only reads the session, the tab index and `ChartViewModel.sheetOpen` (a
+  derived boolean); quotes, candles and the account book are collected inside
+  `TradeTab` / `ChartTab` / `HistoryTab` / `AccountTab`. A 1 s quote tick
+  therefore never recomposes the shell, the glass tab bar or the screen that
+  is scrolling. Session expiry is watched as a flow, not as composition state.
+- **Tabs switch in one frame** (`when (tab)` instead of `AnimatedContent`). A
+  slide/cross-fade keeps the outgoing screen composed next to the incoming one
+  and makes the glass backdrop re-record both every frame — the tab bar pill
+  still animates.
+- **Tick-driven visuals stay in the draw phase**: the quote-tile flash reads its
+  `Animatable` inside `drawBehind`, the live dot pulses through
+  `graphicsLayer { alpha }`, and text styles are file-level constants. None of
+  them recompose per frame; tiles have no `animateItem` placement animation.
 
 ## Known gaps in M1
 

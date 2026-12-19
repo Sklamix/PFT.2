@@ -10,9 +10,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -66,10 +64,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.pft.terminal.data.dto.AccountView
 import com.pft.terminal.data.repo.TerminalRepository
 import com.pft.terminal.ui.account.AccountScreen
-import com.pft.terminal.ui.account.AccountUiState
 import com.pft.terminal.ui.account.AccountViewModel
 import com.pft.terminal.ui.chart.ChartScreen
 import com.pft.terminal.ui.chart.ChartViewModel
@@ -82,7 +78,6 @@ import com.pft.terminal.ui.components.rememberGlassAccessibility
 import com.pft.terminal.ui.history.HistoryScreen
 import com.pft.terminal.ui.history.HistoryViewModel
 import com.pft.terminal.ui.login.LoginScreen
-import com.pft.terminal.ui.login.LoginUiState
 import com.pft.terminal.ui.login.LoginViewModel
 import com.pft.terminal.ui.quotes.QuotesScreen
 import com.pft.terminal.ui.quotes.QuotesViewModel
@@ -90,6 +85,8 @@ import com.pft.terminal.ui.theme.NumericStyle
 import com.pft.terminal.ui.theme.PftColors
 import com.pft.terminal.ui.theme.PftGradients
 import com.pft.terminal.ui.theme.PftShapes
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private data class Tab(val label: String, val icon: ImageVector)
@@ -147,15 +144,10 @@ fun AppRoot(repository: TerminalRepository) {
 private fun TerminalShell(repository: TerminalRepository) {
     val session by repository.session.collectAsState()
     val quotesViewModel: QuotesViewModel = viewModel(factory = QuotesViewModel.Factory(repository))
-    val quotesState by quotesViewModel.state.collectAsState()
     val chartViewModel: ChartViewModel = viewModel(factory = ChartViewModel.Factory(repository))
-    val chartState by chartViewModel.state.collectAsState()
     val loginViewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(repository))
-    val loginState by loginViewModel.state.collectAsState()
     val accountViewModel: AccountViewModel = viewModel(factory = AccountViewModel.Factory(repository))
-    val accountState by accountViewModel.state.collectAsState()
     val historyViewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory(repository))
-    val historyState by historyViewModel.state.collectAsState()
     val glassBackdrop = rememberLayerBackdrop {
         // The gradient backdrop is part of the glass source too, so the bar
         // refracts the app background where no card or list is behind it.
@@ -166,6 +158,18 @@ private fun TerminalShell(repository: TerminalRepository) {
     // A visitor lands on the live chart; a signed-in trader lands on the quotes.
     var tab by rememberSaveable { mutableIntStateOf(if (session == null) CHART_TAB else TRADE_TAB) }
     var lastAccountId by remember { mutableStateOf(session?.accountId) }
+    // Only the open/closed flag of the chart sheet is read at this level. The
+    // rest of the trading state is collected inside the tabs, so a quote tick
+    // never recomposes the shell, the tab bar or the screen that is scrolling.
+    val sheetOpen by chartViewModel.sheetOpen.collectAsState()
+
+    val openAccountTab: () -> Unit = remember { { tab = ACCOUNT_TAB } }
+    val openChartTab: () -> Unit = remember { { tab = CHART_TAB } }
+    val signOut: () -> Unit = remember { { scope.launch { repository.signOut() } } }
+    val onCreateDemo: () -> Unit = remember { { accountViewModel.createDemo { tab = TRADE_TAB } } }
+    val onSwitchAccount: (String) -> Unit = remember {
+        { id -> accountViewModel.switchAccount(id) { tab = TRADE_TAB } }
+    }
 
     LaunchedEffect(Unit) {
         // The chart poll runs for guests too: candles are public.
@@ -185,19 +189,24 @@ private fun TerminalShell(repository: TerminalRepository) {
         if (id != null && lastAccountId == null) tab = TRADE_TAB
         lastAccountId = id
     }
-    LaunchedEffect(
-        quotesState.sessionExpired,
-        chartState.sessionExpired,
-        accountState.sessionExpired,
-        historyState.sessionExpired,
-    ) {
-        if (
-            quotesState.sessionExpired ||
-            chartState.sessionExpired ||
-            accountState.sessionExpired ||
-            historyState.sessionExpired
-        ) {
-            repository.forgetSession()
+    // Session expiry is watched as a flow rather than as composition state, so
+    // checking it costs nothing on every tick.
+    LaunchedEffect(Unit) {
+        launch {
+            quotesViewModel.state.map { it.sessionExpired }.distinctUntilChanged()
+                .collect { if (it) repository.forgetSession() }
+        }
+        launch {
+            chartViewModel.state.map { it.sessionExpired }.distinctUntilChanged()
+                .collect { if (it) repository.forgetSession() }
+        }
+        launch {
+            accountViewModel.state.map { it.sessionExpired }.distinctUntilChanged()
+                .collect { if (it) repository.forgetSession() }
+        }
+        launch {
+            historyViewModel.state.map { it.sessionExpired }.distinctUntilChanged()
+                .collect { if (it) repository.forgetSession() }
         }
     }
     // The view models are activity-scoped; drop their pollers and the previous
@@ -212,12 +221,7 @@ private fun TerminalShell(repository: TerminalRepository) {
     // While a trading sheet (ticket, position, protection, pending editor) is
     // open on the Chart tab it replaces the tab bar, the way a terminal's order
     // sheet takes over the bottom of the screen and gives the form more room.
-    val chartSheetOpen = tab == CHART_TAB && (
-        chartState.ticket.open ||
-            chartState.protection != null ||
-            chartState.pendingEdit != null ||
-            chartState.activePositionId != null
-        )
+    val chartSheetOpen = tab == CHART_TAB && sheetOpen
 
     Box(
         Modifier
@@ -249,71 +253,83 @@ private fun TerminalShell(repository: TerminalRepository) {
                     .padding(top = padding.calculateTopPadding())
                     .navigationBarsPadding(),
             ) {
-                // Tabs slide a short distance in the direction of travel and
-                // cross-fade. A full-width push would fight the LazyColumn's
-                // own scroll; an eighth of the width reads as a nudge.
-                AnimatedContent(
-                    targetState = tab,
-                    transitionSpec = {
-                        val forward = targetState > initialState
-                        val enter = slideInHorizontally(
-                            animationSpec = tween(280, easing = FastOutSlowInEasing),
-                        ) { fullWidth -> if (forward) fullWidth / 8 else -fullWidth / 8 } +
-                            fadeIn(tween(240))
-                        val exit = slideOutHorizontally(
-                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                        ) { fullWidth -> if (forward) -fullWidth / 8 else fullWidth / 8 } +
-                            fadeOut(tween(160))
-                        enter togetherWith exit
-                    },
-                    label = "tab",
-                ) { index ->
-                    when (index) {
-                        TRADE_TAB -> QuotesScreen(
-                            state = quotesState,
-                            traderName = session?.traderName,
-                            signedIn = session != null,
-                            onSignOut = { scope.launch { repository.signOut() } },
-                            onOpenLogin = { tab = ACCOUNT_TAB },
-                            onOpenChart = { tab = CHART_TAB },
-                        )
-                        CHART_TAB -> ChartScreen(
-                            state = chartState,
-                            viewModel = chartViewModel,
-                            onOpenLogin = { tab = ACCOUNT_TAB },
-                        )
-                        HISTORY_TAB -> HistoryScreen(
-                            state = historyState,
-                            signedIn = session != null,
-                            viewModel = historyViewModel,
-                            onOpenLogin = { tab = ACCOUNT_TAB },
-                        )
-                        ACCOUNT_TAB -> AccountTab(
-                            signedIn = session != null,
-                            traderName = session?.traderName,
-                            currentAccountId = session?.accountId,
-                            account = quotesState.account,
-                            accountState = accountState,
-                            loginState = loginState,
-                            loginViewModel = loginViewModel,
-                            onRefreshAccounts = accountViewModel::refresh,
-                            onSelectSize = accountViewModel::selectSize,
-                            onSelectType = accountViewModel::selectType,
-                            onSelectMode = accountViewModel::selectMode,
-                            onCreateDemo = {
-                                accountViewModel.createDemo { tab = TRADE_TAB }
-                            },
-                            onSwitchAccount = { id ->
-                                accountViewModel.switchAccount(id) { tab = TRADE_TAB }
-                            },
-                            onSignOut = { scope.launch { repository.signOut() } },
-                        )
-                        else -> Unit
-                    }
+                // Tabs switch in a single frame. A slide/cross-fade would keep
+                // the outgoing screen alive next to the incoming one and make
+                // the glass backdrop re-record both every frame, which is what
+                // stuttered on mid-range phones; the bar's pill still animates.
+                when (tab) {
+                    TRADE_TAB -> TradeTab(
+                        viewModel = quotesViewModel,
+                        traderName = session?.traderName,
+                        signedIn = session != null,
+                        onSignOut = signOut,
+                        onOpenLogin = openAccountTab,
+                        onOpenChart = openChartTab,
+                    )
+                    CHART_TAB -> ChartTab(
+                        viewModel = chartViewModel,
+                        onOpenLogin = openAccountTab,
+                    )
+                    HISTORY_TAB -> HistoryTab(
+                        viewModel = historyViewModel,
+                        signedIn = session != null,
+                        onOpenLogin = openAccountTab,
+                    )
+                    ACCOUNT_TAB -> AccountTab(
+                        signedIn = session != null,
+                        traderName = session?.traderName,
+                        currentAccountId = session?.accountId,
+                        quotesViewModel = quotesViewModel,
+                        accountViewModel = accountViewModel,
+                        loginViewModel = loginViewModel,
+                        onCreateDemo = onCreateDemo,
+                        onSwitchAccount = onSwitchAccount,
+                        onSignOut = signOut,
+                    )
                 }
             }
         }
     }
+}
+
+/** Collects quote state at the tab level so ticks never recompose the shell. */
+@Composable
+private fun TradeTab(
+    viewModel: QuotesViewModel,
+    traderName: String?,
+    signedIn: Boolean,
+    onSignOut: () -> Unit,
+    onOpenLogin: () -> Unit,
+    onOpenChart: () -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    QuotesScreen(
+        state = state,
+        traderName = traderName,
+        signedIn = signedIn,
+        onSignOut = onSignOut,
+        onOpenLogin = onOpenLogin,
+        onOpenChart = onOpenChart,
+    )
+}
+
+@Composable
+private fun ChartTab(
+    viewModel: ChartViewModel,
+    onOpenLogin: () -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    ChartScreen(state = state, viewModel = viewModel, onOpenLogin = onOpenLogin)
+}
+
+@Composable
+private fun HistoryTab(
+    viewModel: HistoryViewModel,
+    signedIn: Boolean,
+    onOpenLogin: () -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    HistoryScreen(state = state, signedIn = signedIn, viewModel = viewModel, onOpenLogin = onOpenLogin)
 }
 
 @Composable
@@ -321,28 +337,27 @@ private fun AccountTab(
     signedIn: Boolean,
     traderName: String?,
     currentAccountId: String?,
-    account: AccountView?,
-    accountState: AccountUiState,
-    loginState: LoginUiState,
+    quotesViewModel: QuotesViewModel,
+    accountViewModel: AccountViewModel,
     loginViewModel: LoginViewModel,
-    onRefreshAccounts: () -> Unit,
-    onSelectSize: (Int) -> Unit,
-    onSelectType: (String) -> Unit,
-    onSelectMode: (String) -> Unit,
     onCreateDemo: () -> Unit,
     onSwitchAccount: (String) -> Unit,
     onSignOut: () -> Unit,
 ) {
+    val account by quotesViewModel.account.collectAsState()
+    val accountState by accountViewModel.state.collectAsState()
+    val loginState by loginViewModel.state.collectAsState()
+
     if (signedIn) {
         AccountScreen(
             traderName = traderName,
             currentAccountId = currentAccountId,
             account = account,
             state = accountState,
-            onRefresh = onRefreshAccounts,
-            onSelectSize = onSelectSize,
-            onSelectType = onSelectType,
-            onSelectMode = onSelectMode,
+            onRefresh = accountViewModel::refresh,
+            onSelectSize = accountViewModel::selectSize,
+            onSelectType = accountViewModel::selectType,
+            onSelectMode = accountViewModel::selectMode,
             onCreateDemo = onCreateDemo,
             onSwitchAccount = onSwitchAccount,
             onSignOut = onSignOut,

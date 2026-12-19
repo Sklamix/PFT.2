@@ -46,8 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +71,13 @@ import com.pft.terminal.ui.theme.PftGradients
 import com.pft.terminal.ui.theme.PftShapes
 
 private val CATEGORY_ORDER = listOf("FX", "Metals", "Indices", "Energy", "Crypto")
+
+// Text styles are built once instead of per row and per recomposition: the
+// list redraws every second, and every allocation on that path is scroll jank.
+private val SymbolStyle: TextStyle = NumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+private val SpreadStyle: TextStyle = NumericStyle.copy(fontSize = 9.sp, letterSpacing = 0.6.sp)
+private val PriceLabelStyle: TextStyle = NumericStyle.copy(fontSize = 9.sp, letterSpacing = 0.6.sp)
+private val PriceValueStyle: TextStyle = NumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 
 /** Coarse bucket for the filter chips — good enough to make the list navigable. */
 private fun categoryOf(symbol: String): String {
@@ -189,7 +199,7 @@ fun QuotesScreen(
                     item(key = "empty") { EmptyState(hasError = state.error != null, filtered = query.isNotBlank()) }
                 } else {
                     items(visible, key = { it.quote.symbol }) { row ->
-                        QuoteTile(row, Modifier.animateItem())
+                        QuoteTile(row)
                     }
                 }
             }
@@ -549,7 +559,13 @@ private fun QuoteTile(row: QuoteRow, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clip(PftShapes.Tile)
             .background(PftColors.Surface)
-            .background(flashColor.copy(alpha = flash.value))
+            // The flash alpha is read in the draw phase, so the 700 ms fade
+            // only invalidates drawing — it never recomposes the tile, which
+            // is what kept the list janky while scrolling.
+            .drawBehind {
+                val alpha = flash.value
+                if (alpha > 0f) drawRect(flashColor.copy(alpha = alpha))
+            }
             .border(1.dp, PftColors.Border, PftShapes.Tile)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -566,13 +582,13 @@ private fun QuoteTile(row: QuoteRow, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(
                 quote.symbol,
-                style = NumericStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                style = SymbolStyle,
                 color = PftColors.Foreground,
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 "SPREAD ${money(quote.spread, if (quote.bid >= 100.0) 2 else 5)}",
-                style = NumericStyle.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+                style = SpreadStyle,
                 color = PftColors.Dim,
             )
         }
@@ -590,13 +606,13 @@ private fun PriceLine(label: String, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             label,
-            style = NumericStyle.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+            style = PriceLabelStyle,
             color = PftColors.Dim,
         )
         Spacer(Modifier.width(8.dp))
         Text(
             value,
-            style = NumericStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            style = PriceValueStyle,
             color = color,
         )
     }
@@ -614,10 +630,11 @@ private fun LiveDot(active: Boolean) {
     Box(
         Modifier
             .size(6.dp)
+            // Alpha is applied on the layer, not read during composition: the
+            // pulsing dot no longer recomposes 60 times a second.
+            .graphicsLayer { this.alpha = if (active) alpha else 1f }
             .clip(CircleShape)
-            .background(
-                (if (active) PftColors.Up else PftColors.Dim).copy(alpha = if (active) alpha else 1f),
-            ),
+            .background(if (active) PftColors.Up else PftColors.Dim),
     )
 }
 
